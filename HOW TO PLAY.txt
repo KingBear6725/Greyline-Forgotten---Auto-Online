@@ -1,0 +1,311 @@
+GREYLINE, FORGOTTEN  0.19.0  (a living island: flowing rivers, real waterfalls, docks on posts with tidal pontoons, birds, hens, fish, flowers, fireflies, sunsets and rainbows; the desktop app updates itself; 0.18.3: wipers and rain on the glass; the Old 4x4's bigger windows; 0.18.2: the Old 4x4 reshaped: pearl blue, gold wheels, chrome grille; 0.18.1: dev mode: a Test Island with every vehicle and offroad trails; 0.18.0: the Old 4x4 in the Sandvoe garage: full cabin, live dials, mirrors; 0.17.0: more vehicles, villagers on the roads, enemy vehicles as a disguise, a new play menu)
+===============================================================================
+
+TO START
+1. Unzip the whole folder somewhere (right-click the zip, Extract All). Do not run it from inside the zip.
+2. Open index.html in Chrome or Edge (double-click it).
+3. Everyone who plays needs this same zip. Different versions cannot join each other.
+4. Click the picture to capture the mouse. If the browser will not capture it (some windows inside other programs
+   never do), the game says so and moving the mouse over the picture turns your view instead. Esc or P opens the menu.
+   Menus (the pack, stash, trade, map and this menu) keep the mouse: a small arrow appears and the mouse moves it.
+   In a window the browser always lets go of the mouse on Esc; P never does. GO FULL SCREEN (Settings) keeps Esc in
+   the game in Chrome and Edge (hold Esc to leave full screen). MENU CURSOR SPEED sets how fast the arrow moves.
+   In a drop-down list, a click steps to the next choice and a right-click steps back.
+   STEADY MOUSE (Settings) is off at first. Turn it on only with a real mouse: a touchpad gives it no movement.
+
+TO PLAY TOGETHER (2 to 4 players, each on their own computer)
+1. One player clicks a world set to ONLINE (or makes a NEW WORLD and picks ONLINE). A six-digit room code
+   shows in the top right corner, like 482 913.
+2. Send that code to your friends (text, call, anything).
+3. Each friend types the code into the box and presses JOIN A GAME.
+Friends can join at any time. If the host closes the game, the room ends for everyone.
+
+IF THE CODE DOES NOT WORK (some school and work computers block it)
+1. Host: press Esc, then MAKE AN INVITE, then COPY THE INVITE. Send that long text to your friend.
+2. Friend: on the first screen click "The code does not work? Join with an invite text instead",
+   paste the invite, press MAKE MY REPLY, then COPY THE REPLY. Send that text back to the host.
+3. Host: paste the reply into the box under the invite and press LET THEM IN.
+Each invite lets one friend in. Both of you keep the game open while you do this.
+If even that fails, the computer or its network is blocking the direct link between the two of you,
+and the game cannot get round that. A home computer on home internet is the best bet.
+
+THE HOST CAN
+- Pick the difficulty (Easy, Normal, Hard) and friendly fire, in the Esc menu.
+- Remove a player with the KICK button next to their name. They can come back with the code.
+
+THE ISLAND
+You land at the jetty on the south shore of Haldrey. The Jetty Hut behind you is your first safehouse.
+The map (M) starts as a bare chart of the coast and fills in as the squad explores. The mouse wheel zooms it.
+Five more safehouses are out there. Walk into one and it belongs to the squad.
+If you bleed out you come round at the nearest safehouse the squad has found.
+Vehicles stand about the island and boats lie at the jetties. The sea is bitterly cold: you cannot swim far.
+Nights are dark: on a night with no moon you will want a flashlight.
+Every house in the villages and towns can be gone into. There are caves in the sea cliffs and the hills, old mine
+workings under the pithead and a wartime tunnel between a bunker and a gun pit. Most hide a stash and a note.
+Morrow Isle, off the west shore, is a walled hospital held by a strong garrison, with trucks on its road. Range
+Island, off the south-east shore, is the army's old test range, and its garrison is the toughest of all.
+The ring round the crosshair shows who is noticing you, where shots come from, and any grenade close by.
+Footprints and blood show in mud, sand and wet ground: the enemy follows yours, and you can follow theirs.
+
+THE SCREEN
+Top middle: the compass. Marks along its foot show the story's next place (pink ring), each job (yellow ring, or
+green where to hand it in), safehouses (a little house), pings and your squad mates. A mark behind you waits, dimmer,
+at the end of the strip. Turn to face a mark and its name and distance show under the strip.
+Top right: the minimap. It turns as you turn, zooms out as you drive faster, and shows only ground the squad has
+filled in. The faint circle is 100 m. The room code is under it.
+Top left: the time, the weather and the tide, then the story step and each job going, with how far away it is.
+The key hints under them fade after the first few minutes (every key is on the CONTROLS page).
+Left side, middle: your squad, with each friend's health, and DOWN with the seconds left if they need help.
+Bottom left: your stance, anything wrong with you (bleeding out, badly hurt, limping, holding your breath, winded),
+how VISIBLE you are (light, stance, speed and cover: HIDDEN, LOW or EXPOSED), how much NOISE you make (your pace,
+your engine, your shots), then health and stamina. Radio and chat messages show on the right, above your ammunition.
+
+WHO HOLDS THE ISLAND
+Smugglers (amber on the map) hold eight places and shoot on sight. They rush you, drive gun trucks along their roads,
+and keep a poor watch at night.
+The garrison (blue) is soldiers who never stood down: Garrison Base, The Airstrip, the Restricted Area's fence, and the
+bunkers, gun pits and watchtowers. They shout a warning when you come close. Walk away and they leave it at that. Stay,
+or fire, and they shoot. They are tougher and better shots than the smugglers, and they keep watch all night with
+searchlights. If the alarm sounds at a base, a truck of men comes out to help.
+The two sides fight each other where they meet, and a few border places change hands overnight.
+When the squad clears a place it stands empty for about three days (grey on the map). Other places fill up again at
+dawn and dusk, when nobody is close by.
+
+QUIET WORK AND THEIR GEAR
+Come up behind a man who has not noticed you and hold F: he goes down without a sound.
+Hold F on a fallen man to search him for a little ammunition. Once he is searched, hold F to drag him; let go to drop him.
+Long grass or a bush hides a body.
+A body left in the open will be found, and whoever finds it will go looking for you.
+You can drive their gun trucks, stand at the gun in the back (get in from right behind the truck), and man the machine
+gun in a bunker once its gunner is gone. A searchlight goes out if you shoot the lamp.
+
+THE VILLAGES
+Hesk, Sandvoe and Keld each think something of the squad: Unwelcome, Stranger, Known, Trusted or Kin. The bar is on the
+trade screen. Hesk is the friendliest to strangers. Keld will not trade until it knows you.
+Fair trades raise it a little. GIVE IT AS A GIFT on the trade screen raises it more, and twice as much for what they are
+short of: fuel at Hesk, ammunition at Sandvoe, medicine at Keld.
+Better standing means better prices, more on the stall, and a mark on your map with the day's news.
+Shooting an islander shuts the village and brings its hunters out. Time and gifts mend it slowly.
+Some mornings smugglers come down and lean on a village, and its trader will not deal. They leave at dusk, or you can
+drive them off: the trader sends something for everyone in the squad.
+Islanders set snares and alarm lines in the woods. A snare holds you a few seconds and makes a noise; a friend can free
+you faster. Once a village knows you, its traps are marked with red rags and shown on the map.
+
+XP AND PERKS
+Nearly everything you do fills your XP bar: jobs and papers most, then fighting, quiet takedowns, helping friends, finding
+places, searching, trading and making things. The whole squad gets it, and whoever did it gets a little more.
+A full bar is a perk point. Press Tab and click PERKS to use it, wherever you are. There are three branches, Fighter,
+Ghost and Support. At a fork, either side lets you go on. You can earn 14 points in all and there are 24 perks.
+At a safehouse you can have all your points back, for valuables from the stash. It costs a little more each time.
+XP and perks belong to your character, so they come with you into anyone's game. Bleeding out never costs you any.
+
+JOBS
+A job board hangs in every safehouse the squad has found. Press F at it, or open the stash box and click JOBS.
+Each village has work of its own: talk to the trader and click WORK. Keld will give you work before it will trade.
+The squad can have three jobs going. Each is a numbered ring on the map (M) with a short line about it, and they are
+listed in your pack (Tab). A few have a time limit, and say so.
+Hand a job in where it says: at any safehouse board, or to the trader who asked. Everyone in the squad is paid in full.
+A trader who has gone in for the night still comes to the door for finished work.
+Named jobs are done once. Ordinary ones change every morning.
+Some jobs are about a thing: hold F to pick it up. One person carries it, and it lies where they fall. To put it down,
+open your pack and press PUT IT DOWN. Heavy things slow you; a car helps.
+Some are about a person: hold F to cut them loose or bandage them. Someone you free follows you, climbs into your car
+with you, and waits if you turn to them and press F. Do not let them be shot: the job is lost, and if it was one of you
+who did it, their village will hold it against you.
+To blow something up, hold F on it to set a charge, and get well clear. It goes after fifteen seconds.
+If the squad goes down near a job, you can try again, but that place is on its guard for a day.
+Some nights a boat lands on the shore, and some days a loaded truck breaks down on the road. They are on the job board
+too, while they last. With two car parts (a wheel and the engine) the truck is yours.
+
+SAFEHOUSE UPGRADES
+Open a stash box and click UPGRADES. What you build is at every safehouse the squad has found.
+Each needs one thing found on the island and brought to a safehouse, then supplies out of the stash. Three levels each.
+WORKBENCH (the tool chest, at The Mine): breaks things down into scrap, and makes ammunition and car parts; then medicine;
+then tripwire alarms, snares and noise-makers. Set those out from your pack. The squad can have twelve out at once.
+A noise-maker rings ten seconds after you press F on it, and draws them to it.
+RADIO ROOM (the field radio set, on Gannet Head): tells you of landings, stuck trucks and bad weather; then puts patrols
+near your safehouses and who holds every place on the map; then picks up voices.
+GARAGE (the hoist, at The Airstrip): mends cars parked by a safehouse when you rest there; then a fuel store for twenty cans;
+then tougher tires, armor plate, a bigger tank and a quieter engine for what is parked there. A bike or quad takes only
+the tank and the engine. It can also bring back something the squad has driven and lost or wrecked, for fuel cans.
+JETTY (a boat winch, in Port Varnock): only at the Jetty Hut and the North Shore Bothy. Mends boats left there when you
+rest and brings lost ones back for fuel; then a fuel store for twenty cans; then moorings that hold in a storm, bigger
+tanks and quieter engines. Press F at the winch by the jetty, or open the stash box there and click JETTY.
+EVIDENCE WALL: the papers the squad finds are pinned up there. It offers the next step of the story as a job.
+
+SUPPLIES
+Crates, lockers and hidden caches are all over the island. Hold F on one to search it (a few seconds).
+Everyone in the squad gets their own share from the same crate. Crates fill up again after a few days.
+Each of the larger places has one big stockpile in the middle. It takes longer to search and holds the best things.
+Your pack has 12 slots (Tab opens it; the game does not stop, so pick your moment). Guns take no slots.
+In the pack you can use, drop or give things to a friend standing close. A dropped stack lies there as a bag.
+Ammunition comes in four kinds: rifle rounds, pistol rounds, shells and crossbow bolts.
+Your guns refill from the pack by themselves. Bolts stick where they land and can be picked up again.
+Medkits heal you to full. A revive shot gets a downed friend up in one second, in better shape.
+Scrap is for the workbench.
+Valuables (radio parts, documents, silver, medicine, ship's instruments) are for trading.
+Some papers are one of a kind. They tell what happened here; the squad keeps them (see PAPERS in the pack).
+
+THE STASH AND THE ARMORY
+Every safehouse the squad has found has a stash box. Hold F on it.
+STASH: one store shared by the whole squad, the same from every box. It grows by 10 slots for each safehouse found.
+ARMORY: choose the guns you carry and fit attachments you have found. It is the same list as LOADOUTS
+on the first screen (see YOUR GUNS below).
+
+YOUR GUNS
+LOADOUTS on the first screen sets what you walk in with. The ARMORY at any stash box changes it during a game.
+Tabs across the top sort the guns by kind. Click a gun to carry it, click it again to leave it behind.
+You carry up to four weapons of any kind, up to 16 kg together, plus the silenced Hush pistol (Y), which weighs nothing.
+A heavy load slows you a little and tires you sooner when sprinting.
+MODS on a gun's row opens its sights, muzzle, grip and magazine. An attachment you have found goes on one gun at a time.
+On the left are six loadouts you can name. Click a free place to save what you carry now; click a saved one to carry it.
+While a loadout is picked, every change you make is kept in it.
+You walk in with the KR-74 rifle and the Hush. A few more guns are yours from the start: pick them under LOADOUTS.
+Every other gun has one home on the island, the same in every game.
+Notes in crates and news from traders tell you where. Guns you have not found show as grey outlines.
+Hold the right mouse button to aim. A gun with a scope shows the view down the scope, with a cross and range marks.
+A gun or attachment you find is yours for good, in every game you join.
+
+TRADERS
+Hesk, Sandvoe and Keld each have a trader at a stall. Hold F on them. There is no money:
+put things on both sides, and the deal goes through when your side is worth at least as much as theirs.
+Each trader pays extra for one kind of valuable. Their stock changes every morning. Ask for news once a day.
+They only deal by day, and gunfire near the village scares them off. Shots among the houses close the stall
+until the next morning.
+
+GETTING ABOUT
+Dirt bikes and quads carry one. Cars, scout cars and boats carry more, and passengers can shoot from their seats.
+Whoever drives cannot. A bike is fast, and throws you if you hit something hard. A tractor is slow and goes nearly anywhere.
+A truck has a cab and an open back. Friends standing in the back can shoot all round, over the cab too.
+Press F right behind a truck to load it: 12 slots, shared by the squad. If it burns, most of the load can be saved.
+Engines are heard. The villagers do not mind you borrowing theirs.
+Cars burn fuel. The gauge shows when you drive, and a tank lasts about 8 km.
+Hold F at the back of a car to pour in fuel: the gauge rises while you hold, about four seconds a can. Let go early and
+the open can stays in your pack, poured first next time. The pumps at Port Varnock harbor and The Airstrip, and a
+safehouse fuel store, fill faster while you hold. Vehicles use less fuel than before.
+
+IN ONE OF THEIR OWN VEHICLES: a smuggler gun truck or patrol boat fools the smugglers, a garrison truck fools the
+garrison (the other side still shoots). The dashboard says DISGUISED, BEING WATCHED or COVER BLOWN. Firing a gun near
+them, hitting one of them, getting out where they see, or stopping right by them (or driving into their place) for a
+few seconds gives you away. Out of their sight for a minute and a half, they take you for one of theirs again.
+One person aboard giving it away gives away everyone in the vehicle.
+Hold F at the hood to change a flat wheel or mend the engine. Each takes one spare part.
+Getting out while moving: under about 15 km/h you step out, up to about 70 km/h you jump and tumble (it hurts more the
+faster you go), and faster than that you cannot. A hard crash can throw you out.
+Crashes dent a vehicle, break its glass and can tear off a front wheel (a part puts it back). A burnt wreck can be
+stripped: hold F at it for five seconds for scrap, sometimes a part or some fuel.
+At the wheel: fire sounds the horn (it carries, and brings men to look), R turns the radio on, then through four tunes, then off.
+A truck, tractor or pickup can tow another vehicle: stand between them and hold F to tie the rope (hold F again to untie).
+Walk into a dirt bike or a quad to push it. A car on its roof can be pushed back over with F.
+
+BOATS AND THE OUTER ISLANDS
+Boats lie at the jetties: the Jetty Hut, the three villages, the North Shore Bothy, Morrow Isle, and a low jetty just
+north of the quay at Port Varnock. Get in from the jetty or from the water. They burn fuel as cars do.
+Morrow Isle, in the old quarantine station, is held by the garrison. Fort Rock, an old stone sea fort, is held by smugglers:
+men on the keep, the gun bastions and in the yard, a machine gun over the water to the west, and a searchlight on the
+keep from dusk to dawn. If the light finds you, get out of it and out of range. Land at the stone landing stage on the
+north side (there is a ladder up from the water) and take the steps up to the gate. Steps inside the west and east walls
+lead up to the walk along the top; step sideways off the top step onto it. A ladder inside the keep goes to its roof.
+The small islands have no guards. They have hidden stores, papers and a gun found nowhere else, and one wreck can be entered.
+Whaling Isle lies far to the south. Its old whaling station is held: land at the pier (there is a ladder up from the water).
+A whale catcher lies sunk in its bay. A freighter lies beached on the main island's coast; go in through the hole in its side.
+Two smuggler patrol boats go round the east of the island. By day they see a boat from far off; at night, with your lights
+off, only close by. Outrun them, hide behind an island, or shoot the crew and the boat is yours.
+Clear Fort Rock and its boat stays in.
+The sea has a swell, bigger out at sea and in bad weather, and boats ride it; another boat's wake rocks you.
+Rough weather slows a boat and knocks it about. On an inflatable or a jet ski, ease off when you are told to, or a wave
+will have you over the side. A boat left out in a storm is damaged, unless it lies at a jetty with proper moorings.
+
+TRAVELING BETWEEN SAFEHOUSES
+Inside a safehouse, press T and pick one of the others the squad has found. Everyone has to be inside, and everyone has to
+say yes. Time passes as if you had walked. You cannot set out while an alarm is on or armed men are close.
+Only you and your packs go. Vehicles stay where they are, and you are not mended or restocked on the way.
+
+RESTING
+Inside a safehouse, press T to ask the squad to rest until dawn or dusk. Everyone has to be inside the same one.
+Each player votes with 1 (yes) or 2 (no); more than half must agree, and the host settles a tie.
+Resting mends you, refills your guns and your three belt bandages for free, and men come back to the places you did not clear.
+What is in your pack and the stash is extra on top of that.
+The island holds more armed men the more players there are.
+
+MORE ON THE ISLAND
+Tides: the sea rises and falls about a meter, twice a day. At low tide the Morrow Causeway, a bar of sand from the west
+coast, is dry and you can walk to Morrow Isle. It floods again as the tide comes in. The clock shows the tide.
+Lightning in a storm can set the ground on fire. Keep out of it.
+Locked wooden doors: press F to kick, three or four times. It is loud. Steel doors (garrison places, underground) need a
+breach charge from a workbench: hold F at the door to set it, then get back.
+With lockpicks in your pack, hold F at a locked door instead to pick it: quiet, but about 6 seconds (12 on a steel door).
+Now and then a pick snaps. Tap F still kicks a wooden door in. Carrying both lockpicks and a breach charge at a steel
+door: crouch to pick the lock, stand to set the charge.
+Sprint slide: while sprinting, press crouch to slide low along the ground. Jump to hop out of it.
+Ledge grab: a ledge a little too high to vault: jump at it and hold jump and forward to pull yourself up.
+Grenades: Q throws one where you look (look higher to throw farther).
+Thin wood, fences, wooden doors, glass and car doors do not stop bullets, theirs or yours.
+Falls: under 3 m is nothing, 3 to 6 m hurts and leaves a limp, over 8 m puts you down, and much higher kills.
+Swimming: crouch to dive, jump or let go to come up. Watch the breath bar. Climb out where the edge is low.
+A downed friend can be dragged: hold F on them and walk.
+A man left alone may put his hands up. Hold F beside him to tie his hands; hold F again to cut him loose and let him go.
+Leave him untied and he slips away. Shooting a man who gave up, tied or not, turns every village against the squad.
+Fishing: carry a fishing line (village crates, or a workbench makes one from scrap). Hold F on a shore or jetty facing
+deep water and keep holding until you land something. Cook it beside any fire, or at a safehouse workbench. Use a
+cooked fish from your pack (Tab) to eat it: 30 health.
+Binoculars: V. Hold a man in the middle for a moment and he is marked for the whole squad for 45 seconds.
+Grappling line: E. Aim at a roof edge, the top of a wall or a cliff top up to 22 m away and you climb the line to it.
+Radio scanner: keep it in your pack. It listens to their radios and tells you when a patrol, a truck or a patrol boat
+comes within about half a kilometer, and which way.
+Flares: J fires one where you look. It burns for a minute (less in water), lights the spot and marks it for the squad.
+The men see it too. The workbench makes all four tools. Flares and lockpicks turn up in crates too; Marta sells flares,
+and Iver sells lockpicks, flares and now and then a scanner.
+SETTINGS, PICTURE has TEXT SIZE, COLOR-BLIND MARKS and HIT AND DANGER SIGNS.
+
+THE STORY
+The story runs in eight steps. What to do next is shown in pink under the keys, with a STORY ring on the map.
+Radio talk (Echo, Owen, Control, Halloran and others) comes up as lines on screen while you play.
+1. Answer Echo. He wants the tag from Harrow 2, by the north fence.
+2. Bring the tag to the listening post on Ward Fell. A Corvane drone starts watching; you can shoot it down.
+3. Steal Owen's code book from the garrison office at Garrison Base.
+4. Go in through the drain under the north fence to Block C. Hold F at each cell. The three you free follow whoever
+   let them out (F to tell one to wait or follow) and climb into your vehicle. Walk or drive them to a safehouse.
+   If you go too far ahead they stop and wait, marked on the map.
+5. The labs under Block C, three floors down: bring out the test records, the film and the sample. Some rooms leak a
+   nerve agent that hurts you slowly. Take a gas mask from the kit room on the first floor (one each); carried in
+   your pack, it keeps the agent out. The power switch is on the bottom floor: cutting it makes the labs dark.
+6. Halloran has the mast's transmitter part. He is in Port Varnock with a bodyguard. Take it off him.
+7. Bring 3 fuel cans and 4 car parts to the generator at the Radar Station on Ward Fell.
+8. Tell Owen to start sending, then hold the Radar Station for five minutes. If nobody stays near, he has to stop.
+Once you are inside Block C, Corvane's cleaners come for you: by helicopter (it only drops men), by truck and by fast
+boat. They take The Airstrip and keep it after the story is over. They wear body armor: search one for a vest, use it
+from your pack, and it takes half of each hit until it wears out.
+The three you freed stay at the safehouse: Ian Mercer keeps the radio, Sam Kerr and Lena Fisk each give the squad
+something once a day.
+
+IF YOU BLEED OUT
+Your pack stays where you fell and is marked in red on the map. Walk back and hold F on it.
+If you fell inside a smuggler place, they take it into their stockpile. Search the stockpile to get it back.
+Your guns and attachments are never lost.
+
+SAVING
+The island saves by itself on the host's computer: the hour, what has been found, the stash, the cars, everyone's pack.
+There are three islands to choose from on the first screen. Pick one and host; it carries on where it was left.
+START THIS ISLAND OVER wipes the chosen island (it asks twice).
+Your character (guns, attachments, look) is saved on your own computer and goes with you into anyone's game.
+SAVE FILES AND SAVE CODES, at the bottom of PLAY on the first screen, turns an island or your character into a file or a code, and brings one back in.
+Use it to move to another computer or to keep a spare copy.
+
+KEYS (as they start: every one can be changed in SETTINGS, CONTROLS, along with hold or press-to-switch for crouch,
+sprint and aim)
+W A S D  move        Shift  sprint       Space  jump        C  crouch        Z  prone
+Mouse  aim and fire  R  reload           B  fire mode       1-4 or wheel  weapons
+Y  silenced pistol   H  bandage          L  flashlight (car lights when driving)
+F  use: doors, vehicles, crates, stash boxes, traders, bags. Hold F on a downed friend to get them up,
+   behind a man to take him down, on a fallen man to search him.
+Tab  pack            T  rest or travel (inside a safehouse); thermal scope on or off (anywhere else)
+G or middle mouse  ping     X  radio calls     Enter  chat     M  map (wheel zooms)     Esc or P  menu
+Q  throw a grenade   V  binoculars       At the wheel: fire = horn, R = radio
+E  grappling line    J  fire a flare
+
+The first screen has PLAY, CHARACTER (your look, and LOADOUTS for your guns) and SETTINGS (controls, mouse, picture,
+sound and how to play). The version in the top right corner shows what is new.
+The sounds are real recordings, free to use (CC0). Who made each one is listed in SOUNDS.txt.
+Villagers run home at gunfire, keep their own hours, and remember how their village thinks of you.
+If the mouse feels wrong, turn STEADY MOUSE off in SETTINGS, MOUSE (it is on to stop the view jumping).

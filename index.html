@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Greyline, Forgotten</title>
+<style>
+  :root { --ink: #d8d2bd; --dim: #8f8a76; --panel: rgba(20, 22, 17, 0.9); --line: #4a4d3c; --amber: #e0a050; --red: #e05040; --green: #a8c890; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0c0d0a; color: var(--ink); overflow: hidden;
+    font-family: Consolas, 'Courier New', monospace; font-size: 14px; user-select: none; }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; background: #0c0d0a; }
+  button, select, input { font: inherit; color: var(--ink); background: rgba(16, 17, 13, 0.85); border: 1px solid var(--line); padding: 8px 14px; letter-spacing: 1px; }
+  button { cursor: pointer; } button:hover, select:hover { border-color: var(--amber); color: #fff; }
+  button:disabled { opacity: 0.45; cursor: default; border-color: var(--line); color: var(--dim); }
+  input { user-select: text; } input:focus, select:focus { outline: none; border-color: var(--amber); }
+  .screen { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(8, 9, 7, 0.82); }
+  .card { background: var(--panel); border: 1px solid var(--line); padding: 26px 30px; width: min(560px, 94vw); max-height: 94vh; overflow: auto; }
+  h1 { margin: 0; font-size: 34px; letter-spacing: 10px; font-weight: normal; }
+  h1 small { display: block; font-size: 15px; letter-spacing: 12px; color: var(--amber); margin-top: 4px; }
+  h2 { margin: 18px 0 8px; font-size: 12px; letter-spacing: 3px; color: var(--dim); font-weight: normal; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+  .row { display: flex; gap: 10px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
+  .row label { width: 110px; color: var(--dim); font-size: 12px; letter-spacing: 1px; }
+  .row input[type=text], .row select { flex: 1; min-width: 0; }
+  .big { display: block; width: 100%; margin: 8px 0; padding: 12px; font-size: 15px; letter-spacing: 3px; text-align: left; }
+  .big span { display: block; font-size: 11px; color: var(--dim); letter-spacing: 1px; margin-top: 3px; }
+  .note { color: var(--dim); font-size: 12px; line-height: 1.5; margin: 8px 0; }
+  .err { color: var(--red); font-size: 13px; min-height: 18px; margin: 6px 0; line-height: 1.4; }
+  #code { font-size: 22px; letter-spacing: 5px; width: 170px; flex: none; text-align: center; }
+  textarea { font: inherit; font-size: 11px; color: var(--ink); background: rgba(16, 17, 13, 0.85); border: 1px solid var(--line); padding: 6px 8px; width: 100%; height: 64px; resize: vertical; user-select: text; word-break: break-all; display: block; margin: 6px 0; }
+  textarea:focus { outline: none; border-color: var(--amber); }
+  .link { background: none; border: none; padding: 4px 0; color: var(--dim); text-decoration: underline; font-size: 12px; letter-spacing: 0; }
+  .kick { padding: 1px 8px; font-size: 11px; color: var(--red); }
+  #vote { position: absolute; left: 50%; top: 28%; transform: translateX(-50%); font-size: 14px; letter-spacing: 1px; background: var(--panel); border: 1px solid var(--amber); padding: 8px 16px; display: none; text-align: center; white-space: nowrap; }
+  #vote b { color: var(--amber); font-weight: normal; }
+  #fade { position: fixed; inset: 0; z-index: 18; background: #050504; opacity: 0; pointer-events: none; transition: opacity 1.4s; display: flex; align-items: center; justify-content: center; font-size: 18px; letter-spacing: 4px; color: var(--ink); }
+  #bar { height: 6px; background: var(--amber); width: 0; } #barwrap { border: 1px solid var(--line); margin: 14px 0 8px; }
+  #gcur { position: fixed; left: 0; top: 0; z-index: 100; pointer-events: none; display: none; will-change: transform; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.6)); }
+  button.gh, select.gh { border-color: var(--amber); color: #fff; } .slot.gh:not(.empty) { border-color: var(--amber); } .wsup.gh { border-color: var(--dim); color: var(--ink); }
+  .nav button { display: block; width: 100%; text-align: left; margin: 0 0 8px; padding: 11px 14px; letter-spacing: 3px; background: rgba(16, 17, 13, 0.6); }
+  .nav button.on { border-color: var(--amber); color: #fff; background: rgba(40, 34, 20, 0.7); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; } .tabs button { padding: 6px 9px; font-size: 11px; letter-spacing: 1px; } .tabs button.on { border-color: var(--amber); color: #fff; background: rgba(40, 34, 20, 0.7); }
+  .binds { display: grid; grid-template-columns: 1fr 140px; gap: 4px 10px; align-items: center; font-size: 12px; margin-top: 8px; } .binds h3 { grid-column: 1 / -1; margin: 10px 0 2px; font-size: 11px; letter-spacing: 3px; color: var(--dim); font-weight: normal; }
+  .binds button { padding: 4px 8px; font-size: 11px; letter-spacing: 1px; } .binds button.wait { border-color: var(--amber); color: var(--amber); } .binds button.moved { color: var(--amber); }
+  #menu { gap: 26px; align-items: stretch; justify-content: flex-start; padding: 5vh 4vw; background: linear-gradient(90deg, rgba(8, 9, 7, 0.9) 0, rgba(8, 9, 7, 0.7) 46%, rgba(8, 9, 7, 0.15) 70%, rgba(8, 9, 7, 0) 100%); }
+  #mleft { width: 230px; flex: none; align-self: flex-start; } #mcard { align-self: stretch; width: max(440px, calc(50vw - 4vw - 256px)); max-height: none; }
+  #mtitle { font-size: 26px; letter-spacing: 8px; color: var(--ink); margin: 0 0 18px; } #mtitle small { display: block; font-size: 11px; letter-spacing: 9px; color: var(--amber); margin-top: 4px; }
+  #updates { position: fixed; top: 0; right: 0; bottom: 0; z-index: 40; width: min(480px, 36vw); min-width: 320px; background: rgba(16, 17, 13, 0.96); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0, 0, 0, 0.5); transform: translateX(105%); transition: transform 0.28s ease; display: flex; flex-direction: column; }
+  #updates.open { transform: none; } #uphead { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); letter-spacing: 4px; color: var(--ink); } #upclose { padding: 4px 12px; font-size: 14px; } #upbody { overflow: auto; padding: 4px 22px 22px; scrollbar-width: thin; scrollbar-color: #4a4d3c #14160f; } #upbody ul { margin: 6px 0; padding-left: 18px; color: var(--ink); font-size: 12px; line-height: 1.6; }
+  #version { cursor: pointer; background: rgba(16, 17, 13, 0.78); border: 1px solid var(--line); padding: 7px 12px; } #version:hover { color: #fff; border-color: var(--amber); } #version b { color: var(--amber); font-weight: normal; }
+  #version { position: fixed; top: 12px; right: 16px; z-index: 30; color: var(--dim); font-size: 11px; letter-spacing: 2px; }
+  #oops { position: fixed; top: 0; left: 0; right: 0; z-index: 99; background: rgba(120, 20, 16, 0.9); color: #fff; font-size: 12px; padding: 4px 10px; display: none; }
+
+  /* ---- in play ---- */
+  #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; display: none; text-shadow: 0 1px 2px #000; }
+  /* 0.13.1: the HUD in Greyline's style. Every letter and every bar has a dark rim, so it reads over sky, sand and sea. */
+  #hud, #hud * { text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 3px rgba(0, 0, 0, 0.85); }
+  #hud .sbar, #hpbar, #stambar, #squad .p i { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.85), 0 0 3px rgba(0, 0, 0, 0.6); }
+  #compass { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 480px; height: 58px; }
+  #topleft { position: absolute; top: 12px; left: 18px; letter-spacing: 2px; }
+  #clock { font-size: 22px; letter-spacing: 3px; color: var(--ink); }
+  #clock2 { white-space: pre; font-size: 12px; color: #b8b29c; margin-top: 1px; }
+  #tracker { margin-top: 10px; width: min(34vw, 430px); font-size: 13px; letter-spacing: 0.5px; line-height: 1.4; }
+  #tracker .tk { margin-bottom: 7px; } #tracker .tt { color: var(--ink); } #tracker .tt i { font-style: normal; font-size: 11px; letter-spacing: 2px; margin-right: 8px; }
+  #tracker .tt u { text-decoration: none; margin-left: 10px; font-size: 12px; }
+  #tracker .th { color: #b8b29c; font-size: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #tracker .k-st i, #tracker .k-st u { color: #e8a0e0; } #tracker .k-jb i, #tracker .k-jb u { color: #f0d060; } #tracker .k-dn i, #tracker .k-dn u { color: #a8c890; } #tracker .k-dn .th { color: #a8c890; }
+  #keys { margin-top: 4px; font-size: 12px; color: #b8b29c; letter-spacing: 1px; white-space: pre; transition: opacity 0.5s; }
+  #net { margin-top: 4px; font-size: 11px; color: var(--dim); letter-spacing: 1px; }
+  #topright { position: absolute; top: 12px; right: 16px; text-align: right; }
+  #minimap { display: block; width: 172px; height: 172px; margin-left: auto; }
+  #room { margin-top: 6px; font-size: 12px; letter-spacing: 2px; color: #b8b29c; } #room b { color: var(--ink); font-weight: normal; letter-spacing: 4px; }
+  #squad { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); font-size: 13px; letter-spacing: 1px; }
+  #squad .sh { font-size: 11px; letter-spacing: 3px; color: #b8b29c; margin-bottom: 4px; }
+  #squad .p { margin-bottom: 8px; } #squad .nm { display: flex; justify-content: space-between; gap: 12px; width: 180px; } #squad .nm em { font-style: normal; font-size: 11px; color: #b8b29c; }
+  #squad .p i { display: block; width: 180px; height: 6px; margin-top: 3px; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(216, 210, 189, 0.4); }
+  #squad .p i b { display: block; height: 100%; background: #b8c08a; } #squad .p.down, #squad .p.down em { color: var(--red); } #squad .p.down i b { background: var(--red); }
+  #vitals { position: absolute; left: 18px; bottom: 18px; font-size: 12px; letter-spacing: 2px; }
+  #status { display: flex; align-items: flex-end; gap: 6px; min-height: 30px; margin-bottom: 6px; }
+  #stance { width: 26px; height: 30px; flex: none; }
+  #chips span { display: inline-block; font-size: 11px; letter-spacing: 1.5px; padding: 1px 6px; margin: 0 4px 2px 0; border: 1px solid currentColor; background: rgba(12, 13, 10, 0.45); }
+  #vitals .row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; } #vitals .lbl { width: 64px; font-size: 11px; color: #b8b29c; }
+  #hud .sbar { width: 134px; height: 6px; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(216, 210, 189, 0.4); } #hud .sbar i { display: block; height: 100%; width: 0; background: #d8d2bd; transition: width 0.2s; }
+  #vitals .sword { font-size: 11px; letter-spacing: 1.5px; }
+  #hptext { margin-top: 7px; font-size: 13px; }
+  #hpbar { width: 214px; height: 10px; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(216, 210, 189, 0.45); margin-top: 4px; }
+  #hpfill { height: 100%; background: #b8c08a; width: 100%; } #hpfill.low { background: #d8553c; }
+  #stambar { width: 214px; height: 4px; margin-top: 4px; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(216, 210, 189, 0.3); } #stambar i { display: block; height: 100%; background: #8fc3d6; } #stambar i.low { background: #e0a050; }
+  #ammo { position: absolute; right: 18px; bottom: 18px; text-align: right; }
+  #ammo .n { font-size: 32px; letter-spacing: 2px; } #ammo .n small { font-size: 15px; color: #b8b29c; }
+  #ammo .w { font-size: 13px; letter-spacing: 2px; color: #ece6d0; } #ammo .k { font-size: 11px; letter-spacing: 1px; color: #b8b29c; margin-top: 2px; }
+  #prompt { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); font-size: 13px; letter-spacing: 2px; background: rgba(12, 13, 10, 0.6); padding: 4px 10px; display: none; white-space: nowrap; }
+  #prompt b { color: var(--amber); font-weight: normal; }
+  #progress { position: absolute; left: 50%; top: 67%; transform: translateX(-50%); width: 160px; height: 5px; background: rgba(0, 0, 0, 0.6); display: none; } #progress b { display: block; height: 100%; background: var(--amber); width: 0; }
+  #toast { position: absolute; left: 50%; top: 20%; transform: translateX(-50%); font-size: 14px; letter-spacing: 1px; background: rgba(12, 13, 10, 0.7); padding: 6px 14px; display: none; max-width: 80vw; text-align: center; }
+  #hurt { position: absolute; inset: 0; box-shadow: inset 0 0 180px 60px rgba(150, 20, 10, 0.9); opacity: 0; }
+  #hitarc { position: absolute; left: 50%; top: 50%; width: 220px; height: 220px; margin: -110px 0 0 -110px; opacity: 0; }
+  #hitarc::before { content: ''; position: absolute; left: 50%; top: 0; width: 46px; height: 8px; margin-left: -23px; background: var(--red); border-radius: 4px; }
+  #hitmark { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; opacity: 0;
+    background: linear-gradient(45deg, transparent 44%, #fff 44%, #fff 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #fff 44%, #fff 56%, transparent 56%); }
+  #hitmark.kill { filter: drop-shadow(0 0 2px #f00) hue-rotate(0deg); background: linear-gradient(45deg, transparent 42%, #e05040 42%, #e05040 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, #e05040 42%, #e05040 58%, transparent 58%); }
+  /* ---- looking through a scope: a dark tube, a fine cross with range marks below the middle, a lit centre ---- */
+  .stand { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; font-size: 12px; color: var(--dim, #8f8a76); }
+  .stand b { color: #d8d2bd; letter-spacing: 1px; } .stand b.r-1 { color: #e05040; } .stand b.r2, .stand b.r3 { color: #a8c890; }
+  .stand i { flex: 0 0 120px; height: 6px; background: rgba(255,255,255,0.1); } .stand u { display: block; height: 100%; background: #a8c890; } .stand small { margin-left: auto; }
+  #scope { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, transparent 0, transparent 37vh, rgba(0, 0, 0, 0.7) 37.6vh, #000 39vh); }
+  #scope::before, #scope::after { content: ''; position: absolute; background: rgba(0, 0, 0, 0.85); }
+  #scope::before { left: calc(50% - 38vh); right: calc(50% - 38vh); top: 50%; height: 1px; }
+  #scope::after { top: calc(50% - 38vh); bottom: calc(50% - 38vh); left: 50%; width: 1px; }
+  #scope i { position: absolute; left: 50%; top: 50%; width: 16px; margin-left: -8px; height: 21vh;
+    background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(3vh - 1px), rgba(0, 0, 0, 0.85) calc(3vh - 1px), rgba(0, 0, 0, 0.85) 3vh); }
+  #scope b { position: absolute; z-index: 1; left: calc(50% - 2px); top: calc(50% - 2px); width: 5px; height: 5px; border-radius: 50%; background: #ff3a20; box-shadow: 0 0 4px rgba(255, 60, 30, 0.8); }
+  #scope b::before, #scope b::after { content: ""; position: absolute; background: rgba(255, 58, 32, 0.85); }
+  #scope b::before { left: -3.2vh; right: -3.2vh; top: 2px; height: 1px; }
+  #scope b::after { top: -3.2vh; bottom: -3.2vh; left: 2px; width: 1px; }
+  #scopetxt { position: absolute; left: 0; right: 0; top: calc(50% + 30vh); text-align: center; font: 11px monospace; letter-spacing: 1px; white-space: pre; color: #d8e0da; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+  #scope.th::before, #scope.th::after { background: rgba(230, 236, 232, 0.55); }
+  #ring { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+  #dot { position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1px 0 0 -1px; background: rgba(255, 255, 255, 0.75); border-radius: 2px; }
+  #downed { position: absolute; left: 0; right: 0; top: 30%; text-align: center; display: none; }
+  #downed .t { font-size: 26px; letter-spacing: 8px; color: var(--red); } #downed .s { margin-top: 8px; font-size: 13px; letter-spacing: 2px; }
+  #chat { position: absolute; right: 18px; bottom: 120px; width: min(420px, 36vw); max-height: 32vh; overflow: hidden; display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; font-size: 13px; line-height: 1.5; }
+  #chat div { background: rgba(12, 13, 10, 0.35); padding: 1px 6px; font-size: 13.5px; margin-top: 2px; width: fit-content; max-width: 100%; }
+  #chat .who { color: var(--amber); } #chat .sys { color: var(--dim); }
+  #chatin { position: absolute; right: 18px; bottom: 88px; width: min(420px, 36vw); display: none; pointer-events: auto; padding: 5px 8px; }
+  #calls { position: absolute; left: 18px; bottom: 172px; background: var(--panel); border: 1px solid var(--line); padding: 8px 12px; font-size: 13px; line-height: 1.7; display: none; }
+  #calls b { color: var(--amber); font-weight: normal; }
+  #tags { position: absolute; inset: 0; overflow: hidden; }
+  .tag { position: absolute; transform: translate(-50%, -100%); font-size: 11px; letter-spacing: 1px; white-space: nowrap; color: var(--green); }
+  .tag.down { color: var(--red); } .tag.mark { color: var(--red); font-size: 14px; } .tag.trap { color: var(--amber); } .tag.ping { color: var(--amber); } .tag.say { color: var(--ink); background: rgba(12, 13, 10, 0.5); padding: 1px 5px; }
+  #mapwrap { position: fixed; inset: 0; z-index: 15; display: none; flex-direction: column; align-items: center; justify-content: center; background: rgba(8, 9, 7, 0.6); }
+  #maphint { margin-top: 8px; font-size: 12px; color: var(--ink); opacity: 0.8; letter-spacing: 0.5px; }
+  #map { border: 1px solid var(--line); background: #1a1c16; width: min(88vmin, 720px); height: min(88vmin, 720px); }
+  /* ---- the title: the island behind, the name and the pages on the left ---- */
+  #title { background: linear-gradient(90deg, rgba(8, 9, 7, 0.86) 0, rgba(8, 9, 7, 0.62) 46%, rgba(8, 9, 7, 0.12) 78%, rgba(8, 9, 7, 0) 100%); align-items: stretch; justify-content: flex-start; gap: 26px; padding: 5vh 4vw; }
+  #tleft { width: 250px; flex: none; display: flex; flex-direction: column; }
+  #bigtitle { font-size: 42px; letter-spacing: 12px; cursor: default; text-shadow: 0 2px 8px #000; }
+  #bigtitle small { font-size: 17px; letter-spacing: 15px; }
+  #tsub { color: var(--dim); font-size: 11px; letter-spacing: 3px; margin: 10px 0 30px; }
+  #devnote { display: none; margin-top: 16px; border: 1px solid var(--amber); color: var(--amber); font-size: 11px; line-height: 1.5; padding: 8px 10px; background: rgba(16, 17, 13, 0.7); }
+  #tcard { align-self: stretch; width: max(440px, calc(50vw - 4vw - 276px)); max-height: none; padding: 20px 26px; background: rgba(20, 22, 17, 0.88); }
+  #tcard h2:first-child { margin-top: 0; }
+  /* 0.13.2: the three save slots, as cards */
+  .slh { font-size: 12px; letter-spacing: 3px; color: var(--dim); margin: 12px 0 4px; }
+  #slots { display: flex; flex-direction: column; gap: 6px; }
+  .scard { border: 1px solid var(--line); background: rgba(12, 13, 10, 0.55); padding: 8px 12px; cursor: pointer; }
+  .scard:hover { border-color: #8f8a76; } .scard.on { border-color: var(--amber); background: rgba(61, 58, 38, 0.6); }
+  .scard .sn { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 26px; }
+  .scard .sn b { font-weight: normal; font-size: 15px; letter-spacing: 2px; color: var(--ink); }
+  .scard .sname { flex: 1; font-size: 14px; letter-spacing: 1px; padding: 3px 6px; }
+  .scard .sd { font-size: 12px; letter-spacing: 2px; color: var(--ink); margin-top: 3px; }
+  .scard .sp, .scard .sw { font-size: 12px; color: var(--dim); line-height: 1.5; }
+  .scard .sa { display: flex; align-items: center; gap: 10px; margin-top: 4px; flex-wrap: wrap; } .scard .sa .go { flex: 1; font-size: 12px; letter-spacing: 3px; color: var(--dim); }
+  .scard.on .sa .go { color: var(--amber); } .scard .sa .link { padding: 0; } .scard .sq { flex: 1 1 100%; font-size: 12px; color: var(--red); }
+  .scard .sdel2 { border-color: var(--red); color: var(--red); }
+  .page { display: none; } .page ul { margin: 6px 0; padding-left: 18px; color: var(--ink); font-size: 12px; line-height: 1.6; } .page p { font-size: 12px; line-height: 1.6; margin: 6px 0; }
+  .keys { display: grid; grid-template-columns: 120px 1fr; gap: 3px 10px; font-size: 12px; } .keys b { color: var(--amber); font-weight: normal; }
+  #devtag { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); font-size: 11px; letter-spacing: 1px; color: var(--amber); background: rgba(12, 13, 10, 0.6); padding: 2px 8px; white-space: nowrap; display: none; }
+  .plist div { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px dotted var(--line); }
+  .codebig { font-size: 30px; letter-spacing: 10px; color: var(--amber); }
+  input[type=range] { padding: 0; flex: 1; }
+  /* ---- pack, stash, armory, trade ---- */
+  #carinfo { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); font-size: 12px; letter-spacing: 2px; color: var(--dim); white-space: nowrap; }
+  #carinfo b { color: var(--ink); font-weight: normal; } #carinfo b.low { color: var(--red); }
+  #breath { display: none; position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); width: 160px; height: 6px; background: rgba(255,255,255,0.15); border: 1px solid rgba(220,214,190,0.25); }
+  #breath i { display: block; height: 100%; width: 100%; background: #8fc3d6; }
+  /* easier to see (settings): bigger text, color-blind marks, stronger hit and danger signs */
+  body.big1 #toast, body.big1 #prompt, body.big1 #chat, body.big1 #calls, body.big1 #vitals, body.big1 #ammo, body.big1 #topleft, body.big1 #carinfo, body.big1 #topright, body.big1 #squad, body.big1 #compass, body.big1 #xp, body.big1 #vote, body.big1 #downtext, body.big1 #progress { zoom: 1.2; }
+  body.big2 #toast, body.big2 #prompt, body.big2 #chat, body.big2 #calls, body.big2 #vitals, body.big2 #ammo, body.big2 #topleft, body.big2 #carinfo, body.big2 #topright, body.big2 #squad, body.big2 #compass, body.big2 #xp, body.big2 #vote, body.big2 #downtext, body.big2 #progress { zoom: 1.4; }
+  body.big1 .tag { font-size: 13px; } body.big2 .tag { font-size: 15px; } body.big1 .tag.mark { font-size: 17px; } body.big2 .tag.mark { font-size: 20px; }
+  body.big1 #ui, body.big1 #uicard { font-size: 115%; } body.big2 #ui, body.big2 #uicard { font-size: 130%; }
+  body.cb { --green: #7cc0ff; --red: #ffa31a; }
+  body.cb .tag.mark { color: #fff; text-shadow: 0 0 2px #000, 0 0 4px #000; } body.cb .tag.ping, body.cb .tag.trap { color: #5fd3ff; } body.cb .tag.down { color: #ffa31a; }
+  body.strong #hurt { box-shadow: inset 0 0 260px 120px rgba(170, 20, 10, 0.95); }
+  body.strong #hitarc::before { width: 96px; height: 14px; margin-left: -48px; border-radius: 7px; box-shadow: 0 0 12px var(--red); }
+  body.strong #hitmark { transform: scale(1.7); } body.strong #seenbar { height: 8px; } body.strong #seentext { font-weight: bold; }
+  #binoc { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+  #binoc::before { content: ''; position: absolute; inset: 0; background: #050505; -webkit-mask: radial-gradient(circle at calc(50% - 15vh) 50%, transparent 30vh, #000 30.5vh) , radial-gradient(circle at calc(50% + 15vh) 50%, transparent 30vh, #000 30.5vh); -webkit-mask-composite: source-in; mask: radial-gradient(circle at calc(50% - 15vh) 50%, transparent 30vh, #000 30.5vh), radial-gradient(circle at calc(50% + 15vh) 50%, transparent 30vh, #000 30.5vh); mask-composite: intersect; }
+  #uwater { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.25s; background: radial-gradient(ellipse at 50% 40%, rgba(30,80,90,0.45), rgba(8,30,40,0.85)); z-index: 1; }
+  #carinfo.dash { display: flex; align-items: center; gap: 16px; padding: 9px 18px; background: rgba(12,13,10,0.62); border: 1px solid rgba(220,214,190,0.18); border-radius: 3px; bottom: 14px; }
+  @media (max-width: 1100px) { #carinfo.dash { bottom: 150px; } }
+  #carinfo .cspd { display: flex; align-items: baseline; justify-content: flex-end; gap: 6px; min-width: 112px; color: var(--ink); }
+  #carinfo .cspd b { font-size: 24px; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
+  #carinfo .cspd i { font-style: normal; font-size: 10px; letter-spacing: 2px; color: var(--dim); text-transform: uppercase; }
+  #carinfo .cgear { font-size: 13px; color: var(--ink); border: 1px solid rgba(220,214,190,0.35); min-width: 12px; text-align: center; padding: 2px 6px; }
+  #carinfo .cgrp { display: flex; flex-direction: column; gap: 5px; padding-left: 16px; border-left: 1px solid rgba(220,214,190,0.14); }
+  #carinfo .clab { font-size: 9px; letter-spacing: 3px; line-height: 1; }
+  #carinfo .cbar { display: inline-block; width: 90px; height: 5px; background: rgba(255,255,255,0.12); }
+  #carinfo .cbar span { display: block; height: 100%; background: #c9c3a8; } #carinfo .cbar span.low { background: var(--red); }
+  #carinfo .cwarn b { color: var(--red); margin-left: 8px; font-size: 11px; } #carinfo .cwarn i { font-style: normal; color: #9fc58a; } #carinfo .cwarn u { text-decoration: none; color: #e0a850; }
+  #carinfo .ctag { font-size: 10px; letter-spacing: 2px; padding: 2px 6px; margin-right: 10px; border: 1px solid currentColor; } #carinfo.dash .ctag { margin-right: 0; }
+  #carinfo .ctag.c1 { color: #9fc58a; } #carinfo .ctag.c2 { color: #e0a850; } #carinfo .ctag.c3 { color: var(--red); }
+  #carinfo.dash { width: max-content; max-width: 94vw; flex-wrap: wrap; justify-content: center; row-gap: 4px; }
+  #ammo .k { font-size: 11px; letter-spacing: 1px; color: var(--dim); margin-top: 2px; }
+  #ui { position: fixed; inset: 0; z-index: 16; display: none; align-items: center; justify-content: center; background: rgba(8, 9, 7, 0.45); }
+  #uicard { background: var(--panel); border: 1px solid var(--line); padding: 16px 20px; width: min(880px, 96vw); max-height: 92vh; overflow: auto; }
+  .uihead { display: flex; align-items: baseline; gap: 14px; margin-bottom: 10px; } .uihead span { font-size: 18px; letter-spacing: 6px; } .uihead small { flex: 1; color: var(--dim); font-size: 11px; letter-spacing: 1px; } .uihead button { padding: 4px 12px; font-size: 12px; }
+  .cols { display: flex; gap: 22px; align-items: flex-start; } .cols > div { flex: 1; min-width: 0; } .cols h2:first-child { margin-top: 0; }
+  .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .slot { height: 54px; border: 1px solid var(--line); background: rgba(16, 17, 13, 0.7); padding: 5px 6px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; line-height: 1.2; overflow: hidden; }
+  .slot b { font-weight: normal; } .slot i { font-style: normal; color: var(--amber); align-self: flex-end; }
+  .slot.empty { cursor: default; background: rgba(16, 17, 13, 0.3); } .slot:not(.empty):hover, .slot.on { border-color: var(--amber); }
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; } .tabs button { padding: 6px 16px; letter-spacing: 3px; font-size: 12px; } .tabs button.on { border-color: var(--amber); color: #fff; }
+  .trow { display: flex; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px dotted var(--line); font-size: 12px; } .trow span { flex: 1; } .trow small { color: var(--dim); font-size: 11px; white-space: nowrap; } .trow em { font-style: normal; color: var(--green); font-size: 10px; letter-spacing: 1px; }
+  .trow button { padding: 1px 9px; } .trow b { width: 34px; text-align: center; font-weight: normal; color: var(--amber); }
+  .job { border: 1px solid var(--line); background: rgba(16, 17, 13, 0.6); padding: 8px 10px; margin: 0 0 8px; font-size: 12px; line-height: 1.45; } .job.done { border-color: var(--green); } .job p { margin: 4px 0; } .job small { color: var(--dim); font-size: 11px; line-height: 1.4; display: block; } .job p small { display: inline; } .job em { font-style: normal; color: var(--amber); }
+  .jt { display: flex; justify-content: space-between; gap: 10px; } .jt b { font-weight: normal; font-size: 14px; color: #f0d060; } .job.done .jt b { color: var(--green); } .jt i { font-style: normal; color: var(--dim); font-size: 11px; white-space: nowrap; }
+  .jb { display: flex; gap: 8px; margin-top: 6px; } .jb button, .job p button { padding: 4px 12px; font-size: 11px; letter-spacing: 1px; } .jb button.go { border-color: var(--green); color: var(--green); } #uicard button:disabled { opacity: 0.4; cursor: default; }
+  .upg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .upg .job { margin: 0; }
+  .evw { position: relative; height: 270px; border: 6px solid #54402a; background: #8a6c48; margin-bottom: 14px; } .evw svg { position: absolute; inset: 0; }
+  .pin { position: absolute; transform: translate(-50%, -50%); width: 104px; background: #e0dccc; color: #2a261c; font-size: 11px; line-height: 1.2; padding: 6px 5px; text-align: center; cursor: pointer; box-shadow: 1px 2px 3px rgba(0, 0, 0, 0.5); } .pin.on { outline: 2px solid var(--amber); } .pin.gap { width: 30px; background: rgba(40, 30, 18, 0.55); color: #cbb490; cursor: default; box-shadow: none; }
+  .xpb { height: 4px; background: rgba(16, 17, 13, 0.8); border: 1px solid var(--line); } .xpb i { display: block; height: 100%; background: var(--amber); }
+  #xp { position: absolute; left: 50%; bottom: 112px; width: 210px; margin-left: -105px; text-align: center; font-size: 12px; letter-spacing: 1px; line-height: 1.5; opacity: 0; } #xp b { color: var(--amber); font-weight: normal; } #xp .xpb { margin-top: 5px; }
+  .pkh { display: flex; align-items: center; gap: 14px; font-size: 12px; letter-spacing: 1px; color: var(--dim); margin-bottom: 4px; } .pkh b { color: var(--amber); font-weight: normal; } .pkh .xpb { flex: 1; height: 7px; }
+  .pkt { display: flex; gap: 14px; } .pkb { flex: 1; min-width: 0; } .pkb h2 { text-align: center; } .pkr { display: flex; justify-content: center; gap: 6px; padding-bottom: 14px; position: relative; } .pkr:not(:last-child)::after { content: ''; position: absolute; left: 50%; bottom: 3px; height: 8px; border-left: 1px solid var(--dim); }
+  .pkr button { flex: 1; max-width: 128px; min-height: 36px; padding: 4px 5px; font-size: 11.5px; letter-spacing: 0; line-height: 1.2; background: #1d1f18; } .pkr button.no { opacity: 0.45; } .pkr button.can { border-color: var(--amber); } .pkr button.own { background: #3d4a2c; border-color: var(--green); color: #fff; } .pkr button.last { max-width: 160px; letter-spacing: 1px; } .pkr button.on { outline: 1px solid #fff; }
+  .pkd { min-height: 74px; box-sizing: border-box; margin-top: 2px; } .pkx { font-size: 12px; color: var(--dim); } .pkx span { flex: 1; }
+  .deal { display: flex; align-items: center; gap: 16px; margin-top: 14px; font-size: 13px; flex-wrap: wrap; } .deal b { font-weight: normal; color: var(--amber); } .deal span { flex: 1; white-space: nowrap; }
+  #uicard .row label { width: 110px; } #uicard select { padding: 5px 8px; font-size: 12px; }
+  /* ---- the gun picker: LOADOUTS on the first screen, ARMORY at a stash box ---- */
+  .card, #uicard { scrollbar-width: thin; scrollbar-color: #4a4d3c #14160f; }
+  #tcard.wide { width: max(440px, min(900px, calc(92vw - 276px))); }
+  #tcard.play { width: max(460px, min(820px, calc(92vw - 276px))); overflow-x: hidden; }
+  #slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+  .scard .mode { display: flex; gap: 0; margin-top: 6px; } .scard .mode button { flex: 1; padding: 4px 6px; font-size: 11px; letter-spacing: 2px; }
+  .scard .mode button.on { border-color: var(--amber); color: var(--amber); background: rgba(61, 58, 38, 0.6); }
+  .scard .smtag { font-size: 11px; letter-spacing: 2px; padding: 1px 6px; border: 1px solid var(--line); color: var(--dim); } .scard .smtag.online { color: var(--amber); border-color: var(--amber); }
+  .scard .nw { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; cursor: default; } .scard .nw label { font-size: 11px; letter-spacing: 2px; color: var(--dim); }
+  .scard .nw select, .scard .nw input { width: 100%; box-sizing: border-box; } .scard .nw .nwgo { padding: 8px; letter-spacing: 3px; border-color: var(--amber); color: var(--amber); }
+  .kit { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; } .kitl { width: 230px; flex: none; } .kitr { flex: 1; min-width: 300px; } .kit h2:first-child { margin-top: 0; }
+  .krow { display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; padding: 6px 9px; margin-bottom: 4px; background: #1d1f18; }
+  .krow.on { border-color: var(--amber); background: #3d3a26; } .krow.none { opacity: 0.7; }
+  .kh { display: flex; justify-content: space-between; gap: 8px; } .kn { font-size: 13px; } .kw { font-size: 11px; color: var(--dim); } .kd { font-size: 10.5px; color: var(--dim); letter-spacing: 0; } .kd.bad { color: var(--amber); }
+  .ki { display: flex; flex-wrap: wrap; gap: 2px 6px; } .ki canvas { width: 64px; height: 18px; } .ki canvas.no { opacity: 0.35; }
+  .kit .kitname { flex: 1; min-width: 0; text-transform: none; letter-spacing: 1px; font-size: 13px; padding: 6px 9px; } .kit .row button { flex: 1; padding: 5px 8px; font-size: 11px; }
+  .wtabs { display: flex; flex-wrap: wrap; gap: 3px; margin: 0 0 8px; }
+  .wtab { padding: 5px 8px; font-size: 11px; letter-spacing: 0.5px; background: #1d1f18; } .wtab.has { color: var(--amber); } .wtab.on { background: #4a4d3c; border-color: var(--amber); color: #fff; }
+  .wlist { max-height: 44vh; overflow: auto; display: flex; flex-direction: column; scrollbar-width: thin; scrollbar-color: #4a4d3c #14160f; padding-right: 2px; } .wlist > * { flex: none; }
+  .wrow, .mrow { display: flex; align-items: center; gap: 8px; width: 100%; padding: 3px 8px 3px 4px; margin-bottom: 3px; text-align: left; background: #1d1f18; }
+  .mrow { padding: 5px 10px; } .wrow.on, .mrow.on { border-color: var(--amber); background: #3d3a26; } .wrow.locked, .mrow.locked { opacity: 0.62; }
+  .wrow canvas { width: 96px; height: 27px; flex: none; }
+  .wslot { width: 14px; color: var(--amber); font-size: 13px; flex: none; text-align: center; }
+  .wtxt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .wn { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .wd { color: var(--dim); font-size: 10.5px; letter-spacing: 0; line-height: 1.35; } .wd.rumor { color: var(--amber); }
+  .wkg { color: var(--ink); font-size: 11px; flex: none; text-align: right; } .mrow.locked .wkg { color: var(--amber); }
+  .wsup { flex: none; font-size: 9px; letter-spacing: 1px; padding: 3px 5px; border: 1px solid var(--line); color: var(--dim); cursor: pointer; }
+  .wsup:hover { border-color: var(--dim); color: var(--ink); } .wsup.on { border-color: var(--amber); color: #1c160c; background: var(--amber); }
+  .dnote { color: var(--dim); font-size: 11px; line-height: 1.45; padding: 6px 2px 2px; }
+  .wbarw { height: 5px; background: #1d1f18; border: 1px solid var(--line); margin: 8px 0 5px; } .wbarw b { display: block; height: 100%; background: var(--amber); }
+  .wsum { font-size: 12px; letter-spacing: 1px; } .wnote { font-size: 11.5px; color: var(--dim); min-height: 2.9em; margin-top: 4px; line-height: 1.45; }
+  .wgroup { font-size: 11px; letter-spacing: 3px; color: var(--dim); margin: 10px 0 4px; }
+  .modicon { width: 240px; height: 67px; display: block; margin: 0 auto 6px; }
+  .modstats { columns: 2; column-gap: 22px; margin-bottom: 4px; } .modstats div { display: flex; justify-content: space-between; font-size: 12px; padding: 2px 0; break-inside: avoid; }
+  .modstats span { color: var(--dim); } .modstats b { font-weight: normal; } .modstats b.chg { color: var(--amber); }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="oops"></div>
+
+<div id="uwater"></div>
+<div id="binoc"></div>
+<div id="hud">
+  <div id="scope" style="display:none"><i></i><b></b><div id="scopetxt"></div></div>
+  <div id="hurt"></div>
+  <div id="tags"></div>
+  <canvas id="compass" width="480" height="58"></canvas><div id="devtag"></div>
+  <div id="topleft"><div id="clock"></div><div id="clock2"></div><div id="tracker"></div><div id="keys"></div><div id="net"></div></div>
+  <div id="topright"><canvas id="minimap" width="172" height="172"></canvas><div id="room"></div></div>
+  <div id="squad"></div>
+  <canvas id="ring"></canvas><div id="dot"></div><div id="hitmark"></div><div id="hitarc"></div>
+  <div id="prompt"></div><div id="progress"><b></b></div>
+  <div id="toast"></div><div id="vote"></div><div id="xp"></div>
+  <div id="downed"><div class="t">YOU ARE DOWN</div><div class="s" id="downtext"></div></div>
+  <div id="chat"></div><div id="calls"></div>
+  <input id="chatin" type="text" maxlength="120" placeholder="Say something to the squad, then press Enter">
+  <div id="vitals"><div id="status"><canvas id="stance" width="26" height="30"></canvas><span id="chips"></span></div>
+    <div class="row"><span class="lbl">VISIBLE</span><div class="sbar"><i id="visbar"></i></div><span class="sword" id="visword"></span></div>
+    <div class="row"><span class="lbl">NOISE</span><div class="sbar"><i id="noisebar"></i></div><span class="sword" id="noiseword"></span></div>
+    <div id="hptext">HEALTH</div><div id="hpbar"><div id="hpfill"></div></div><div id="stambar"><i id="stamfill"></i></div></div>
+  <div id="ammo"><div class="n" id="ammon"></div><div class="w" id="ammow"></div><div class="k" id="ammok"></div></div>
+  <div id="story" style="display:none"></div>
+  <div id="carinfo"></div>
+  <div id="breath"><i></i></div>
+</div>
+
+<div id="ui"><div id="uicard"></div></div>
+<div id="fade"></div>
+<div id="mapwrap"><canvas id="map" width="720" height="720"></canvas><div id="maphint">M or Esc closes the map, or click beside it. The mouse wheel zooms.</div></div>
+
+<div id="title" class="screen" style="display:none">
+  <div id="tleft">
+    <h1 id="bigtitle">GREYLINE<small>FORGOTTEN</small></h1>
+    <div id="tsub">HALDREY · NORTH ATLANTIC</div>
+    <div id="tnav" class="nav">
+      <button data-p="play" class="on">PLAY</button>
+      <button data-p="char">CHARACTER</button>
+      <button data-p="set">SETTINGS</button>
+    </div>
+    <div id="devnote">DEV MODE IS ARMED<br>It works in worlds played ALONE only: you cannot be hurt, ammunition never runs out, the whole map is shown. Double-tap Space to fly. [ and ] change the hour, O the weather. M, then click the map, takes you there.<br>Click the title five times again to switch it off.</div>
+  </div>
+  <div class="card" id="tcard">
+    <div class="page" id="p-play" style="display:block">
+      <h2>PLAY</h2>
+      <div class="note" style="margin-top:0">You are <span id="whoami" style="color:var(--ink)">Player</span>. Your name and outfit are under CHARACTER.</div>
+      <div class="slh">YOUR WORLDS</div>
+      <div id="slots"></div>
+      <div class="note" id="slotnote" style="margin-top:2px"></div>
+      <div class="slh">JOIN A FRIEND</div>
+      <div class="row"><input id="code" type="text" maxlength="7" inputmode="numeric" placeholder="000 000"><button id="bjoin" style="flex:1; padding:12px; letter-spacing:3px">JOIN A GAME</button></div>
+      <div class="err" id="titleerr"></div>
+      <button class="link" id="binvtoggle">The code does not work? Join with an invite text instead</button>
+      <div id="invjoin" style="display:none">
+        <div class="note">1. Ask the host to press Esc, then MAKE AN INVITE, and to send you the text.<br>2. Paste it below and press MAKE MY REPLY.<br>3. Send the reply text back to the host. The game starts when the host lets you in.</div>
+        <textarea id="invin" placeholder="Paste the invite text from the host here"></textarea>
+        <button id="binv">MAKE MY REPLY</button>
+        <div id="invstep2" style="display:none">
+          <textarea id="invout" readonly></textarea>
+          <div class="row"><button id="bcopyreply">COPY THE REPLY</button><span class="note" style="flex:1; margin:0">Send this to the host and keep this page open. Waiting to be let in...</span></div>
+        </div>
+      </div>
+      <div class="note" id="localnote" style="display:none">Test mode: rooms work only between tabs of this browser on this computer.</div>
+      <button class="link" id="bsaves">Save files and save codes</button>
+      <div id="savesbox" style="display:none">
+      
+      <p>Your island saves by itself on this computer: whenever the squad rests, every little while, and when you leave. Your character (guns, attachments, look) is saved here too, and goes with you into anyone's game. Your pack of supplies stays on the island it was filled on.</p>
+      <div class="row"><label>WHICH WORLD</label><select id="saveslot"></select></div>
+      <h2>TAKE A COPY OUT</h2>
+      <div class="row"><label>THE WORLD</label><button id="bexi">SAVE TO A FILE</button><button id="bcpi">COPY AS A CODE</button></div>
+      <div class="row"><label>YOUR CHARACTER</label><button id="bexc">SAVE TO A FILE</button><button id="bcpc">COPY AS A CODE</button></div>
+      <h2>BRING ONE IN</h2>
+      <textarea id="impin" placeholder="Paste a save code here, or open a save file"></textarea>
+      <div class="row"><button id="bimp">BRING IT IN</button><button id="bfile">OPEN A FILE</button><input id="impfile" type="file" accept=".gfsave,.txt,text/plain" style="display:none"></div>
+      <div class="note" style="margin-top:0">A world goes into the slot picked above. A character replaces the one on this computer.</div>
+      <div class="err" id="savemsg"></div>
+    </div>
+    </div>
+    <div class="page" id="p-char">
+      <div class="tabs" id="ctabs"><button data-c="look" class="on">LOOK</button><button data-c="load">LOADOUTS</button></div>
+      <div class="cpage" id="c-look">
+      <h2>YOUR LOOK</h2>
+      <div class="row"><label>NAME</label><input id="name" type="text" maxlength="14" placeholder="Your name"></div>
+      <div class="row"><label>OUTFIT</label><select id="uniform"></select></div>
+      <div class="row"><label>HEADGEAR</label><select id="hat"></select></div>
+      <div class="note">The squad sees your name over your head and your outfit on you. Your guns are chosen under LOADOUTS, and at the stash box in any safehouse.</div>
+    </div>
+      <div class="cpage" id="c-load" style="display:none">
+      <div id="kitpage"></div>
+      <div class="note">This is what you walk in with. During a game, the same list is the ARMORY at the stash box in any safehouse.</div>
+    </div>
+    </div>
+    <div class="page" id="p-set">
+      <h2>SETTINGS</h2>
+      <div id="setblock">
+        <div class="tabs" id="stabs"><button data-s="ctl" class="on">CONTROLS</button><button data-s="mouse">MOUSE</button><button data-s="pic">PICTURE</button><button data-s="snd">SOUND</button><button data-s="how">HOW TO PLAY</button></div>
+        <div class="spage" id="s-ctl">
+          <div class="row"><label>CROUCH</label><select id="crouchT"><option value="1">Press to switch</option><option value="0">Hold</option></select></div>
+          <div class="row"><label>SPRINT</label><select id="sprintT"><option value="0">Hold</option><option value="1">Press to switch</option></select></div>
+          <div class="row"><label>AIM</label><select id="aimT"><option value="0">Hold</option><option value="1">Press to switch</option></select></div>
+          <div class="note">Click an action, then press the key or mouse button you want for it. Esc cancels. A key that something else uses is swapped over.</div>
+          <div id="bindlist"></div>
+          <div class="row"><button id="bbindreset">RESET TO DEFAULTS</button><span class="note" id="bindmsg" style="flex:1; margin:0 0 0 10px"></span></div>
+        </div>
+        <div class="spage" id="s-mouse" style="display:none">
+          <div class="row"><label>MOUSE SPEED</label><input id="sens" type="range" min="0.3" max="2.5" step="0.05"></div>
+          <div class="row"><label>MENU CURSOR SPEED</label><input id="curs" type="range" min="0.3" max="3" step="0.05"></div>
+          <div class="row"><label>INVERT MOUSE</label><select id="invert"><option value="0">No</option><option value="1">Yes</option></select></div>
+          <div class="row"><label>STEADY MOUSE</label><select id="raw"><option value="0">Off</option><option value="1">On (a mouse only, not a touchpad)</option></select></div>
+        </div>
+        <div class="spage" id="s-pic" style="display:none">
+          <div class="row"><label>PICTURE</label><select id="gfx"><option value="low">Low (fastest)</option><option value="med">Medium</option><option value="high">High</option></select></div>
+          <div class="row"><label>SHARPNESS</label><select id="sharp"><option value="0">Chunky (the pixel look)</option><option value="1">Fine</option><option value="2">Sharp (far soldiers easier to see, slower)</option></select></div>
+          <div class="row"><label>FIELD OF VIEW</label><input id="fov" type="range" min="50" max="90" step="1"><span class="note" id="fovn" style="width:44px; margin:0 0 0 10px; text-align:right"></span></div>
+          <div class="row"><label>FULL SCREEN</label><button id="bfull">GO FULL SCREEN</button><span class="note" style="flex:1; margin:0 0 0 10px">In full screen (Chrome or Edge) Esc stays in the game and never lets go of the mouse. Hold Esc to leave full screen.</span></div>
+          <div class="row"><label>TEXT SIZE</label><select id="txt"><option value="1">Normal</option><option value="1.2">Large</option><option value="1.4">Larger</option></select></div>
+          <div class="row"><label>COLOR-BLIND MARKS</label><select id="cb"><option value="0">Off</option><option value="1">On (blue and orange, never red against green)</option></select></div>
+          <div class="row"><label>HIT AND DANGER SIGNS</label><select id="strong"><option value="0">Normal</option><option value="1">Stronger</option></select></div>
+          <div class="note">The picture setting changes the view behind this menu as you pick it, so you can see what each one looks like.</div>
+        </div>
+        <div class="spage" id="s-snd" style="display:none">
+          <div class="row"><label>OVERALL</label><input id="vol" type="range" min="0" max="1" step="0.05"></div>
+          <div class="row"><label>GUNS AND EFFECTS</label><input id="sfx" type="range" min="0" max="1" step="0.05"></div>
+          <div class="row"><label>THE WORLD</label><input id="amb" type="range" min="0" max="1" step="0.05"></div>
+          <div class="row"><label>VOICES AND RADIO</label><input id="voice" type="range" min="0" max="1" step="0.05"></div>
+          <div class="note">THE WORLD is wind, sea, rain, birds and insects. VOICES AND RADIO is shouts, talk and radio static.</div>
+        </div>
+        <div class="spage" id="s-how" style="display:none">
+      
+      <p>You land at the jetty on the south shore of Haldrey, an island left to itself. The Jetty Hut is your first safehouse. Explore: the map (M) starts as a bare chart and fills in as you go.</p>
+      <ul>
+        <li>Two armed sides hold the island. Smugglers (amber on the map) shoot on sight and run the roads in gun trucks. The garrison (blue) is soldiers who never stood down: they shout a warning first, then shoot, and they are much tougher.</li>
+        <li>The two sides fight each other where they meet. Let them. Clear a place yourselves and it stands empty for three days.</li>
+        <li>Each village has its own opinion of you, from Unwelcome to Kin. Fair trades and gifts of what they are short of raise it. Shooting an islander ruins it.</li>
+        <li>Come up behind a man who has not noticed you and hold F to take him down quietly. Hold F on a body to search it; once searched, hold F to drag it out of sight.</li>
+        <li>Every safehouse has a job board, and each village has work of its own. Up to three jobs at a time; each is marked on the map, and the whole squad is paid when it is handed in.</li>
+        <li>Find the tool chest at The Mine, the radio set on Gannet Head and the hoist at The Airstrip, and bring them to a safehouse. They start a workbench, a radio room and a garage (stash box, UPGRADES).</li>
+        <li>Five more safehouses are out there. Walk into one and it is the squad's: rest there (T), and come round at the nearest one if you bleed out. T also takes the whole squad from one safehouse to another.</li>
+        <li>Dirt bikes, quads, cars, tractors and trucks stand about the island, free to take. Passengers can shoot; whoever drives cannot. A truck carries 12 slots of supplies: press F right behind it.</li>
+        <li>Boats lie at the jetties. They reach Morrow Isle, Fort Rock and the small islands. Watch the weather, and the smugglers' two patrol boats.</li>
+        <li>What you do earns XP, and a full bar is a perk point: Tab, then PERKS. Three branches, 24 perks, and 14 points in all, so pick what suits you.</li>
+        <li>Down is not dead: a squad mate can hold F to get you up before you bleed out.</li>
+        <li>The sea is bitterly cold. You cannot swim far.</li>
+        <li>Supplies: hold F to search crates and lockers in buildings, and the stockpile in the middle of each smuggler place. Tab opens your pack of 12 slots.</li>
+        <li>The stash box in every safehouse is one shared stash for the squad. It is also the armory, where you swap guns and fit attachments: up to four weapons and 16 kg, plus the Hush.</li>
+        <li>Each gun you were not issued has one home on the island. Traders and notes tell you where. A gun you find is yours in every game.</li>
+        <li>Hesk, Sandvoe and Keld each have a trader, by day. They barter: your side has to be worth at least theirs. Gunfire nearby sends them indoors.</li>
+        <li>Cars burn fuel. Hold F at the back of a car to pour in a can, at the hood to change a flat wheel or mend it with car parts. Pumps at Port Varnock harbor and The Airstrip still work.</li>
+        <li>Parts of a vehicle break on their own: tires, the engine, a fuel tank that leaks dry, the glass, the lamps, a door. Shots through the glass reach whoever sits behind it; a door stops most, the engine all of them. A hard crash hurts you, far more on a bike or a quad. Car parts mend everything at once; the dashboard shows what is broken.</li>
+        <li>Three save slots on the PLAY page. Click a world to play it: ONLINE opens a room for friends, ALONE is just you (switch it on the card). Click an empty slot to make a NEW WORLD. RENAME names it; DELETE asks first.</li>
+        <li>Bleed out and your pack stays where you fell, marked on the map. Inside a smuggler place, they take it to their stockpile.</li>
+        <li>The story runs in eight steps, shown in pink under the keys and as a STORY ring on the map. Radio talk comes up as lines on screen.</li>
+      </ul>
+    </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="loading" class="screen">
+  <div class="card">
+    <h1>HALDREY<small>NORTH ATLANTIC</small></h1>
+    <div id="barwrap"><div id="bar"></div></div>
+    <div class="note" id="loadtext">Preparing...</div>
+    <div class="note" id="loadroom"></div>
+  </div>
+</div>
+
+<div id="menu" class="screen" style="display:none">
+  <div id="mleft">
+    <div id="mtitle">GREYLINE<small>FORGOTTEN</small></div>
+    <div id="mnav" class="nav">
+      <button id="bresume">RESUME</button>
+      <button data-m="squad" class="on">SQUAD</button>
+      <button data-m="set">SETTINGS</button>
+      <button id="bleave">LEAVE</button>
+    </div>
+  </div>
+  <div class="card" id="mcard">
+    <div class="mpage" id="m-squad">
+    <h2 style="margin-top:0">SQUAD</h2>
+    <div id="menuroom"></div>
+    <h2>PLAYERS</h2>
+    <div class="plist" id="plist"></div>
+    <div id="hostopts">
+      <h2>ROOM RULES (THE HOST DECIDES)</h2>
+      <div class="row"><label>FRIENDLY FIRE</label><select id="ff"><option value="0">Off</option><option value="1">Reduced</option><option value="2">Full</option></select></div>
+      <div class="row"><label>DIFFICULTY</label><select id="diff"><option value="0">Easy</option><option value="1">Normal</option><option value="2">Hard</option></select></div>
+      <div class="note" id="fillnote"></div>
+    </div>
+    <div id="hostinv" style="display:none">
+      <h2>INVITE BY TEXT (IF THE CODE DOES NOT WORK)</h2>
+      <div class="note">For a friend whose computer cannot use the room code. Each invite lets one friend in.</div>
+      <button id="bmkinv">MAKE AN INVITE</button>
+      <div id="hinvbox" style="display:none">
+        <textarea id="hinv" readonly></textarea>
+        <div class="row"><button id="bcopyinv">COPY THE INVITE</button><span class="note" style="flex:1; margin:0">Send it to your friend. They send a reply text back.</span></div>
+        <textarea id="hreply" placeholder="Paste your friend's reply text here"></textarea>
+        <button id="bletin">LET THEM IN</button>
+      </div>
+      <div class="note" id="hinvmsg"></div>
+    </div>
+    <button id="bopen" style="display:none; margin-top:14px">OPEN A ROOM</button>
+    </div>
+    <div class="mpage" id="m-set" style="display:none">
+      <h2 style="margin-top:0">SETTINGS</h2>
+      <div id="menuset"></div>
+    </div>
+    <div class="err" id="menuerr"></div>
+  </div>
+</div>
+
+<div id="version"></div>
+<div id="updates"><div id="uphead">UPDATES<button id="upclose" title="Close">✕</button></div><div id="upbody">
+      <h2>WHAT'S NEW IN 0.19.0: A LIVING ISLAND</h2>
+      <ul>
+        <li>Rivers run downhill in a gentle slope instead of flat steps, meet their banks cleanly, and visibly flow: ripples and streaks of foam run downstream, faster and whiter in the rapids.</li>
+        <li>Waterfalls pour: a white sheet of falling water over the lip, foam churning in the pool below, spray and drifting mist, and a rushing roar that grows as you come near.</li>
+        <li>Jetties stand on stout posts down into the seabed, weeded below high water. Past the end of each jetty on the sea, a floating pontoon rides up and down with the tide on a hinged ramp, and you can walk out onto it.</li>
+        <li>Every safehouse was checked for things overlapping. The squad's radio mast and garage hoist now keep clear of the car parked at the safehouse.</li>
+        <li>Flocks of crows and small birds feed on the open ground and take off when you come near or a shot goes off. Hens scratch about the villages and farms and scurry off if you walk at them. Fish jump in the lakes and off the shore.</li>
+        <li>Meadows of wildflowers: poppies, cornflowers, campion and buttercups. Leaves drift down in the woods, and fireflies glow over the grass on dry nights.</li>
+        <li>Warmer sunrises and sunsets, soft rays round the sun, and a rainbow (sometimes two) for a few minutes after the rain, when the sun comes out low.</li>
+        <li>The desktop app now updates itself: at start it checks for a new version and downloads only the files that changed. With no connection it plays the version it has. Saves are kept.</li>
+        <li>The extra life and effects follow the graphics setting: fewer of them on Low.</li>
+      </ul>
+      <h2>AND IN 0.18.3: WIPERS AND RAIN ON THE GLASS</h2>
+      <ul>
+        <li>The old car, the Old 4x4, the scout car, the gun pickup and the militia truck have real wipers on the windscreen. They start by themselves when it rains with someone aboard, go faster the harder it rains, pause between sweeps in light rain, and park when it stops. You see them from outside too.</li>
+        <li>Rain now lands on the windows themselves instead of across your screen: drops gather on the windscreen until a blade clears them, and on the side and back glass they run back in streaks as you speed up.</li>
+        <li>The scout car has glass in its windscreen frame.</li>
+        <li>The Old 4x4 has bigger windows from a lower belt line, a flatter, lower bonnet with a slimmer face, and a flat tailgate with a big back window and tall, narrow tail lamps. Its dash sits lower so you see more of the road.</li>
+      </ul>
+      <h2>AND IN 0.18.2: THE OLD 4X4, RESHAPED</h2>
+      <ul>
+        <li>The Old 4x4 now looks like an early-90s Cherokee-style wagon in its Limited dress: deep pearl blue all over, with the bumpers and wheel arches in the body color.</li>
+        <li>Gold mesh wheels, a gold pinstripe down each side, a chrome slotted grille between square lamps, black window pillars and a roof rack with crossbars.</li>
+        <li>A lower, squarer roofline. The cabin, dials and mirrors work as before.</li>
+      </ul>
+      <h2>AND IN 0.18.1: THE TEST ISLAND (DEV MODE)</h2>
+      <ul>
+        <li>Dev mode now starts you on the Test Island, out in the sea off the north-west of the map. Normal games and saves never see it.</li>
+        <li>A concrete pad with one of every land vehicle in a row, and a cove with a stone pier and all four boats.</li>
+        <li>A dirt loop round the island: rolling bumps, a long steep hill, a side slope, a mud stretch, a ford (shallow on the inside, deep on the outside) and two jumps.</li>
+        <li>Mud slows a car far more than a 4x4.</li>
+        <li>T (in dev mode) takes you back to the pad and puts every test vehicle back, mended and full. M + click still takes you to Haldrey.</li>
+        <li>You can't open a room from the Test Island: leave and start a normal game for that.</li>
+      </ul>
+      <h2>AND IN 0.18.0: THE OLD 4X4</h2>
+      <ul>
+        <li>A stone garage just outside Sandvoe, on the east side, with a roll-up door (E to open). Inside is the Old 4x4: a square navy four-door wagon, the only one on the island.</li>
+        <li>A full cabin: seats for five, door panels and pillars, side windows you can look out of, and a steering wheel that turns with your hands.</li>
+        <li>Live dials: revs, speed, fuel and engine heat, the gear beside the speed, and dash lamps for lights, high beam, low fuel, a sick engine and a flat tire.</li>
+        <li>A rear-view mirror and two door mirrors that show what is behind you.</li>
+        <li>L turns the lights on, L again gives high beam (a longer, brighter reach at night), L once more turns them off.</li>
+        <li>A tough 4x4: not the fastest, but sure on rough ground and through water. Wrecked, it is back in the garage, mended, about a day later.</li>
+      </ul>
+      <h2>AND IN 0.17.6: SEEING FAR</h2>
+      <ul>
+        <li>Villagers and the other players in your squad past 60 m are drawn the steady way too: no shimmer, never thinner than 2 pixels.</li>
+      </ul>
+      <h2>AND IN 0.17.5: SEEING FAR</h2>
+      <ul>
+        <li>New SHARPNESS setting (Settings, Picture): Chunky is the pixel look as before, Fine and Sharp draw more lines, so far soldiers are bigger and steadier (Sharp is slower on weak computers).</li>
+        <li>Soldiers past 60 m no longer shimmer: they are drawn without the dot pattern and never thinner than 2 pixels, so they can't blink out between them.</li>
+        <li>Through a scope of 3x and up, or binoculars, the picture is drawn finer (up to twice the lines), so a far man is crisp when you look for him.</li>
+      </ul>
+      <h2>AND IN 0.17.4: LOOKS</h2>
+      <ul>
+        <li>Tire tracks take the color of the ground they are pressed into: a darker groove with tread marks across it and a rim of pushed-up soil, fading back into the ground over a day. They follow the bumps of the ground and no longer break on bends.</li>
+        <li>The dashboard at the wheel is spaced out: a big speed number, the gear, and fuel and condition each with its label over its bar.</li>
+      </ul>
+      <h2>AND IN 0.17.3: FIX</h2>
+      <ul>
+        <li>You sit straight on a bike or quad again, both hands on the bars. Once a gun truck's gunner had been in sight, everyone seated in a vehicle (you too) kept his aiming twist.</li>
+      </ul>
+      <h2>AND IN 0.17.2: FIX</h2>
+      <ul>
+        <li>Getting on a bike, a car or a boat turns you to face straight ahead along it. Before, you kept looking the way you faced on foot, so the bike sat off to one side the whole ride.</li>
+        <li>The 0.17.1 change to the dirt bike view is undone (it moved your body, not your eyes).</li>
+      </ul>
+      <h2>AND IN 0.17.0: ON THE ROAD</h2>
+      <ul>
+        <li>About twice as many vehicles left about the island: dirt bikes, quads, old cars, tractors, trucks, and four more boats at the jetties.</li>
+        <li>A burnt-out or sunk vehicle is back in its spot at the next dawn, dusk or rest, if nobody is near. One you drove and parked stays where you left it.</li>
+        <li>Villagers drive old cars and tractors between the villages. They brake for anyone in the road and slow down to let you by. A parked village car is yours to take.</li>
+        <li>Drive one of their own vehicles and they take you for one of theirs: a smuggler gun truck or patrol boat fools the smugglers, a garrison truck fools the garrison. Shooting, hitting one of them, getting out where they see, or a close look gives you away. The dashboard shows DISGUISED, BEING WATCHED or COVER BLOWN.</li>
+        <li>Vehicles use 30% less fuel. Fuel goes in while you hold F, about four seconds a can; let go early and the open can stays in your pack. Pumps and the safehouse fuel store fill while you hold too.</li>
+        <li>New PLAY page: click a world to play it, ONLINE (a room for friends) or ALONE, switched on its card. An empty slot makes a NEW WORLD with its name, online or alone, difficulty and friendly fire. JOIN A FRIEND has its own box. The page is wider.</li>
+      </ul>
+      <h2>AND IN 0.16.2: MORE FIXES</h2>
+      <ul>
+        <li>Co-op runs lighter: after the Block C escort, saves and updates no longer carry a long walking path, the men's shots and shouts go out at most twenty times a second, and the prisoners and job people are only sent when they move.</li>
+        <li>Co-op: a friend who joins during a rest vote now gets the rest too (before, their enemies froze until the next rest).</li>
+        <li>Bringing in a friend's island code no longer takes their pack: you get a copy, and theirs stays for when they join.</li>
+        <li>A truck held up by someone standing in the road waits a few seconds, then turns round and goes back the way it came.</li>
+        <li>A militia grenade no longer counts as yours: villages do not turn on you for it, and it is not your kill.</li>
+        <li>Jobs: taking a patrol boat counts for "One boat fewer". Hunt jobs at Port Varnock never pick Halloran or his bodyguard, and a hunted man only moves to a place his own side holds. "Today only" jobs leave the board when their time is up.</li>
+        <li>Gas masks: one each, however many play; the shelf shows one while yours is still there.</li>
+        <li>The last story reward is paid in full on Hard. A village shut "until dawn" right after a rest stays shut.</li>
+        <li>An error no longer freezes the picture, and it is shown again if it keeps happening.</li>
+        <li>Long sessions: buildings far behind you are let go from the graphics card, dead men are let go from memory, and the men check only the doors near them.</li>
+      </ul>
+      <h2>AND IN 0.16.1: FIXES</h2>
+      <ul>
+        <li>Guns kick again. Recoil and the spread of automatic fire were switched off by mistake in 0.16.0.</li>
+        <li>Co-op: a guest who has just joined no longer misses fires, wildlife and job news sent in the first moments. Locked doors match on every screen. A guest's pack is saved right before they do anything and before they leave, so nothing they picked up is lost.</li>
+        <li>Co-op: only one player is paid for getting a friend up. The host checks tow ropes the same way you do. Two tabs with the same character no longer share one pack.</li>
+        <li>Saves: if the island cannot be saved (the browser's storage is full), the game tells you, and asks before you leave. Your character says so too. A broken island code is refused before it replaces a slot, and choosing a different slot asks again before replacing it.</li>
+        <li>Saves: an island brought in from another computer gives the host their own pack back. Border posts taken early in the game and the day's trader XP count are kept.</li>
+        <li>Trucks stop for every player on foot, not only the host, and no longer creep into a stopped car. A truck held up for six seconds goes round.</li>
+        <li>The patrol boat circles its target instead of steering straight at it. Explosions from a squad mate's grenade make the men search for them, not you.</li>
+        <li>You can no longer slide while seated or stuck in a trap. Jumping out of a crouch no longer leaves you unable to change stance.</li>
+        <li>Some old unused code was removed.</li>
+      </ul>
+      <h2>AND IN 0.16.0: A REFINE PASS</h2>
+      <ul>
+        <li>Sprint slide: while sprinting, press crouch to slide low along the ground for a few meters. It goes further downhill. Jump during a slide to hop out of it.</li>
+        <li>Ledge grab: jump at a ledge a little too high to vault and hold jump and forward to pull yourself up.</li>
+        <li>Moving is tidier: you no longer stand up into a low roof (it says when there is no room), vaulting checks there is room on the far side, and going prone under something low falls back to a crouch.</li>
+        <li>Sun and moon shadows: buildings, trees, rocks and vehicles now cast real shadows on the ground and on each other (PICTURE setting Medium or High).</li>
+        <li>The ground has patches of drier and lusher grass, bare earth and wildflowers. Sand the tide has just left is dark and wet, with a line of weed at the top of the shore.</li>
+        <li>Buildings show their age: rust on sheet-metal roofs and sheds, lichen on old roofs, moss on stone walls.</li>
+        <li>The men use cover better: they peek from either side, look from their real eye height when ducked, and in co-op pick cover that hides them from all of you, not just one.</li>
+        <li>No more shots from the far side of a wall, men lost inside a wrecked truck, or a gunner who forgets you the moment he stops searching.</li>
+        <li>Villagers go indoors when it pours, sit down for a rest on a fine afternoon, and wave when a village that likes you says hello.</li>
+        <li>Enemy drivers slow for bends and stop for a car or a person in the road. Patrol boats circle at a changing distance, weave when shot at, and head off a boat that runs.</li>
+        <li>At sea, the engine races when your boat leaves the water off a wave.</li>
+        <li>With lockpicks and a breach charge both in your pack, crouch at a steel door to pick it, stand to set the charge.</li>
+        <li>Fairer trading: traders pay no more for workbench goods than the scrap they took, attachments cost more to buy, trading gives XP only for real deals (three a day with each trader), and gifts to a village count fully up to a limit each day. Truck loads and landings carry a good haul, but not a whole stockpile.</li>
+        <li>Many bug fixes: kill credit from grenades and car blasts, the evidence wall with every paper, a story step that could stall, the cold sea getting through armor, traders listing the same thing twice, the hunt job with no men left, and more.</li>
+      </ul>
+      <h2>AND IN 0.15.0: NEW PLACES, NEW GEAR, HARDER FIGHTS</h2>
+      <ul>
+        <li>New places. Two deep bunkers dug into the main island: a blockhouse over a stair going 7 m down, a command room, barracks and an escape hatch. One is still held, and one stands empty near The Airstrip.</li>
+        <li>A freighter lies beached on the coast, torn open on the shore side. Climb in through the gash or up the ladder and go through it deck by deck: the hold, the engine room, the mess, the cabins and the bridge.</li>
+        <li>Whaling Isle, a new outer island south of the main island. The old whaling station sits in a cove: a slipway, the boiler house and its chimney, oil tanks you can climb, sheds, the manager's house and a pier. A whale catcher lies sunk in the bay.</li>
+        <li>Smaller places: hunting cabins and high seats, a lighthouse on a small island, a quarry with a pit you can go down into, a radio mast, and two camps up in the hills. All of them are on the map once found.</li>
+        <li>Seven new guns, each with one home on the island: Wren 380 (pistol), Ferret PDW, Bastion 39 (rifle), Lance 10 and Drover 44 (marksman rifles), Brennan RP (machine gun) and Kodiak 12 (shotgun).</li>
+        <li>Four new attachments, found in crates or bought from Iver: a 3x prism sight, a muzzle brake, an angled grip and a quick-pull magazine. Fit them on the MODS page at a stash box.</li>
+        <li>Four tools. Grappling line (E): aim at a roof edge, the top of a wall or a cliff top and climb the line. Lockpicks: hold F at a locked door to open it quietly (tap F still kicks it in). Radio scanner: kept in your pack, it warns you of patrols, trucks and patrol boats nearby and says which way. Flares (J): fire one where you look; it lights up the spot for a minute and marks it for the squad.</li>
+        <li>The workbench makes all four tools. Flares and lockpicks also turn up in crates; Marta sells flares, and Iver sells lockpicks, flares and now and then a scanner. E and J can be changed on the CONTROLS page.</li>
+        <li>The men aim like people: badly far off and on the move, better once they settle, and they take a moment to find you. They cover each other while one moves, throw grenades to get you out of cover, and fall back when they are hurt.</li>
+        <li>Easy, Normal and Hard are now really different, and Normal is a little harder than before.</li>
+        <li>More real sounds: bullets hitting dirt, wood, metal, stone, glass, water, cars and people sound different. Close rounds crack past and glance off with a whine. Reloads are recorded for each kind of gun.</li>
+        <li>Real voices: the men shout, cry out when hit and call "Fire in the hole!" and "Reload!", each in his own voice. Villagers scream when shooting starts and say hello.</li>
+      </ul>
+      <h2>AND IN 0.14.0: REAL SOUNDS, SMARTER MEN, LIVING VILLAGES</h2>
+      <ul>
+        <li>Real recorded sounds (all free to use, CC0; the list is in SOUNDS.txt). Guns, engines, footsteps, doors, the wind, rain, surf, birds and crickets are now recordings. The old made-up sounds are kept as a backup if a recording is missing.</li>
+        <li>Gunfire changes with distance: close up a sharp crack, far off a dull boom that arrives late. It echoes off hills, booms indoors and fades quietly in the woods.</li>
+        <li>Each kind of gun sounds like its kind: pistols, rifles, battle rifles, shotguns, machine guns, sniper rifles and silenced guns all differ.</li>
+        <li>Engines: cars, bikes, trucks, quads and boats each have their own recorded engine, with start, idle, revving and stopping. Crashes, hard landings, splashes and swimming have sounds too, and you breathe hard when you are out of breath.</li>
+        <li>The men see you less easily: less far when they are on the alert, and much less through woods, bushes and behind rocks.</li>
+        <li>They fight smarter: they take cover behind trees and rocks as well as walls, lean out to shoot and duck back, and rush you much less often.</li>
+        <li>Villagers have a home. Shooting nearby sends them running in; they shut the door and peek out later before going back to what they were doing.</li>
+        <li>They keep hours: out working and at the shop by day, home at bedtime, and the house lamp goes out a little later. In the morning they come out again.</li>
+        <li>Chores: sweeping the doorstep, chatting outside the shop, as well as the hoeing, wood chopping, net mending and fishing from before.</li>
+        <li>Point a gun at a villager and they back away with their hands up. Walk past and they say a word or two, friendly if the village likes you; a village that dislikes you looks away, and some go in and shut the door.</li>
+      </ul>
+      <h2>WHAT'S NEW IN 0.13.2: VEHICLES AND SAVE SLOTS</h2>
+      <ul>
+        <li>Three save slots. The ISLAND list on the PLAY page is now three cards: each shows the day and time, safehouses, papers and the story step, when you last played and how long you have played. Pick one, then PLAY ALONE or HOST A GAME.</li>
+        <li>An empty slot starts a NEW ISLAND; a used one says CONTINUE. Name your islands with RENAME. DELETE asks before it removes anything. Your saves from before are still there, in the same slots.</li>
+        <li>Fixed: the story step was not kept in the save. It is now. (Time played is counted from this version on.)</li>
+        <li>Parts of a vehicle break on their own. A round in the fuel tank leaks it dry, parked or not. Glass breaks where it is hit, a shot-out lamp stays dark, and a door shot through or sprung in a crash hangs loose.</li>
+        <li>Where a round hits matters. Through the glass it reaches whoever is sitting in the line of it; a door stops most; the engine block stops all. It works the same for the men in their trucks.</li>
+        <li>Crashes hurt whoever is aboard, far more on a bike or a quad than behind a windshield.</li>
+        <li>Car parts still mend everything at once, and the prompt and the dashboard now say what is broken.</li>
+        <li>Wear shows: road mud low on the body and tires (rain and a ford wash it off), rust that spreads with use and hits, and bullet holes. The cars left about the island start out dirty and rusty.</li>
+        <li>From the seat: a fuel gauge by the speedometer, a mirror, door panels, and a dash that glows at night. Boats carry red and green running lights and a white one at the stern.</li>
+        <li>Boats: speed builds and fades as it would on water. Heavy hulls work up onto the plane, a boat coasts when you let go, and it leaves the water off a wave and slaps down. The fishing boat is slower (about 60 km/h at most).</li>
+      </ul>
+      <h2>AND IN 0.13.1: THE HUD</h2>
+      <ul>
+        <li>A new HUD in the style of Greyline: bigger letters with a dark rim round every one, so it reads over bright sky, sand and sea.</li>
+        <li>A compass along the top, with marks for the story's next place, your jobs (and where to hand them in), safehouses, pings and your squad mates. Face a mark and its name and distance show under the strip.</li>
+        <li>A minimap in the top right, always on. It turns as you turn, zooms out as you drive faster, and shows only ground the squad has filled in.</li>
+        <li>The story step and each job you have going, top left, with how far away it is.</li>
+        <li>A squad panel on the left: each friend's health, and DOWN with the seconds they have left.</li>
+        <li>VISIBLE and NOISE bars, a stamina bar under your health, your stance, and marks for bleeding out, badly hurt, limping, holding your breath and winded.</li>
+        <li>The key hints fade after the first few minutes. Every key is still on the CONTROLS page.</li>
+        <li>Radio and chat messages moved to the right, above your ammunition, out of the way of the squad panel.</li>
+        <li>Fixed: getting off a bike, a jet ski or a boat could put you straight back on, if it was low on fuel or damaged and you had a fuel can or car parts with you.</li>
+      </ul>
+      <h2>AND IN 0.13.0</h2>
+      <ul>
+        <li>Darker nights, and the moon matters: a full moon gives you just enough to see by; a night with no moon is near black. Take a flashlight.</li>
+        <li>Bullets fired into the sky no longer leave bright dots hanging there.</li>
+        <li>A ring round the crosshair shows who is noticing you (it fills from pale to amber to red), a red tick toward every shot at you, a flash toward whoever hit you, and a mark toward any live grenade nearby. It replaces the SEEN bar.</li>
+        <li>Things no longer stand inside each other: furniture, drums, bikes, crates and fences keep clear of walls and of each other, and buildings keep off the roads.</li>
+        <li>Smarter enemies: some pin you down while others go round; they throw grenades to flush you out (and sometimes throw yours back); they drag a wounded friend into cover and patch him up; they shout where you are, or that they are reloading.</li>
+        <li>After an alarm they search in pairs, look in houses, sheds, bushes, long grass and vehicles, carry flashlights at night, and stay on edge for hours with more men awake.</li>
+        <li>Tracks: footprints and blood show in mud, sand and wet ground. Enemies follow yours. You can follow theirs, and a wounded animal's.</li>
+        <li>Towns and villages: every house can be gone into. Each village has a shop and, if it is big enough, a pub; towns have a church with a bell tower you can climb, a big house of two floors, and a harbor office with somebody in it. Villagers work, talk and carry things, children play, fishermen sit on the shore. Gardens, paths, paving, bins, carts and washing lines.</li>
+        <li>More to go inside: the lighthouse floor by floor, the ship's bridge, the mine's hall.</li>
+        <li>Caves and tunnels: three sea caves in the cliffs (two you can walk into at low tide, one only by boat), the old mine workings under the pithead (shafts with ladders, rails and tubs, a flooded stretch), a wartime tunnel from a bunker to a gun pit, two caves in the hills with old camps in them, and a hermit's hut on a lonely shore. Most have something hidden in them, and a note. The old ruins have notes too.</li>
+        <li>Morrow Isle, made over: the quarantine station is a walled compound now, with watch towers and a gate. The hospital can be gone through on all three floors (wards, an operating theater, offices, isolation rooms) and has a basement with a morgue and a locked cold room. Outside the wire: the staff village (the doctor's house, the nurses' quarters, the canteen, a chapel and its graves) and a boathouse by the pier.</li>
+        <li>Morrow Isle is much harder now: about fourteen garrison men at the station, some inside the hospital and up the towers, and two trucks of three driving a road round the island.</li>
+        <li>The patient files: notes in the hospital say who has the cold room's code. Find it, and the evidence wall has a new lead. Bring the files out, and Corvane Group will want them back.</li>
+        <li>Range Island, a new island off the south-east shore: the army's old test range, fenced, with bunkers, a firing range, wrecks shot to pieces and a tunnel underneath. The garrison men there are the toughest on Haldrey. Bring a boat.</li>
+      </ul>
+      <h2>AND IN 0.12.0</h2>
+      <ul>
+        <li>Menus: this list now slides in from the right. The first screen's pages and the game menu's pages sit in a tall panel on the left half, so you can see the island behind them.</li>
+        <li>Getting out of a moving vehicle: under about 15 km/h you step out; up to about 70 km/h you jump and tumble, hurt by how fast you were going; faster than that it will not let you. The old bug that could leave you stuck when getting out is fixed.</li>
+        <li>Vehicles: each kind handles differently. Crashes dent them, break the glass and can tear a front wheel off. Flat tires show and hiss. They smoke grey, then black, then burn. A burnt wreck can be stripped (hold F for five seconds) for scrap, sometimes a part or a little fuel.</li>
+        <li>At the wheel: a dashboard with speed, gear, fuel and condition, and mirrors (Medium and High picture). Fire sounds the horn, which carries a long way and brings men to look. R turns on the radio: four old tunes.</li>
+        <li>Tire tracks that fade over a day, dust off dry roads, spray through puddles, rain on the windshield and wipers that sweep it.</li>
+        <li>Towing: a truck, tractor or pickup can tow a car or a wreck on a rope. Hold F between the two. Walk into a dirt bike or quad to push it by hand.</li>
+        <li>Getting in and out, reloading, bandaging, searching and the rest are now shown to everyone else in the game.</li>
+        <li>Falling: under 3 m does nothing; 3 to 6 m hurts and leaves you limping; over 8 m puts you down; much higher kills. A hard crash can throw you out of a vehicle. A flipped car can be pushed back over with F. Bodies fall off ledges.</li>
+        <li>Climbing shows your hands, low walls and fences can be vaulted, and steep slopes make you slide.</li>
+        <li>Grenades (Q): they bounce and roll and go off after about three and a half seconds. Found in garrison crates or made at a workbench.</li>
+        <li>Locked wooden doors can be kicked in (F, three or four loud kicks). Steel doors at garrison places and underground need a breach charge, made at a workbench: hold F to set it, then stand clear.</li>
+        <li>Bullets go through thin wood, fences, wooden doors, glass and car doors, for everyone, with less force behind them. Oil drums can be knocked over and roll, and blasts throw them.</li>
+        <li>You can see your own body. Swimming has strokes; crouch to dive (watch your breath) and jump to come up. Climb out at a low edge.</li>
+        <li>A downed player falls properly and can crawl. Hold F on a downed friend and walk to drag them into cover.</li>
+        <li>Weather: a high, thin cloud layer over the heavy one, rain that slants in the wind with a fainter sheet further off, drips off roofs and out of trees, and fog that lies in drifting banks.</li>
+        <li>Tides: the sea rises and falls twice a day, about a meter. At low tide a causeway of sand opens out to Morrow Isle. The clock at the top shows the tide.</li>
+        <li>Lightning can set the ground on fire. It spreads a little downwind, burns for a few minutes and hurts anyone in it.</li>
+        <li>The moon goes through its phases over eight days and lights the island by how full it is. More stars, and the band of the galaxy on clear nights.</li>
+        <li>Homes look left in a hurry: bicycles, wheelbarrows, log piles, pots by the door, a dropped suitcase, papers on the floor.</li>
+        <li>A man left alone in a fight may put his hands up. Hold F beside him to tie him (that counts as taking him), cut him loose to let him go, or walk away and he slips off. Shooting a man who gave up turns every village against you.</li>
+        <li>The smuggler patrol boats carry searchlights at night. Their beam is how they find you on the water.</li>
+        <li>Fishing: with a fishing line in your pack, hold F on the shore or a jetty facing deep water. Cook the fish at a fire or at a safehouse workbench, then eat it from your pack for 30 health.</li>
+        <li>Binoculars (V): look through them and hold a man in the middle for a moment to mark him for the whole squad for 45 seconds, even through cover.</li>
+        <li>Easier to see (SETTINGS, PICTURE): bigger text, color-blind marks (blue and orange) and stronger hit and danger signs.</li>
+        <li>Fixed: putting on body armor from the pack now works.</li>
+      </ul>
+      <h2>AND IN 0.11.0</h2>
+      <ul>
+        <li>The first screen has three buttons: PLAY, CHARACTER (your look and your loadouts, as two tabs) and SETTINGS. This list of what is new opens from the version in the top right corner.</li>
+        <li>Save files and save codes are at the bottom of PLAY.</li>
+        <li>Settings come in pages: CONTROLS, MOUSE, PICTURE, SOUND and HOW TO PLAY. The same pages are in the game's menu.</li>
+        <li>Every key can be changed, mouse buttons too: click an action on CONTROLS, then press the key or button you want. A key that something else used is swapped over. RESET TO DEFAULTS puts them all back. Middle click still pings and left Ctrl still crouches, unless you give those to something else.</li>
+        <li>Crouch, sprint and aim can each be held or pressed to switch.</li>
+        <li>A FIELD OF VIEW slider, from 50 to 90 degrees.</li>
+        <li>Separate sound sliders: overall, guns and effects, the world (wind, sea, birds) and voices and radio.</li>
+        <li>The game's menu (Esc or P) has side buttons: RESUME, SQUAD (players, room rules, invites), SETTINGS and LEAVE.</li>
+        <li>Prompts and tips name your own keys if you change them.</li>
+      </ul>
+      <h2>AND IN 0.10.1</h2>
+      <ul>
+        <li>Menus no longer let go of the mouse. The pack, stash, trade, workbench, map and the squad menu show a small arrow that the mouse moves.</li>
+        <li>P opens and closes the squad menu too, and never lets go of the mouse (in a window, the browser always lets go on Esc).</li>
+        <li>GO FULL SCREEN in the settings: in full screen, Chrome and Edge leave Esc to the game, so it closes menus and pauses without letting go. Hold Esc to leave full screen.</li>
+        <li>MENU CURSOR SPEED in the settings sets how fast the arrow moves.</li>
+        <li>With the arrow, a click on a drop-down list steps to the next choice; a right-click steps back.</li>
+        <li>Dev mode: the weather key is now O.</li>
+      </ul>
+      <h2>AND IN 0.10.0</h2>
+      <ul>
+        <li>The sea moves: a gentle swell in the bays, bigger rolling waves out at sea, and more of both when the weather gets up. Whitecaps show in a storm.</li>
+        <li>Surf rolls in over the shallows and breaks white on every beach, rock and cliff foot.</li>
+        <li>Boats leave a V of foam behind them, with churned water down the middle, and throw spray off the bow. They ride the waves you can see, pitching and rolling, and another boat's wake rocks them.</li>
+        <li>Fort Rock is an old stone sea fort now: thick walls with a walk along the top, two gun bastions and a round gun platform facing the open sea with their old cannon, vaulted rooms in the north wall, and a square keep with the searchlight on its roof. A stone landing stage with a ladder, and steps cut up the rock to the gate.</li>
+        <li>Buildings look lived in, or left: peeling paint, stains and streaks, moss on the shady side, shutters, window boxes, boards across the windows of empty homes, meter boxes, lamps and house numbers, rain barrels, rust on the garrison huts.</li>
+        <li>More inside: kitchens, wardrobes, pictures, curtains and a clock in the homes; footlockers, coats and a stove in the barracks; filing cabinets and a wall map in the offices; tools, oil cans and rope in the stores and barns.</li>
+        <li>Village cottages are a little bigger, closer to real ones.</li>
+        <li>The coasts: bare rock on the cliffs and steep shores, grey shingle above the waterline, and boulders along the foot of them. Mud in the low parts of tracks.</li>
+        <li>Puddles fill more slowly in the rain and take about a day to dry out.</li>
+        <li>On the Low picture setting the sea stays flat, as before, to keep it quick. Medium and High have the swell, surf and wakes; High adds a shorter wave.</li>
+        <li>Saves, found safehouses and the story carry over. Supplies in Tolvick's cottages may have moved a little inside the bigger houses.</li>
+      </ul>
+      <h2>WHAT'S NEW IN 0.9.5</h2>
+      <ul>
+        <li>The mouse is caught the moment you press HOST A GAME, PLAY ALONE or JOIN A GAME, the way Greyline does on DEPLOY. Before, it was asked for only after the island had loaded, and Chrome could refuse it then.</li>
+        <li>Closing the map with M or Esc catches the mouse again if it was loose.</li>
+      </ul>
+      <h2>WHAT'S NEW IN 0.9.4</h2>
+      <ul>
+        <li>The map no longer swallows your clicks. If you opened it before clicking the picture, a click on the map now captures the mouse, and a click beside the map closes it.</li>
+      </ul>
+      <h2>WHAT'S NEW IN 0.9.3</h2>
+      <ul>
+        <li>Steady mouse now starts off (a touchpad gives it no movement at all), and is switched off once on settings you already had. Turn it on in Settings if you play with a mouse.</li>
+        <li>A click the browser refuses turns to the free mouse at once, and the game says what the browser answered.</li>
+        <li>If anything goes wrong in the game, the error is shown in the messages, so you can say what it was.</li>
+      </ul>
+      <h2>WHAT'S NEW IN 0.9.2</h2>
+      <ul>
+        <li>If the browser never answers when you click to capture the mouse, the game no longer waits forever: it asks again the plain way, and after a second and a half turns to the free mouse.</li>
+      </ul>
+      <h2>WHAT'S NEW IN 0.9.1</h2>
+      <ul>
+        <li>If the mouse cannot be captured, the game now tries again the plain way, and if that fails too, moving the mouse over the picture turns your view.</li>
+      </ul>
+      <h2>WHAT'S NEW IN 0.9.0: THE STORY</h2>
+      <ul>
+        <li>The whole story of Haldrey, in eight steps: answer Echo, meet Owen Strand at the listening post on Ward Fell, steal his code book, free the people in Block C, go down into the labs for the proof, take the mast's part from Halloran, power the Radar Station, and hold it while Owen sends.</li>
+        <li>Control, a calm Corvane voice on the radio, has been with you from the start. Islands already being played get a call from Control when they load, and the story picks up from what the squad has found.</li>
+        <li>Block C, reached by a drain under the north fence. Three people are held there. Free them and walk them to a safehouse: they follow whoever let them out, climb into your vehicle, and stay to help (one on the radio, one stripping wrecks for parts, one foraging).</li>
+        <li>Labs three floors deep under Block C: guards, staff, records, a film, a cold store. Some rooms leak a nerve agent; gas masks are in the kit room. The power can be cut.</li>
+        <li>Corvane's cleaners: a drone over Ward Fell, then teams by helicopter, truck and fast boat. They take The Airstrip and keep it after the story. They wear body armor; take it from them (it takes half the harm and wears out).</li>
+        <li>Halloran waits in Port Varnock with a bodyguard, and talks on the radio as you come.</li>
+      </ul>
+      <h2>WHAT'S NEW IN 0.8.0: WHEELS, BOATS AND THE OUTER ISLANDS</h2>
+      <ul>
+        <li>Dirt bikes and quads for one, old cars for four, tractors and trucks. Friends in the back of a truck can shoot all round, and the truck carries supplies for the whole squad.</li>
+        <li>Fishing boats, inflatables, jet skis and a speedboat at the jetties, with a new low jetty just north of the Port Varnock quay.</li>
+        <li>The outer islands are open. The garrison holds the quarantine station on Morrow Isle. Smugglers hold Fort Rock, with a searchlight and a gun over the water. The small islands have hidden stores, and the wrecked coaster has a way in.</li>
+        <li>Two smuggler patrol boats. Keep your distance, go by night without lights, or take one for yourselves. Clear Fort Rock and fewer of them sail.</li>
+        <li>The sea has weather. A storm slows a boat, knocks it about and can throw you off a small one.</li>
+        <li>Travel between safehouses you have found (T inside one). Everyone has to say yes, time passes, and the vehicles stay behind.</li>
+        <li>A jetty to build up in three steps: boats mended, a fuel store, proper moorings. It starts with a winch from Port Varnock.</li>
+        <li>The garage works on everything with wheels, can fit a quieter engine, and fetches a lost or wrecked vehicle for fuel.</li>
+        <li>Four named jobs at sea and one on the mainland, morning work on the islands, two new guns and three new papers.</li>
+      </ul>
+      <h2>WHAT'S NEW IN 0.7.0: PERKS</h2>
+      <ul>
+        <li>XP for nearly everything: jobs and papers most of all, then fighting, quiet takedowns, helping friends, finding places, searching, trading and making things. The whole squad gets it, and whoever did it gets a little more.</li>
+        <li>A full bar is a perk point. Tab, then PERKS, to use it, anywhere. The first few come quickly.</li>
+        <li>Twenty-four perks in three branches, Fighter, Ghost and Support, with forks on the way down. A character earns 14 points, so friends end up different from each other.</li>
+        <li>The last of each branch: Second wind keeps you standing once per outing, Silent hands takes men down from the side too, and Field surgeon throws a downed friend two bandages.</li>
+        <li>Changed your mind? At a safehouse you can have every point back, for valuables from the stash.</li>
+        <li>XP and perks belong to your character and go with you into anyone's game. Everyone starts from nothing.</li>
+      </ul>
+      <h2>WHAT'S NEW IN 0.6.0: JOBS AND SAFEHOUSES</h2>
+      <ul>
+        <li>Job boards: hunt a named man, clear a place, steal something or blow it up. Thirteen named jobs and five story leads to be done once each, and fresh work every morning.</li>
+        <li>The villages have work too: carry goods, find something left behind, look for someone missing, bring home someone the smugglers took. They follow you, ride in your car, and wait if you tell them to.</li>
+        <li>Things happen by themselves: a boat landing at night, a loaded truck stuck on the road (two car parts and it is yours), half a day of storm or thick fog.</li>
+        <li>Workbench: make ammunition, medicine and car parts out of what you find, and tripwire alarms, snares and noise-makers to set out.</li>
+        <li>Radio room: news as it happens, patrols and who holds what on the map, and voices. Not all of them are theirs.</li>
+        <li>Garage: cars mended while you rest, a fuel store, and tougher tires, armor plate or a bigger tank.</li>
+        <li>Evidence wall: the papers you find are pinned up and strung together, and the wall points to where to look next. Five new papers. The trail goes as far as the Restricted Area's fence, for now.</li>
+        <li>Beaten off a job? Try again. They will be on their guard there for a day.</li>
+      </ul>
+      <h2>WHAT'S NEW IN 0.5.0: WHO HOLDS THE ISLAND</h2>
+      <ul>
+        <li>The garrison: holdouts still on duty at Garrison Base, The Airstrip, the Restricted Area, and the bunkers, gun pits and watchtowers. They warn you, then shoot. Searchlights, machine guns, an alarm, and a truck of men that comes when it sounds.</li>
+        <li>Smugglers and garrison fight each other. A few border places change hands. A place you clear stands empty for about three days.</li>
+        <li>Smuggler gun trucks and a garrison supply truck on the roads, and soldiers on foot near their bases.</li>
+        <li>Each village has its own standing with the squad, shown on the trade screen. Give gifts, trade fairly, and you get better prices, more on the stall and marks on your map. Hurt an islander and the whole village turns on you.</li>
+        <li>Some mornings smugglers lean on a village. Drive them off and the trader sends something for everyone.</li>
+        <li>Islanders set snares and alarm lines in the woods. They catch anyone. A village that knows you flags its own for you.</li>
+        <li>Take a man down quietly from behind, drag a body out of sight, search the fallen for a little ammunition.</li>
+        <li>Drive their gun trucks, man the truck's gun or a bunker's machine gun, and shoot out searchlights.</li>
+        <li>Smarter enemies: they search where they last saw you, notice the fallen, flank, and shoot whoever is the worst threat.</li>
+        <li>Fixed: smugglers sometimes ignored a player who had joined, even while being shot by them.</li>
+        <li>Fixed: men still searching on the far side of the island could stop the squad from resting.</li>
+      </ul>
+      <h2>WHAT'S NEW IN 0.4.2</h2>
+      <ul>
+        <li>Scopes work: aim with a scoped gun and you look down the tube, with a cross, range marks and a lit middle. Thermal scopes show which view they are in.</li>
+        <li>A new character walks in with the KR-74 and the silenced Hush. The other starting guns wait under LOADOUTS.</li>
+      </ul>
+      <h2>WHAT'S NEW IN 0.4.1</h2>
+      <ul>
+        <li>Choosing guns works as it does in Greyline: tabs by kind of gun, a picture and numbers for each, a MODS page for what is fitted, and six saved loadouts with names.</li>
+        <li>LOADOUTS is a page on the first screen, and the same list is the ARMORY at any stash box.</li>
+        <li>You carry up to four weapons of any kind, up to 16 kg, plus the silenced Hush. A heavy load slows you a little.</li>
+        <li>Guns you have not found show as grey outlines, with the rumor if you have heard one.</li>
+        <li>Fixed: the stash box in a safehouse could stand inside the bed. Crates and lockers no longer sit on beds and bunks.</li>
+      </ul>
+      <h2>WHAT'S NEW IN 0.4.0: SUPPLIES AND SAVING</h2>
+      <ul>
+        <li>Crates, lockers and caches all over the island, and a guarded stockpile at each smuggler place. Everyone finds their own share.</li>
+        <li>A pack of 12 slots (Tab), a shared stash in every safehouse, bags you can drop, and giving things to a friend.</li>
+        <li>All 33 of Greyline's guns. You start with a few; each of the rest has one home on Haldrey. Attachments are found too. Carry two main guns and a pistol.</li>
+        <li>Three traders who barter, by day. Named valuables, and eight story papers to find.</li>
+        <li>Cars need fuel, and can be mended and have flat wheels changed. Two working fuel pumps.</li>
+        <li>Medkits and revive shots.</li>
+        <li>The island saves by itself, in three slots. Saves can be taken out as a file or a code.</li>
+        <li>Bleeding out leaves your pack where you fell.</li>
+      </ul>
+      <h2>0.3.1</h2>
+      <ul>
+        <li>Fixed: a player who joined could not get anyone back up. Holding F on a downed friend now works for everyone.</li>
+        <li>Fixed: the view jumping suddenly to one side. Steady Mouse (in Settings) is on by default; turn it off if the mouse feels wrong.</li>
+      </ul>
+      <h2>WHAT'S NEW IN 0.3.0: THE WHOLE ISLAND</h2>
+      <ul>
+        <li>All of Haldrey, about 6 km across: Skarn Bay, Gannet Head, Ward Fell, Arn Wood, Dunmore Moss.</li>
+        <li>Port Varnock, the villages of Hesk, Sandvoe and Keld, Tolvick and The Mine, The Airstrip, Garrison Base, the Radar Station, the lighthouse, and the fenced Restricted Area.</li>
+        <li>Farms, bunkers, gun pits, ruins, a burned manor, a chapel, standing stones and wrecked ships in between.</li>
+        <li>Islands you can see but not reach yet: Morrow Isle, Fort Rock, The Stacks.</li>
+        <li>Smugglers at eight places, six safehouses to find, twelve scout cars.</li>
+        <li>A map that fills in as you explore.</li>
+        <li>Sheep gone wild, red deer and gulls. A sea too cold to swim far in. Greyer weather.</li>
+        <li>This title screen.</li>
+      </ul>
+      <h2>0.2.0</h2>
+      <ul><li>Six-digit room codes, kicking a player, Easy / Normal / Hard, resting by vote, more lobby services, invite by text.</li></ul>
+      <h2>0.1.0</h2>
+      <ul><li>The first online test: the landing coast.</li></ul>
+    </div></div>
+
+<script src="js/core.js"></script>
+<script src="js/biomes.js"></script>
+<script src="js/world.js"></script>
+<script src="js/models.js"></script>
+<script src="js/chunks.js"></script>
+<script src="js/sites.js"></script>
+<script src="js/sites-places.js"></script>
+<script src="js/sites-world.js"></script>
+<script src="js/sites-props.js"></script>
+<script src="js/decor.js"></script>
+<script src="js/haldrey.js"></script>
+<script src="js/haldrey-labs.js"></script>
+<script src="js/caves.js"></script>
+<script src="js/morrow.js"></script>
+<script src="js/places015.js"></script>
+<script src="js/sea.js"></script>
+<script src="js/render.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/player.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/audio-rec.js"></script>
+<script src="js/figure.js"></script>
+<script src="js/gunmodels.js"></script>
+<script src="js/weapons.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/enemies.js"></script>
+<script src="js/enemies-senses.js"></script>
+<script src="js/enemies-hurt.js"></script>
+<script src="js/enemies-fight.js"></script>
+<script src="js/foes-net.js"></script>
+<script src="js/vehicles.js"></script>
+<script src="js/vehicles-crews.js"></script>
+<script src="js/vehicles-drive.js"></script>
+<script src="js/weather.js"></script>
+<script src="js/cloth.js"></script>
+<script src="js/net.js"></script>
+<script src="js/f-squad.js"></script>
+<script src="js/f-world.js"></script>
+<script src="js/f-folk.js"></script>
+<script src="js/f-map.js"></script>
+<script src="js/f-wild.js"></script>
+<script src="js/f-binds.js"></script>
+<script src="js/f-hud.js"></script>
+<script src="js/f-items.js"></script>
+<script src="js/f-loot.js"></script>
+<script src="js/f-kits.js"></script>
+<script src="js/f-factions.js"></script>
+<script src="js/f-jobs.js"></script>
+<script src="js/f-base.js"></script>
+<script src="js/f-perks.js"></script>
+<script src="js/f-rides.js"></script>
+<script src="js/f-story.js"></script>
+<script src="js/f-ui.js"></script>
+<script src="js/f-cursor.js"></script>
+<script src="js/f-phys.js"></script>
+<script src="js/f-tools.js"></script>
+<script src="js/f-ai.js"></script>
+<script src="js/f-morrow.js"></script>
+<script src="js/f-roads.js"></script>
+<script src="js/f-cover.js"></script>
+<script src="js/f-wagon.js"></script>
+<script src="js/f-vlook.js"></script>
+<script src="js/f-wipers.js"></script>
+<script src="js/f-water.js"></script>
+<script src="js/f-docks.js"></script>
+<script src="js/f-life.js"></script>
+<script src="js/f-hud-more.js"></script>
+<script src="js/f-save.js"></script>
+<script src="js/f-main.js"></script>
+<script src="js/f-testisle.js"></script>
+</body>
+</html>

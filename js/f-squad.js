@@ -7,7 +7,7 @@
 (function (G) {
   const N = G.Net, { clamp, lerp } = G, Fg = G.Figure;
   const F = G.F = {
-    VERSION: '0.21.1', squad: [], me: null, ctl: null, ars: null, state: 'title', cfg: { ff: 0, diff: 1 }, fill: { p: 1, n: 0, diff: 1, gen: 1 }, absH: 9, clock: 0, dev: false,
+    VERSION: '0.21.2', squad: [], me: null, ctl: null, ars: null, state: 'title', cfg: { ff: 0, diff: 1 }, fill: { p: 1, n: 0, diff: 1, gen: 1 }, absH: 9, clock: 0, dev: false,
     pings: [], bubbles: [], myShots: [], foeShots: [], REMOTE: { remote: true }, bandages: 3
   };
   const WIDS = F.WIDS = G.WEAPONS.map(d => d.id);

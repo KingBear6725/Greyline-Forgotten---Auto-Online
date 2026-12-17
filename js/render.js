@@ -319,10 +319,11 @@ void main(){
     } else if (sl > 0.0008) {
       vec2 fd = fv / max(fs, 1e-4), pd = vec2(-fd.y, fd.x);
       float sp = clamp(0.8 + sl * 40.0, 0.8, 8.0), al2 = dot(q, fd), ac = dot(q, pd), rap = smoothstep(0.02, 0.25, sl);
-      float st = vn(vec2(ac * 0.8, (al2 - uTime * sp) * 0.16)), st2 = vn(vec2(ac * 2.2 + 5.0, (al2 - uTime * sp * 1.3) * 0.45));
-      n = normalize(n + vec3(pd.x, 0.0, pd.y) * (st - 0.5) * 0.7 + vec3(fd.x, 0.0, fd.y) * (st2 - 0.5) * (0.35 + 0.4 * rap));
-      foam = max(foam, (smoothstep(0.62, 0.8, st) * 0.5 + smoothstep(0.5, 0.72, st2) * rap) * (1.0 - murk * 0.5) * (0.5 + 0.5 * rap) / (1.0 + d * 0.004));
-      al = mix(al, 1.0, rap * 0.55);
+      // (0.21.2) softer: shorter, wider streaks, a gentler ripple and much less foam, so a river reads as moving water, not lines
+      float st = vn(vec2(ac * 0.6, (al2 - uTime * sp) * 0.3)), st2 = vn(vec2(ac * 1.6 + 5.0, (al2 - uTime * sp * 1.3) * 0.7));
+      n = normalize(n + vec3(pd.x, 0.0, pd.y) * (st - 0.5) * 0.35 + vec3(fd.x, 0.0, fd.y) * (st2 - 0.5) * (0.18 + 0.22 * rap));
+      foam = max(foam, (smoothstep(0.66, 0.86, st) * 0.22 + smoothstep(0.58, 0.8, st2) * rap * 0.45) * (1.0 - murk * 0.5) * (0.5 + 0.5 * rap) / (1.0 + d * 0.004));
+      al = mix(al, 1.0, rap * 0.35);
     }
   }
   if (vSea.z > 0.5 && uSea.z > 0.5) {

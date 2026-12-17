@@ -206,7 +206,15 @@
     const f = [sy * cp, sp, -cy * cp], r = [cy, 0, sy], u = [-sy * sp, cp, cy * sp];
     const L = (x, y, z) => [ex + r[0] * x + u[0] * y + f[0] * z, ey + r[1] * x + u[1] * y + f[1] * z, ez + r[2] * x + u[2] * y + f[2] * z];
     armP.p.length = 0; armP.c.length = 0; armP.n = 0;
-    const arm = (e, h, d, k) => { k = k || 1; armP.seg(e[0], e[1], e[2], h[0], h[1], h[2], 0.04 * k, 0.04 * k, sl); armP.seg(h[0], h[1], h[2], h[0] + d[0] * 0.1, h[1] + d[1] * 0.1, h[2] + d[2] * 0.1, 0.04 * k, 0.022 * k, hand); };
+    // (0.21.1) a full forearm and a real hand: a flat palm, the fingers and a thumb on the inside (s: -1 left, 1 right)
+    const at = (h, d, a, b) => [h[0] + d[0] * a - r[0] * b, h[1] + d[1] * a - r[1] * b, h[2] + d[2] * a - r[2] * b];
+    const arm = (e, h, d, s) => {
+      armP.seg(e[0], e[1], e[2], h[0], h[1], h[2], 0.05, 0.046, sl);
+      const p = at(h, d, 0.11, 0), q = at(h, d, 0.2, 0), t0 = at(h, d, 0.03, s * 0.045), t1 = at(h, d, 0.1, s * 0.07);
+      armP.seg(h[0], h[1], h[2], p[0], p[1], p[2], 0.05, 0.02, hand);
+      armP.seg(p[0], p[1], p[2], q[0], q[1], q[2], 0.046, 0.015, hand);
+      armP.seg(t0[0], t0[1], t0[2], t1[0], t1[1], t1[2], 0.016, 0.016, hand);
+    };
     const m = c.mantle;
     if (m) {
       if (m.t > 0.85 || m.ex === undefined) return;
@@ -215,7 +223,7 @@
       for (const s of m.vault ? [-1] : [-1, 1]) {
         const h = [m.ex - hx * 0.18 + cy * s * 0.22, m.ey + 0.04, m.ez - hz * 0.18 + sy * s * 0.22];
         const e = [h[0] - hx * 0.22 + cy * s * 0.12, h[1] + k, h[2] - hz * 0.22 + sy * s * 0.12];
-        arm(e, h, [hx, 0, hz]);
+        arm(e, h, [hx, 0, hz], s);
       }
     } else if (c.swimming) {
       // breaststroke: reach forward together, sweep out wide, pull back in. Slow treading water when you are still.
@@ -227,7 +235,7 @@
         else if (ph < 0.8) { const q = (ph - 0.4) / 0.4; x = s * (0.09 + 0.48 * q); z = 0.68 - 0.4 * q; }
         else { const q = (ph - 0.8) / 0.2; x = s * (0.57 - 0.48 * q); z = 0.28; }
         const h = L(x * 1.25, -0.16, z + 0.32), e = L(s * 0.34 + (x * 1.25 - s * 0.34) * 0.4, -0.42, (z + 0.32) * 0.45), d = [f[0], f[1] * 0.2, f[2]];
-        arm(e, h, d, 0.8);
+        arm(e, h, d, s);
       }
     } else return;
     armP.emit(mb, 0, 0, 0, ID[0], ID[1], ID[2]);

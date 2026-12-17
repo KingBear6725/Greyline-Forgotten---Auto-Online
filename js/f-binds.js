@@ -15,6 +15,7 @@
     ['rest', 'Rest (in a safehouse) or thermal scope', 'KeyT'], ['ping', 'Ping a spot for the squad', 'KeyG'],
     ['grapple', 'Grappling line', 'KeyE'], ['flare', 'Fire a flare', 'KeyJ'],
     ['pack', 'Pack', 'Tab', 'SCREENS'], ['map', 'Map', 'KeyM'], ['calls', 'Radio calls', 'KeyX'], ['chat', 'Chat', 'Enter'], ['pause', 'Squad menu (Esc always opens it too)', 'KeyP'],
+    ['photo', 'Hide the gun and screen text, for pictures (press again to bring them back)', 'F8'],      // (0.19.1)
   ];
   const DEF = {}; for (const a of ACTS) DEF[a[0]] = a[2];
   // When nothing else uses them, the old second keys still work: middle click pings, left Ctrl crouches.

@@ -254,6 +254,7 @@
       if (a === 'chat') { H.openChat(); return; }
       if (a === 'map') { H.toggleMap(); if (!H.mapOpen) F.relock(true); return; }
       if (a === 'calls') { H.toggleCalls(); return; }
+      if (a === 'photo') { F.photo = !F.photo; document.body.classList.toggle('photo', F.photo); return; }
       // the number keys choose in the radio calls, the safehouse list and a vote, whatever they are set to do
       if (/^Digit[1-9]$/.test(k) && (H.calls || H.resting || (F.vote && F.vote.mine === undefined && +k.slice(5) <= 2))) {
         const n = +k.slice(5);
@@ -698,7 +699,7 @@
       }
       if (weather.snow > 0.02) R.precip({ amount: (0.1 + weather.snow * 0.9) * pk, vel: vel(wx * 0.45, -1.5 - weather.snow, wz * 0.45), box: [24, 14, 24], pt: 9, wob: 0.3, col: col(0.94, 0.96, 0.98, 0.9) });
     }
-    if (!me.out && !(me.veh >= 0 && me.seat === 0) && !F.phys.binoOn) ars.draw(R, ctl);
+    if (!me.out && !(me.veh >= 0 && me.seat === 0) && !F.phys.binoOn && !F.photo) ars.draw(R, ctl);
   }
 
   // ================================================================ what you hear

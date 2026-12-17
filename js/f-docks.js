@@ -42,6 +42,20 @@
     return f;
   };
 
+  // (0.19.1) a boat bumps against a pontoon instead of passing through it (the same push out as for walls, vehicles-drive.js)
+  const push0 = G.Vehicles.prototype._push;
+  G.Vehicles.prototype._push = function (x, z, r, y, h) {
+    const out = push0.call(this, x, z, r, y, h), w = this.w; if (!w) return out;
+    for (const p of pons(w)) {
+      const yp = deckY(p); if (y >= yp - 0.05 || y + h <= yp - 0.55) continue;
+      const ax = out.x - p.x, az = out.z - p.z, lx = ax * p.c + az * p.s, lz = -ax * p.s + az * p.c - p.zc;
+      const qx = Math.max(-1.6, Math.min(1.6, lx)), qz = Math.max(-3, Math.min(3, lz)), ex = lx - qx, ez = lz - qz, d2 = ex * ex + ez * ez;
+      if (d2 >= r * r) continue;
+      let px, pz; if (d2 > 1e-9) { const d = Math.sqrt(d2), k = (r - d) / d; px = ex * k; pz = ez * k; } else if (1.6 - Math.abs(lx) < 3 - Math.abs(lz)) { px = Math.sign(lx || 1) * (1.6 - Math.abs(lx) + r); pz = 0; } else { px = 0; pz = Math.sign(lz || 1) * (3 - Math.abs(lz) + r); }
+      out.x += px * p.c - pz * p.s; out.z += px * p.s + pz * p.c; out.hit = true;
+    }
+    return out;
+  };
   const P0 = G.Vehicles.prototype, write0 = P0.write;
   P0.write = function (cam, range) {
     const mb = write0.call(this, cam, range), w = F.world; if (!w) return mb;

@@ -252,6 +252,7 @@
   .modicon { width: 240px; height: 67px; display: block; margin: 0 auto 6px; }
   .modstats { columns: 2; column-gap: 22px; margin-bottom: 4px; } .modstats div { display: flex; justify-content: space-between; font-size: 12px; padding: 2px 0; break-inside: avoid; }
   .modstats span { color: var(--dim); } .modstats b { font-weight: normal; } .modstats b.chg { color: var(--amber); }
+  body.photo #hud { display: none !important; }      /* (0.19.1) F8: nothing on screen but the world, for pictures */
 </style>
 </head>
 <body>
@@ -471,7 +472,13 @@
 
 <div id="version"></div>
 <div id="updates"><div id="uphead">UPDATES<button id="upclose" title="Close">✕</button></div><div id="upbody">
-      <h2>WHAT'S NEW IN 0.19.0: A LIVING ISLAND</h2>
+      <h2>WHAT'S NEW IN 0.19.1: SMALL FIXES</h2>
+      <ul>
+        <li>Fast stretches of river have their own rushing sound, louder the steeper the water, fading out about 40 m away.</li>
+        <li>Boats bump against the floating pontoons instead of passing through them.</li>
+        <li>F8 hides the gun and everything on screen, for taking pictures. Press it again to bring them back. It can be changed on the CONTROLS page.</li>
+      </ul>
+      <h2>AND IN 0.19.0: A LIVING ISLAND</h2>
       <ul>
         <li>Rivers run downhill in a gentle slope instead of flat steps, meet their banks cleanly, and visibly flow: ripples and streaks of foam run downstream, faster and whiter in the rapids.</li>
         <li>Waterfalls pour: a white sheet of falling water over the lip, foam churning in the pool below, spray and drifting mist, and a rushing roar that grows as you come near.</li>

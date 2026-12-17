@@ -271,7 +271,7 @@
       // look) is left out: there are plenty of others.
       for (const s of towers.concat(hides)) { let wet = false; for (let k = 0; k < 12 && !wet; k++) { const a = k / 12 * 6.283, px = s.x + Math.cos(a) * (s.r + 6), pz = s.z + Math.sin(a) * (s.r + 6); if (w.waterAt(px, pz) > hAt(px, pz) - 0.3) wet = true; } if (wet) drop(s); }
       towers = of('tower'); hides = of('hide');
-      // The waterfalls the rivers step down at: rocks at the lip and boulders in the pool below.
+      // The waterfalls the rivers step down at: boulders in the pool below.
       for (const f of w.falls || []) if (!w.sites.some(q => q.type === 'dam' && Math.hypot(q.x - f.x, q.z - f.z) < q.r + 30)) w.sites.push({ type: "falls", x: f.x, z: f.z, r: 6, rot: f.dir + Math.PI, y: f.top, fixedY: true, fixedRot: true, noRoad: true, drop: f.top - f.bottom, wid: f.w, biome: biomeAt(f.x, f.z) });
     }
 

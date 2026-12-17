@@ -7,7 +7,7 @@
   const { sm, lerp, clamp } = G;
   // rev goes up whenever anything that changes the land changes (here or in the generator), so two players on
   // different versions never think they share a map.
-  G.HALDREY = { seed: 'HALDREY-ISLAND-3', rev: 7 };
+  G.HALDREY = { seed: 'HALDREY-ISLAND-3', rev: 8 };
 
   const CX = 4296, CZ = 4096;                                     // the middle of the main island, in metres
   const HUT = { x: -8.5, z: -11, yaw: 0, w: 7, d: 5.2 };          // the jetty's safehouse, in the jetty's own frame (+z = out to sea)

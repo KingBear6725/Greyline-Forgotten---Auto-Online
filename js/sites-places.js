@@ -461,9 +461,8 @@
     },
     // ---- A waterfall: local +z runs downstream. Rocks frame the lip, a few break the water along it, boulders in the pool.
     falls(B, s) {
-      const r = B.r, hw = s.wid / 2, ST = [116, 112, 104], ST2 = [96, 94, 88];
-      for (const sx of [-1, 1]) { B.box(sx * (hw + 0.6), -1.2, -0.5, 1.6, 2.6 + r(), 1.8, ST, { yaw: r() * 0.6 }); B.box(sx * (hw - 0.4), -0.8, 1.0, 1.0, 1.4, 1.1, ST2, { yaw: r() }); }
-      for (let i = 0; i < 3; i++) B.box((r() - 0.5) * hw * 1.4, -0.35, -0.2 + r() * 0.4, 0.5 + r() * 0.4, 0.5, 0.45, ST, { yaw: r() * 3 });
+      // (0.20.1) only the boulders in the pool: the ground at the lip is cut away down to the pool, so rocks set there hung in the air
+      const r = B.r, hw = s.wid / 2, ST2 = [96, 94, 88];
       for (let i = 0; i < 4; i++) B.box((r() - 0.5) * hw * 1.6, -s.drop - 0.6, 3 + r() * 5, 0.7 + r() * 0.6, 1.0 + r() * 0.5, 0.7, ST2, { yaw: r() * 3 });
     },
     // A roadblock thrown up on a main road: concrete blocks and sandbags narrowing it to one lane, a drum fire,

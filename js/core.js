@@ -25,6 +25,13 @@ window.G = {};
     }
   };
   G.lerp = (a, b, t) => a + (b - a) * t;
+  // (0.21) The ground over one 4 m square with corners a (x0 z0), b (x1 z0), c (x0 z1), d (x1 z1): two flat triangles,
+  // split along whichever diagonal is the more level, so a cliff or bank running either way is drawn as a clean line,
+  // not a saw-tooth. The ground mesh (chunks.js G.triSplit) uses the same split.
+  G.triSplit = (a, b, c, d) => Math.abs(a - d) < Math.abs(b - c);
+  G.triH = (a, b, c, d, fx, fz) => G.triSplit(a, b, c, d)
+    ? (fx >= fz ? a + (b - a) * fx + (d - b) * fz : a + (c - a) * fz + (d - c) * fx)
+    : (fx + fz <= 1 ? a + (b - a) * fx + (c - a) * fz : d + (c - d) * (1 - fx) + (b - d) * (1 - fz));
   G.sm = (a, b, x) => { const t = (x - a) / (b - a); if (t <= 0) return 0; if (t >= 1) return 1; return t * t * (3 - 2 * t); };
 
   G.hashStr = function (s) {

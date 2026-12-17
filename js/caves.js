@@ -45,7 +45,7 @@
     const ix = fx | 0, iz = fz | 0, i = iz * V + ix; fx -= ix; fz -= iz;
     if (!M.has(i) && !M.has(i + 1) && !M.has(i + V) && !M.has(i + V + 1)) return this.heightAt(x, z);
     const H = this.H, g = k => { const v = M.get(k); return v === undefined ? H[k] : v; }, a = g(i), b = g(i + 1), c = g(i + V), d = g(i + V + 1);
-    return fx + fz <= 1 ? a + (b - a) * fx + (c - a) * fz : d + (c - d) * (1 - fx) + (b - d) * (1 - fz);
+    return G.triH(a, b, c, d, fx, fz);
   };
 
   // Far off, the ground is drawn coarser (world.lodH): there it keeps its old heights over a cave, so the coarse
@@ -80,7 +80,7 @@
     const w = B.w, H = w.H, V = G.V, CELL = G.CELL, kind = o.kind || 'rock', r = B.r, war = kind === 'war', mine = kind === 'mine';
     const H0 = w._caveH0 || (w._caveH0 = new Map()), LR = w._caveLid || (w._caveLid = []);
     const oh = i => { const v = H0.get(i); return v === undefined ? H[i] : v; };
-    const surf = (x, z) => { let fx = x / CELL, fz = z / CELL; const ix = fx | 0, iz = fz | 0; fx -= ix; fz -= iz; const i = iz * V + ix, a = oh(i), b = oh(i + 1), c = oh(i + V), d = oh(i + V + 1); return fx + fz <= 1 ? a + (b - a) * fx + (c - a) * fz : d + (c - d) * (1 - fx) + (b - d) * (1 - fz); };
+    const surf = (x, z) => { let fx = x / CELL, fz = z / CELL; const ix = fx | 0, iz = fz | 0; fx -= ix; fz -= iz; const i = iz * V + ix, a = oh(i), b = oh(i + 1), c = oh(i + V), d = oh(i + V + 1); return G.triH(a, b, c, d, fx, fz); };
     const PS = paths.map(p => samples(p.pts)), all = [];
     PS.forEach((S, pi) => { for (const s of S) { s.pi = pi; s.cov = surf(s.x, s.z) - (s.y + s.h); s.lid = !!o.allLid || s.cov >= 0.7; all.push(s); } });
     // how dark each point is: by the rock over it, and (for a cave with a mouth) how far it is from daylight

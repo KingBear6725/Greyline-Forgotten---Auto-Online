@@ -127,8 +127,9 @@
       for (let j = 0; j <= n; j++) mb.copyLower(j * n1 + n, sk);
       const idx = new Uint16Array(n * n * 6 + n * 24); let o = 0;
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-        const a = j * n1 + i, b = a + 1, c = a + n1, d = c + 1;
-        idx[o++] = a; idx[o++] = c; idx[o++] = b; idx[o++] = b; idx[o++] = c; idx[o++] = d;
+        const a = j * n1 + i, b = a + 1, c = a + n1, d = c + 1, F = mb.f;
+        if (G.triSplit(F[a * 4 + 1], F[b * 4 + 1], F[c * 4 + 1], F[d * 4 + 1])) { idx[o++] = a; idx[o++] = c; idx[o++] = d; idx[o++] = a; idx[o++] = d; idx[o++] = b; }
+        else { idx[o++] = a; idx[o++] = c; idx[o++] = b; idx[o++] = b; idx[o++] = c; idx[o++] = d; }
       }
       const edge = (e0, e1, s0, s1) => { idx[o++] = e0; idx[o++] = e1; idx[o++] = s0; idx[o++] = e1; idx[o++] = s1; idx[o++] = s0; };
       for (let i = 0; i < n; i++) {

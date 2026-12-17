@@ -86,7 +86,7 @@
       fx = fx < 0 ? 0 : fx > mx ? mx : fx; fz = fz < 0 ? 0 : fz > mx ? mx : fz;
       const ix = fx | 0, iz = fz | 0; fx -= ix; fz -= iz;
       const H = this.H, i = iz * V + ix, a = H[i], b = H[i + 1], c = H[i + V], d = H[i + V + 1];
-      return fx + fz <= 1 ? a + (b - a) * fx + (c - a) * fz : d + (c - d) * (1 - fx) + (b - d) * (1 - fz);
+      return G.triH(a, b, c, d, fx, fz);
     }
     slopeAt(x, z) {
       let fx = x / CELL, fz = z / CELL;
@@ -405,36 +405,54 @@
       const RT = RIVER_T * 1.8, RL = new Float32Array(n2).fill(NOWATER), falls = this.falls = [];
       const isRiver = c => c >= 0 && acc[c] >= RT && lakeL[c] < NOWATER + 1 && H16[c] >= 0;
       const outLevel = d => d < 0 ? NOWATER : lakeL[d] > NOWATER + 1 ? lakeL[d] : H16[d] < 0 ? 0 : RL[d] > NOWATER + 1 ? RL[d] : F[d] - 0.8;
+      // (0.21) Where each river point lies: its jittered cell centre, then drawn toward the points above and below it
+      // along the river, a few times over, so a river bends gently instead of following the cells' zigzag. A source,
+      // a mouth and the meeting of two rivers stay put. The water is then drawn as curves through these points.
+      const RX = new Float32Array(n2), RZ = new Float32Array(n2), up1 = new Int32Array(n2).fill(-1), sib = new Int32Array(n2).fill(-1);
+      for (let c = 0; c < n2; c++) if (isRiver(c)) {
+        RX[c] = px(c); RZ[c] = pz(c); const d = to[c];
+        if (isRiver(d)) { sib[c] = up1[d]; up1[d] = c; }
+      }
+      for (let it = 0; it < 4; it++) {
+        const nx = RX.slice(), nz = RZ.slice();
+        for (let c = 0; c < n2; c++) {
+          const b = up1[c], d = to[c]; if (b < 0 || sib[b] >= 0 || !isRiver(c) || !isRiver(d)) continue;   // (one river in, one out)
+          nx[c] = (RX[b] + 2 * RX[c] + RX[d]) / 4; nz[c] = (RZ[b] + 2 * RZ[c] + RZ[d]) / 4;
+        }
+        RX.set(nx); RZ.set(nz);
+      }
+      const qx = c => isRiver(c) ? RX[c] : px(c), qz = c => isRiver(c) ? RZ[c] : pz(c);
       for (let k = 0; k < on; k++) {
         const c = order[k]; if (!isRiver(c)) continue;
         const d = to[c], Ld = outLevel(d), nat = F[c] - 0.8, step = 4 + (G.hashI(c, 7, seed) / 4294967296) * 3;
         if (Ld < NOWATER + 1 || nat - Ld < step) RL[c] = Ld < NOWATER + 1 ? nat : Ld + clamp((nat - Ld) * 0.35, 0.04, 0.35);
-        else { RL[c] = nat; falls.push({ x: (px(c) + px(d)) / 2, z: (pz(c) + pz(d)) / 2, top: nat, bottom: Ld, dir: Math.atan2(px(d) - px(c), -(pz(d) - pz(c))), w: clamp(6 + Math.sqrt(acc[c] / RT) * 1.6, 6, 22) }); }
+        else { RL[c] = nat; falls.push({ x: (qx(c) + qx(d)) / 2, z: (qz(c) + qz(d)) / 2, top: nat, bottom: Ld, dir: Math.atan2(qx(d) - qx(c), -(qz(d) - qz(c))), w: clamp(8 + Math.sqrt(acc[c] / RT) * 2.2, 8, 28) + 8 }); }          // (0.21: as wide as the water at the lip, hw + 4 each side)
       }
-      for (let k = on - 1; k >= 0; k--) {
-        const c = order[k], d = to[c];
-        if (d < 0 || !isRiver(c)) continue;
-        riverCells++;
-        const a = acc[c], hw = clamp(8 + Math.sqrt(a / RT) * 2.2, 8, 28) / 2;
-        const ax = px(c), az = pz(c), bx = px(d), bz = pz(d);
+      // How a river is cut at a point: [half width, depth, how far the banks spread].
+      const prm = c => {
+        const a = acc[c], hw = clamp(8 + Math.sqrt(a / RT) * 2.2, 8, 28) / 2, ax = qx(c), az = qz(c);
         // Depth varies along the river so shallow fords appear between deeper pools.
         const ford = 0.45 + 0.55 * sm(-0.45, 0.25, Nc.n2(ax / 130 + 9.9, az / 130 + 2.2));
         const depth = clamp((0.3 + clamp((a - RIVER_T) / RIVER_T, 0, 1) * 0.5 + hw * 0.16) * ford, 0.3, 2.8);
-        // sloping smoothly from its own level to the next cell's; over a waterfall, level to halfway and then the drop
-        const sc = RL[c], sd = Math.min(sc, outLevel(d)), fall = sc - sd > 2;
         // Where the river was cut down through high ground (or lies well below it on a flat reach), the banks widen into a gorge.
         let bank = 7 + G.clamp(H16o[c] - F[c], 0, 45) * 0.9 + G.clamp(F[c] - 0.8 - RL[c], 0, 12) * 1.2;
         // Banks you can walk out of: wide enough for the climb they make, except the odd stretch of steep cut bank.
-        { const rise = Math.max(H16o[c], F[c]) - (sc - depth * 0.35), steep = G.hashI(c >> 3, 11, seed) / 4294967296 < 0.15; if (!steep) bank = Math.max(bank, clamp(rise * 2.6, 0, 70)); }
-        const ex = bx - ax, ez = bz - az, len2 = ex * ex + ez * ez, rad = hw + bank + 2;
+        { const rise = Math.max(H16o[c], F[c]) - (RL[c] - depth * 0.35), steep = G.hashI(c >> 3, 11, seed) / 4294967296 < 0.15; if (!steep) bank = Math.max(bank, clamp(rise * 2.6, 0, 70)); }
+        return [hw, depth, bank];
+      };
+      // Cut one straight piece of river from (ax, az) to (bx, bz): water level s0 to s1, cut P0 to P1. Over a waterfall
+      // the piece stops square at the lip (cut0 / cut1) instead of running on round the end.
+      const piece = (ax, az, bx, bz, s0, s1, P0, P1, cut0, cut1) => {
+        const ex = bx - ax, ez = bz - az, len2 = Math.max(1e-6, ex * ex + ez * ez), rad = Math.max(P0[0] + P0[2], P1[0] + P1[2]) + 2;
         const x0 = Math.max(0, Math.floor((Math.min(ax, bx) - rad) / CELL)), x1 = Math.min(V - 1, Math.ceil((Math.max(ax, bx) + rad) / CELL));
         const z0 = Math.max(0, Math.floor((Math.min(az, bz) - rad) / CELL)), z1 = Math.min(V - 1, Math.ceil((Math.max(az, bz) + rad) / CELL));
         for (let vz = z0; vz <= z1; vz++) for (let vx = x0; vx <= x1; vx++) {
-          const qx = vx * CELL, qz = vz * CELL;
-          const t = clamp(((qx - ax) * ex + (qz - az) * ez) / len2, 0, 1);
-          const ddx = qx - ax - ex * t, ddz = qz - az - ez * t, dist = Math.sqrt(ddx * ddx + ddz * ddz);
-          if (dist > rad) continue;
-          const surf = fall ? (t < 0.5 ? sc : sd) : sc + (sd - sc) * t, i = vz * V + vx;
+          const gx = vx * CELL, gz = vz * CELL, t0 = ((gx - ax) * ex + (gz - az) * ez) / len2;
+          if ((cut0 && t0 < 0) || (cut1 && t0 > 1)) continue;
+          const t = clamp(t0, 0, 1), ddx = gx - ax - ex * t, ddz = gz - az - ez * t, dist = Math.sqrt(ddx * ddx + ddz * ddz);
+          const hw = lerp(P0[0], P1[0], t), depth = lerp(P0[1], P1[1], t), bank = lerp(P0[2], P1[2], t);
+          if (dist > hw + bank + 2) continue;
+          const surf = s0 + (s1 - s0) * t, i = vz * V + vx;
           let tgt;
           if (dist < hw) { const q = dist / hw; tgt = surf - depth * (0.35 + 0.65 * (1 - q * q)); }
           else { tgt = lerp(surf - depth * 0.35, H[i], sm(hw, hw + bank, dist)); }
@@ -442,6 +460,28 @@
           if (H[i] > tgt) H[i] = tgt;
           if (dist < hw + 5 && W[i] < surf && !(FL && FL[i] > surf - 0.4)) W[i] = surf;          // (no water up a site's bank)
         }
+      };
+      // A curve from (ax, az) bending past (cx, cz) to (bx, bz), cut as a few straight pieces.
+      const curve = (ax, az, cx, cz, bx, bz, s0, s1, P0, P1, cut0, cut1) => {
+        const N = 4, at = u => [(1 - u) * (1 - u) * ax + 2 * u * (1 - u) * cx + u * u * bx, (1 - u) * (1 - u) * az + 2 * u * (1 - u) * cz + u * u * bz];
+        const mix = (u) => [lerp(P0[0], P1[0], u), lerp(P0[1], P1[1], u), lerp(P0[2], P1[2], u)];
+        for (let k = 0; k < N; k++) {
+          const u0 = k / N, u1 = (k + 1) / N, A = at(u0), B = at(u1);
+          piece(A[0], A[1], B[0], B[1], lerp(s0, s1, u0), lerp(s0, s1, u1), mix(u0), mix(u1), cut0 && k === 0, cut1 && k === N - 1);
+        }
+      };
+      // Each river point: the curves arriving at it from the rivers above (from halfway along each, bending past this
+      // point, to halfway on to the next), or a straight run from the point itself at a source; and where the next point
+      // is a lake or the sea, a straight run on into it. Over a waterfall the level steps at the halfway point.
+      const halfL = (c, d) => { const sc = RL[c], sd = Math.min(sc, outLevel(d)); return sc - sd > 2 ? [sc, sd, 1] : [(sc + sd) / 2, (sc + sd) / 2, 0]; };
+      for (let k = on - 1; k >= 0; k--) {
+        const c = order[k], d = to[c];
+        if (d < 0 || !isRiver(c)) continue;
+        riverCells++;
+        const Pc = prm(c), sc = RL[c], sd = Math.min(sc, outLevel(d)), hc = halfL(c, d), mx = (qx(c) + qx(d)) / 2, mz = (qz(c) + qz(d)) / 2;
+        if (up1[c] < 0) piece(qx(c), qz(c), mx, mz, sc, hc[0], Pc, Pc, false, !!hc[2]);
+        for (let b = up1[c]; b >= 0; b = sib[b]) { const hb = halfL(b, c); curve((qx(b) + qx(c)) / 2, (qz(b) + qz(c)) / 2, qx(c), qz(c), mx, mz, hb[1], hc[0], prm(b), Pc, !!hb[2], !!hc[2]); }
+        if (!isRiver(d)) piece(mx, mz, qx(d), qz(d), hc[1], sd, Pc, Pc, !!hc[2], false);
       }
       // (0.19) The pool below a fall lies at its own level right up to the fall: none of the water from the reach above
       // spills past the lip or round its sides, so the drop is one clean step.

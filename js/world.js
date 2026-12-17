@@ -384,12 +384,12 @@
         }
         return out;
       };
-      const ring1 = ring(lakeL), ring2 = ring(ring1);
+      const ring1 = ring(lakeL), ring2 = ring(ring1), lake = new Uint8Array(V * V);
       for (let vz = 0; vz < V; vz++) for (let vx = 0; vx < V; vx++) {
         const c = Math.min(CN - 1, (vz / CS) | 0) * CN + Math.min(CN - 1, (vx / CS) | 0), i = vz * V + vx;
 
-        if (lakeL[c] > NOWATER + 1) W[i] = lakeL[c];
-        else if (ring1[c] > NOWATER + 1) { if (H[i] < ring1[c]) W[i] = ring1[c]; }
+        if (lakeL[c] > NOWATER + 1) { W[i] = lakeL[c]; lake[i] = 1; }
+        else if (ring1[c] > NOWATER + 1) { if (H[i] < ring1[c]) { W[i] = ring1[c]; lake[i] = 1; } }
         else if (ring2[c] > NOWATER + 1) { if (H[i] < ring2[c] + 0.12) H[i] = ring2[c] + 0.12; }
       }
 
@@ -462,8 +462,60 @@
         }
         for (const i of drop) W[i] = H[i] < f.bottom - 0.1 ? f.bottom : NOWATER;
       }
+      this._evenWater(lake, FL);
       this.stats = { riverCells, lakeCells: 0 };
       for (let c = 0; c < n2; c++) if (lakeL[c] > NOWATER + 1) this.stats.lakeCells++;
+    }
+
+    // (0.20) Water only steps down at a real waterfall. Where two waters meet at different levels anywhere else (a lake
+    // beside the river below it, two reaches overlapping at a bend), the upper water joins the lower if the ground
+    // there is low enough, else that spot is dry; small steps in a river are smoothed out up the stream, the bed dug
+    // down with the water so it keeps its depth. Then the bank just past a river is raised where it would sit below the
+    // water (a sheet of water hanging in the air).
+    _evenWater(lake, FL) {
+      const W = this.W, H = this.H, n = V * V, N4 = [1, -1, V, -V], N8 = [1, -1, V, -V, V + 1, V - 1, -V + 1, -V - 1];
+      const zone = new Uint8Array(n);                                  // round each real fall: left as the falls pass made it
+      for (const f of this.falls) {
+        const R = f.w + 12, x0 = Math.max(0, Math.floor((f.x - R) / CELL)), x1 = Math.min(V - 1, Math.ceil((f.x + R) / CELL)), z0 = Math.max(0, Math.floor((f.z - R) / CELL)), z1 = Math.min(V - 1, Math.ceil((f.z + R) / CELL));
+        for (let vz = z0; vz <= z1; vz++) for (let vx = x0; vx <= x1; vx++) if (Math.hypot(vx * CELL - f.x, vz * CELL - f.z) < R) zone[vz * V + vx] = 1;
+      }
+      const inner = i => { const x = i % V; return x > 0 && x < V - 1 && i >= V && i < n - V; };
+      const list = []; for (let i = 0; i < n; i++) if (W[i] > NOWATER + 1 && W[i] !== 0 && !zone[i] && inner(i)) list.push(i);
+      // big steps: join the lower water or go dry
+      for (let pass = 0, ch = 1; ch && pass < 30; pass++) {
+        ch = 0;
+        for (const i of list) {
+          if (W[i] < NOWATER + 1) continue;
+          let low = 1e9; for (const d of N8) { const b = W[i + d]; if (b > NOWATER + 1 && b < low) low = b; }
+          if (W[i] - low > 1.2) { W[i] = H[i] < low - 0.1 ? low : NOWATER; ch = 1; }
+        }
+      }
+      // small steps: no more than 0.12 m above any river neighbour (3% slope); lakes stay flat
+      const LIM = 0.12, h0 = Float32Array.from(list, i => W[i] - H[i]);
+      for (let pass = 0, ch = 1; ch && pass < 80; pass++) {
+        ch = 0;
+        for (const i of list) {
+          if (lake[i] || W[i] < NOWATER + 1) continue;
+          let low = 1e9; for (const d of N4) { const b = W[i + d]; if (b > NOWATER + 1 && b < low) low = b; }
+          if (W[i] > low + LIM + 1e-4) { W[i] = low + LIM; ch = 1; }
+        }
+      }
+      list.forEach((i, k) => {
+        if (W[i] < NOWATER + 1 || h0[k] <= 0) return;                 // (dry, or a bank point the water only reaches past)
+        const want = W[i] - h0[k]; if (H[i] > want) H[i] = Math.max(want, FL ? FL[i] : -1e9);
+      });
+      // the bank one point past a river's edge never lies below its water; a lake's edge point beside low ground becomes
+      // a dry lip just above the lake, so the lake ends at a rim instead of hanging over the drop
+      const lip = [];
+      for (const i of list) {
+        if (W[i] < NOWATER + 1 || W[i] - H[i] < 0.05) continue;
+        for (const d of N4) {
+          const j = i + d; if (W[j] > NOWATER + 1 || zone[j] || H[j] >= W[i] - 0.3 || (FL && FL[j] > -1e8)) continue;
+          if (lake[i]) { lip.push(i); break; }
+          if (W[i] - H[j] < 4) H[j] = W[i] + 0.12;
+        }
+      }
+      for (const i of lip) { H[i] = Math.max(H[i], W[i] + 0.12); W[i] = NOWATER; }
     }
 
     // Steep hillsides eased a little: wherever the ground between two neighbouring points climbs steeper than you can walk

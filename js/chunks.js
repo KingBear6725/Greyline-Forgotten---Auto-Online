@@ -25,6 +25,26 @@
     mb.n = o;
   }
 
+  // (0.20) The way a river runs at a water point, for the water colours: the slope of the surface averaged over the
+  // points round it (so it turns smoothly, never square by square), as out[0], out[1] = 128 + 127 x the downhill
+  // direction x sqrt(slope / 0.25). Still water gives 128, 128.
+  function flowAt(W, ix, iz, s, out) {
+    let gx = 0, gz = 0, m = 0;
+    for (let oz = -s; oz <= s; oz += s) for (let ox = -s; ox <= s; ox += s) {
+      const x = ix + ox, z = iz + oz; if (x < s || z < s || x >= V - s || z >= V - s) continue;
+      const k = z * V + x, a = W[k]; if (a < -1000) continue;
+      const l = W[k - s], r = W[k + s], u = W[k - s * V], d = W[k + s * V];
+      if (l > -1000 && r > -1000) gx += (r - l) / 2; else if (r > -1000) gx += r - a; else if (l > -1000) gx += a - l;
+      if (u > -1000 && d > -1000) gz += (d - u) / 2; else if (d > -1000) gz += d - a; else if (u > -1000) gz += a - u;
+      m++;
+    }
+    out[0] = out[1] = 128; if (!m) return;
+    gx /= m * s * CELL; gz /= m * s * CELL;
+    const sl = Math.hypot(gx, gz); if (sl < 1e-4) return;
+    const k = 127 * Math.sqrt(Math.min(1, sl / 0.25)) / sl;
+    out[0] = 128 - gx * k; out[1] = 128 - gz * k;
+  }
+
   G.Chunks = class {
     constructor(world, R, quality) {
       this.world = world; this.R = R; this.map = new Map(); this.frame = 0; this.jobs = [];
@@ -133,16 +153,17 @@
     }
 
     buildWater(ch, lod) {
+      const fl = [128, 128];
       const w = this.world, s = 1 << lod, n = CH / s, x0 = ch.cx * CH, z0 = ch.cz * CH, W = w.W, H = w.H, wet = w.wet, wt = [0, 0, 0];
       const ji = w.chain.indexOf('jungle') >= 0 ? w.chain.indexOf('jungle') : w.chain.indexOf('swamp');
       let mb = null;
       const cx4 = [0, 0, 0, 0], cy4 = [0, 0, 0, 0], cz4 = [0, 0, 0, 0], cd4 = [0, 0, 0, 0];
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
         const ix0 = x0 + i * s, iz0 = z0 + j * s;
-        let any = false, maxW = -1e4;
+        let any = false, minW = 1e4;
         for (let dz = 0; dz <= s; dz++) for (let dx = 0; dx <= s; dx++) {
           const k = (iz0 + dz) * V + ix0 + dx;
-          if (wet[k]) any = true; if (W[k] > maxW) maxW = W[k];
+          if (wet[k]) any = true; if (W[k] > -1000 && W[k] < minW) minW = W[k];
         }
         if (!any) continue;
         if (!mb) mb = new G.MeshBuf(256);
@@ -150,16 +171,22 @@
         if (ji >= 0) { w.weightsAt((ix0 + s * 0.5) * CELL, (iz0 + s * 0.5) * CELL, wt); murk = wt[ji]; }
         for (let q = 0; q < 4; q++) {
           const ix = ix0 + (q & 1) * s, iz = iz0 + (q >> 1) * s, k = iz * V + ix;
-          // a dry corner dives well into the ground when the ground there is lower: no flat sheet hangs over a drop, and the
-          // water meets the bank in a clean line close to the wet side
-          const gh = lod ? w.lodH(ix, iz, s) : H[k], wl = W[k] > -1000 ? W[k] : Math.min(maxW, gh - 2);
+          // a dry corner lies flat at the water's level, under a bank that rises above it (so the water meets the bank
+          // where they cross, a natural shore), and just under the ground where the ground is lower (no sheet hangs over a drop)
+          const gh = lod ? w.lodH(ix, iz, s) : H[k], wl = W[k] > -1000 ? W[k] : Math.min(minW, gh - 0.3);
           cx4[q] = ix * CELL; cy4[q] = wl; cz4[q] = iz * CELL; cd4[q] = wl - gh;
         }
-        // The colours carry what the water shader needs (render.js, VS_WATER): depth, murk, and whether this is the sea.
+        // The colours carry what the water shader needs (render.js, VS_WATER): depth, and whether this is the sea. The sea
+        // has murk in g and the distance from the shore in a. (0.20) A river or lake has its flow in g and a, smooth from
+        // corner to corner (the way downhill and how steep, render.js flowAt), and murk in b: 0-15, or 25-40 for a
+        // square at the edge (part dry), which never shows a fall or rapids, however steeply its dry corner dips.
         const sea = Math.abs(cy4[0]) < 0.05 && Math.abs(cy4[3]) < 0.05 ? 255 : 0, SD = this.shoreDist();
+        const edge = W[iz0 * V + ix0] < -1000 || W[iz0 * V + ix0 + s] < -1000 || W[(iz0 + s) * V + ix0] < -1000 || W[(iz0 + s) * V + ix0 + s] < -1000;
         const put = q => {
-          const dp = Math.max(0, cd4[q]), k = (iz0 + (q >> 1) * s) * V + ix0 + (q & 1) * s;
-          mb.v(cx4[q], cy4[q], cz4[q], Math.sqrt(Math.min(1, dp / 40)) * 255, murk * 255, sea, SD[k] * 4.25);
+          const dp = Math.max(0, cd4[q]), ix = ix0 + (q & 1) * s, iz = iz0 + (q >> 1) * s, k = iz * V + ix;
+          if (sea) { mb.v(cx4[q], cy4[q], cz4[q], Math.sqrt(Math.min(1, dp / 40)) * 255, murk * 255, sea, SD[k] * 4.25); return; }
+          flowAt(W, ix, iz, s, fl);
+          mb.v(cx4[q], cy4[q], cz4[q], Math.sqrt(Math.min(1, dp / 40)) * 255, fl[0], (edge ? 25 : 0) + murk * 15, fl[1]);
         };
         put(0); put(2); put(1); put(1); put(2); put(3);
       }

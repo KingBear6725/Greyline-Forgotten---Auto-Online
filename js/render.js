@@ -294,18 +294,21 @@ void main(){
     (sin(q.x * 0.9 + uTime * 1.3) + sin(q.y * 1.7 - uTime * 1.1 + q.x * 0.6)) * amp, 1.0,
     (sin(q.y * 1.1 - uTime * 0.9) + sin(q.x * 1.5 + uTime * 1.2 - q.y * 0.5)) * amp));
   // Deeper water is darker and more opaque; murky water browner. The shallow edge picks up a pale line.
-  float dep = vSea.x, murk = vCol.g, t = smoothstep(0.0, 2.6, dep), foam = (1.0 - smoothstep(0.0, 0.55, dep)) * 0.4 * (1.0 - murk * 0.7);
+  float kind = vCol.b * 255.0, inland = (1.0 - vSea.z) * step(kind, 41.0), edge = inland * step(20.0, kind);   // (0.20 colours: chunks.js)
+  float dep = vSea.x, murk = inland > 0.5 ? clamp(mod(kind, 25.0) / 15.0, 0.0, 1.0) : vSea.z * vCol.g, t = smoothstep(0.0, 2.6, dep), foam = (1.0 - smoothstep(0.0, 0.55, dep)) * 0.4 * (1.0 - murk * 0.7);
   vec3 base = mix(mix(vec3(72.0, 100.0, 94.0), vec3(34.0, 58.0, 70.0), t), mix(vec3(62.0, 74.0, 48.0), vec3(36.0, 50.0, 36.0), t), murk) / 255.0;
   float al = (125.0 + 105.0 * t) / 255.0;
   // (0.19) Rivers run downhill: the slope of the surface gives the way and the speed. Streaks of ripple and foam are
   // carried along it, quicker and whiter in rapids and down a fall. Lakes lie flat and stay still.
-  float kind = vCol.b * 255.0, sheet = step(85.0, kind) * step(kind, 115.0), pad = step(45.0, kind) * step(kind, 75.0);
+  float sheet = step(85.0, kind) * step(kind, 115.0), pad = step(45.0, kind) * step(kind, 75.0);
   if (vSea.z < 0.5 && pad > 0.5) {
     foam = max(foam, vCol.a * (0.45 + 0.55 * vn(q * 0.7 + vec2(uTime * 0.6, -uTime * 0.4))) * (0.6 + 0.4 * vn(q * 2.1 - uTime * 1.3)));
     al = mix(al, 1.0, vCol.a * 0.6);
   } else if (vSea.z < 0.5) {
     vec3 sn = cross(dFdx(vRel), dFdy(vRel)); sn *= sign(sn.y + 1e-9); sn = normalize(sn);
-    float sl = length(sn.xz) / max(sn.y, 0.05), fall = max(sheet, smoothstep(0.7, 1.3, sl) * smoothstep(0.03, 0.12, vCol.r));   // (not the edge of the water dipping into a dry bank)
+    float sl = length(sn.xz) / max(sn.y, 0.05), fall = max(sheet, smoothstep(0.7, 1.3, sl) * smoothstep(0.03, 0.12, vCol.r) * (1.0 - edge));   // (not the edge of the water dipping into a dry bank)
+    vec2 fv = (vec2(vCol.g, vCol.a) * 255.0 - 128.0) / 127.0; float fs = length(fv);
+    if (sheet < 0.5) sl = fs * fs * 0.25;                              // the way it runs, smooth across the squares (chunks.js flowAt)
     if (fall > 0.01) {
       // falling water: streaks pour straight down the face, white, with darker glassy runs between them
       vec2 pd = normalize(vec2(-sn.z, sn.x) + 1e-6); float ac = dot(q, pd), wy = vRel.y + uCam.y;
@@ -314,7 +317,7 @@ void main(){
       n = normalize(n + vec3(pd.x, 0.0, pd.y) * (st - 0.5) * 0.6);
       al = mix(al, 0.95, fall);
     } else if (sl > 0.0008) {
-      vec2 fd = normalize(sn.xz), pd = vec2(-fd.y, fd.x);
+      vec2 fd = fv / max(fs, 1e-4), pd = vec2(-fd.y, fd.x);
       float sp = clamp(0.8 + sl * 40.0, 0.8, 8.0), al2 = dot(q, fd), ac = dot(q, pd), rap = smoothstep(0.02, 0.25, sl);
       float st = vn(vec2(ac * 0.8, (al2 - uTime * sp) * 0.16)), st2 = vn(vec2(ac * 2.2 + 5.0, (al2 - uTime * sp * 1.3) * 0.45));
       n = normalize(n + vec3(pd.x, 0.0, pd.y) * (st - 0.5) * 0.7 + vec3(fd.x, 0.0, fd.y) * (st2 - 0.5) * (0.35 + 0.4 * rap));

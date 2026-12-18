@@ -346,7 +346,10 @@
 
   // ================================================================ one step of the game
   let lastRaf = 0, unseen = false;                                // (a tab behind another gets no frames either, and does not always say it is hidden)
-  function frame(t) { requestAnimationFrame(frame); lastRaf = performance.now(); step(lastRaf, true); }
+  // (0.22.1) pictures a second, counted over half a second (a wait while the window was hidden is not counted)
+  let fpsN = 0, fpsT = 0; F.fps = 0;
+  function countFrame(now) { if (now - lastRaf > 1000) { fpsN = 0; fpsT = now; return; } fpsN++; if (now - fpsT >= 500) { F.fps = Math.round(fpsN * 1000 / (now - fpsT)); fpsN = 0; fpsT = now; } }
+  function frame(t) { requestAnimationFrame(frame); const now = performance.now(); countFrame(now); lastRaf = now; step(lastRaf, true); }
   function step(t, draw) {
     const dt = Math.min(0.1, (t - last) / 1000); if (dt <= 0.001) return; last = t;
     if (F.state === 'title') { if (chunks && world) { try { titleStep(dt, draw); } catch (err) { oops(err); } } return; }

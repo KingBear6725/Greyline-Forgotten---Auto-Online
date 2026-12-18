@@ -7,7 +7,7 @@
   const KEY = 'greyline-forgotten-settings';
 
   // ---- what you chose last time
-  const S = F.opts = Object.assign({ name: '', uniform: 'olive', hat: 'beanie', primary: 'kr74', sens: 1, curs: 1, fov: 62, crouchT: 1, sprintT: 0, aimT: 0, vol: 0.8, sfx: 1, amb: 1, voice: 1, gfx: 'med', sharp: 0, invert: 0, raw: 0, ff: 0, diff: 1, slot: 0, txt: 1, cb: 0, strong: 0 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
+  const S = F.opts = Object.assign({ name: '', uniform: 'olive', hat: 'beanie', primary: 'kr74', sens: 1, curs: 1, fov: 62, crouchT: 1, sprintT: 0, aimT: 0, vol: 0.8, sfx: 1, amb: 1, voice: 1, gfx: 'med', sharp: 0, invert: 0, raw: 0, ff: 0, diff: 1, slot: 0, txt: 1, cb: 0, strong: 0, fps: 1 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
   if (!S.mouse2) { S.raw = 0; S.mouse2 = 1; }                     // 0.9.3: steady mouse starts off (it gives touchpads no movement)
   F.loadBinds();
   H.save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private window: nothing kept */ } };
@@ -180,6 +180,7 @@
     const h = F.absH % 24, hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
     $('clock').textContent = (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
     $('clock2').textContent = (F.weather && F.weather.label ? F.weather.label.toUpperCase() + '   ' : '') + (G.tide < -0.95 ? 'LOW TIDE' : G.tide > -0.25 ? 'HIGH TIDE' : G.tideAt(F.absH + 0.2) < G.tide ? 'TIDE GOING OUT' : 'TIDE COMING IN');
+    $('fpsn').textContent = +S.fps && F.fps ? F.fps + ' FPS' : '';
     $('net').textContent = N.mode === 'guest' ? 'LINK ' + Math.round(N.rtt) + ' ms' : '';
     $('keys').textContent = me.veh >= 0 ? '' : 'Esc menu   ' + F.keyOf('map') + ' map   ' + F.keyOf('pack') + ' pack   ' + F.keyOf('chat') + ' chat   ' + F.keyOf('calls') + ' radio calls   ' + F.keyOf('ping') + ' ping';
     const dv = $('devtag'); show('devtag', F.dev); if (F.dev && !dv.textContent) dv.textContent = 'DEV MODE    Space twice: fly    [ ]: hour    O: weather    M + click: go there    T: Test Island';
@@ -218,7 +219,7 @@
   H.loading = function (k, text) { $('bar').style.width = Math.round(Math.max(0, Math.min(1, k)) * 100) + '%'; if (text) $('loadtext').textContent = text; };
   H.screen = function (name) { for (const s of ['title', 'loading', 'menu']) show(s, s === name, 'flex'); show('hud', name === null || name === 'menu'); show('version', name === 'title'); if (name !== 'title') $('updates').classList.remove('open'); };
   // every setting's box shows what is saved
-  const SETS = ['sens', 'curs', 'fov', 'vol', 'sfx', 'amb', 'voice', 'gfx', 'sharp', 'invert', 'raw', 'crouchT', 'sprintT', 'aimT', 'txt', 'cb', 'strong'];
+  const SETS = ['sens', 'curs', 'fov', 'vol', 'sfx', 'amb', 'voice', 'gfx', 'sharp', 'invert', 'raw', 'crouchT', 'sprintT', 'aimT', 'txt', 'cb', 'strong', 'fps'];
   H.fillSet = function () { for (const id of SETS) $(id).value = id === 'gfx' ? S.gfx : String(+S[id]); $('fovn').textContent = (+S.fov | 0) + '°'; H.drawBinds(); };
   // the CONTROLS page: every action and its key; click one, then press the new key or button
   H.drawBinds = function (wait) {

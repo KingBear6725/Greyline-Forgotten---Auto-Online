@@ -71,6 +71,7 @@
   #tracker .k-nx { background: rgba(12, 13, 10, 0.6); border-left: 3px solid #e8a0e0; padding: 5px 9px 6px; margin-bottom: 10px; } #tracker .k-nx .tt { font-size: 14px; } #tracker .k-nx .th { color: #ece6d0; -webkit-line-clamp: 3; } #tracker .k-jb i, #tracker .k-jb u { color: #f0d060; } #tracker .k-dn i, #tracker .k-dn u { color: #a8c890; } #tracker .k-dn .th { color: #a8c890; }
   #keys { margin-top: 4px; font-size: 12px; color: #b8b29c; letter-spacing: 1px; white-space: pre; transition: opacity 0.5s; }
   #net { margin-top: 4px; font-size: 11px; color: var(--dim); letter-spacing: 1px; }
+  #fpsn { margin-top: 3px; font-size: 12px; letter-spacing: 1px; color: #b8b29c; }
   #topright { position: absolute; top: 12px; right: 16px; text-align: right; }
   #minimap { display: block; width: 172px; height: 172px; margin-left: auto; }
   #room { margin-top: 6px; font-size: 12px; letter-spacing: 2px; color: #b8b29c; } #room b { color: var(--ink); font-weight: normal; letter-spacing: 4px; }
@@ -274,7 +275,7 @@
   <div id="tags"></div>
   <canvas id="compass" width="480" height="58"></canvas><div id="devtag"></div>
   <div id="topleft"><div id="clock"></div><div id="clock2"></div><div id="tracker"></div><div id="keys"></div><div id="net"></div></div>
-  <div id="topright"><canvas id="minimap" width="172" height="172"></canvas><div id="room"></div></div>
+  <div id="topright"><canvas id="minimap" width="172" height="172"></canvas><div id="room"></div><div id="fpsn"></div></div>
   <div id="squad"></div>
   <canvas id="ring"></canvas><div id="dot"></div><div id="hitmark"></div><div id="hitarc"></div>
   <div id="prompt"></div><div id="progress"><b></b></div>
@@ -383,6 +384,7 @@
           <div class="row"><label>TEXT SIZE</label><select id="txt"><option value="1">Normal</option><option value="1.2">Large</option><option value="1.4">Larger</option></select></div>
           <div class="row"><label>COLOR-BLIND MARKS</label><select id="cb"><option value="0">Off</option><option value="1">On (blue and orange, never red against green)</option></select></div>
           <div class="row"><label>HIT AND DANGER SIGNS</label><select id="strong"><option value="0">Normal</option><option value="1">Stronger</option></select></div>
+          <div class="row"><label>FPS COUNTER</label><select id="fps"><option value="1">On (under the minimap)</option><option value="0">Off</option></select></div>
           <div class="note">The picture setting changes the view behind this menu as you pick it, so you can see what each one looks like.</div>
         </div>
         <div class="spage" id="s-snd" style="display:none">
@@ -479,8 +481,9 @@
 
 <div id="version"></div>
 <div id="updates"><div id="uphead">UPDATES<button id="upclose" title="Close">✕</button></div><div id="upbody">
-      <h2>WHAT'S NEW IN 0.22.0: AN EASIER STORY TO FOLLOW</h2>
+      <h2>WHAT'S NEW IN 0.22.1 AND 0.22.0: AN EASIER STORY TO FOLLOW</h2>
       <ul>
+        <li>An FPS counter under the minimap. Turn it off in SETTINGS, PICTURE.</li>
         <li>A NEXT box at the top left always says what to do now and how far it is, from the first minute: which papers to look for, when the evidence wall has a new lead, and every step of the story after that.</li>
         <li>Far off, the compass, minimap and map show an area to search. Once you are inside it, a diamond marks the exact spot.</li>
         <li>When the next thing to do changes, a short message says so.</li>

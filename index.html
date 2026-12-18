@@ -67,7 +67,8 @@
   #tracker .tk { margin-bottom: 7px; } #tracker .tt { color: var(--ink); } #tracker .tt i { font-style: normal; font-size: 11px; letter-spacing: 2px; margin-right: 8px; }
   #tracker .tt u { text-decoration: none; margin-left: 10px; font-size: 12px; }
   #tracker .th { color: #b8b29c; font-size: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  #tracker .k-st i, #tracker .k-st u { color: #e8a0e0; } #tracker .k-jb i, #tracker .k-jb u { color: #f0d060; } #tracker .k-dn i, #tracker .k-dn u { color: #a8c890; } #tracker .k-dn .th { color: #a8c890; }
+  #tracker .k-st i, #tracker .k-st u, #tracker .k-nx i, #tracker .k-nx u { color: #e8a0e0; }
+  #tracker .k-nx { background: rgba(12, 13, 10, 0.6); border-left: 3px solid #e8a0e0; padding: 5px 9px 6px; margin-bottom: 10px; } #tracker .k-nx .tt { font-size: 14px; } #tracker .k-nx .th { color: #ece6d0; -webkit-line-clamp: 3; } #tracker .k-jb i, #tracker .k-jb u { color: #f0d060; } #tracker .k-dn i, #tracker .k-dn u { color: #a8c890; } #tracker .k-dn .th { color: #a8c890; }
   #keys { margin-top: 4px; font-size: 12px; color: #b8b29c; letter-spacing: 1px; white-space: pre; transition: opacity 0.5s; }
   #net { margin-top: 4px; font-size: 11px; color: var(--dim); letter-spacing: 1px; }
   #topright { position: absolute; top: 12px; right: 16px; text-align: right; }
@@ -132,6 +133,9 @@
   .tag { position: absolute; transform: translate(-50%, -100%); font-size: 11px; letter-spacing: 1px; white-space: nowrap; color: var(--green); }
   .tag.down { color: var(--red); } .tag.mark { color: var(--red); font-size: 14px; } .tag.trap { color: var(--amber); } .tag.ping { color: var(--amber); } .tag.say { color: var(--ink); background: rgba(12, 13, 10, 0.5); padding: 1px 5px; }
   #mapwrap { position: fixed; inset: 0; z-index: 15; display: none; flex-direction: column; align-items: center; justify-content: center; background: rgba(8, 9, 7, 0.6); }
+  #maplay { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; justify-content: center; }
+  #maplay button { font: 12px Consolas, monospace; letter-spacing: 1px; padding: 4px 10px; background: rgba(12, 13, 10, 0.85); color: #8f8a76; border: 1px solid #4a4d3c; cursor: pointer; }
+  #maplay button.on { color: #ece6d0; border-color: #b8b29c; } #maplay button[data-k=story].on { color: #e8a0e0; border-color: #e8a0e0; } #maplay button.gh, #maplay button:hover { border-color: #e0a050; }
   #maphint { margin-top: 8px; font-size: 12px; color: var(--ink); opacity: 0.8; letter-spacing: 0.5px; }
   #map { border: 1px solid var(--line); background: #1a1c16; width: min(88vmin, 720px); height: min(88vmin, 720px); }
   /* ---- the title: the island behind, the name and the pages on the left ---- */
@@ -290,7 +294,7 @@
 
 <div id="ui"><div id="uicard"></div></div>
 <div id="fade"></div>
-<div id="mapwrap"><canvas id="map" width="720" height="720"></canvas><div id="maphint">M or Esc closes the map, or click beside it. The mouse wheel zooms.</div></div>
+<div id="mapwrap"><div id="maplay"></div><canvas id="map" width="720" height="720"></canvas><div id="maphint">M or Esc closes the map, or click beside it. The mouse wheel zooms. The buttons above switch what is shown.</div></div>
 
 <div id="title" class="screen" style="display:none">
   <div id="tleft">
@@ -475,6 +479,14 @@
 
 <div id="version"></div>
 <div id="updates"><div id="uphead">UPDATES<button id="upclose" title="Close">✕</button></div><div id="upbody">
+      <h2>WHAT'S NEW IN 0.22.0: AN EASIER STORY TO FOLLOW</h2>
+      <ul>
+        <li>A NEXT box at the top left always says what to do now and how far it is, from the first minute: which papers to look for, when the evidence wall has a new lead, and every step of the story after that.</li>
+        <li>Far off, the compass, minimap and map show an area to search. Once you are inside it, a diamond marks the exact spot.</li>
+        <li>When the next thing to do changes, a short message says so.</li>
+        <li>The map has buttons to switch what it shows: Story, Places, Jobs, Traders and fuel, Factions and Vehicles. Only Story and Places are on at first, and your choice is remembered.</li>
+        <li>The map is tidier: no more lines of job text across the top, and the factions' key sits at the foot with the Factions layer.</li>
+      </ul>
       <h2>WHAT'S NEW IN 0.21.3, 0.21.2, 0.21.1 AND 0.21.0: SMOOTH RIVERS AND CLIFFS</h2>
       <ul>
         <li>Play in the browser at kingbear6725.github.io/Greyline-Forgotten---Auto-Online and install it as an app (Edge: ... then Apps; Chrome: ⋮ then Cast, save and share): it gets the game's own name and icon.</li>

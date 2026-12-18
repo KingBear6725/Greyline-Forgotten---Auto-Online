@@ -409,9 +409,9 @@
   F.mapExtra = function (g, X, Z) {
     if (!L.ready) return; g.font = '11px Consolas, monospace'; g.textAlign = 'center';
     const label = (x, z, t, col) => { const wd = g.measureText(t).width + 8; g.fillStyle = 'rgba(12,13,10,0.72)'; g.fillRect(x - wd / 2, z + 7, wd, 14); g.fillStyle = col; g.fillText(t, x, z + 18); g.fillRect(x - 3, z - 3, 6, 6); };
-    L.traders.forEach(t => { const i = F.world.spots.places.findIndex(p => p.name === t.village); if (F.dev || F.known[i]) { g.fillStyle = '#d8d2bd'; g.beginPath(); g.arc(X(t.x), Z(t.z), 3, 0, 6.3); g.fill(); } });
-    for (const p of L.pumps) if (F.dev || F.seenAt(p.x, p.z)) label(X(p.x), Z(p.z), 'FUEL', '#d8d2bd');
-    if (F.facMap) F.facMap(g, X, Z, label); if (F.jobMap) F.jobMap(g, X, Z, label);
+    if (F.lay('trade')) L.traders.forEach(t => { const i = F.world.spots.places.findIndex(p => p.name === t.village); if (F.dev || F.known[i]) { g.fillStyle = '#d8d2bd'; g.beginPath(); g.arc(X(t.x), Z(t.z), 3, 0, 6.3); g.fill(); } });
+    if (F.lay('trade')) for (const p of L.pumps) if (F.dev || F.seenAt(p.x, p.z)) label(X(p.x), Z(p.z), 'FUEL', '#d8d2bd');
+    if (F.facMap && F.lay('fac')) F.facMap(g, X, Z, label); if (F.jobMap) F.jobMap(g, X, Z, label);
     for (const b of F.isl.bags) { if (!b.pk) continue; const f = b.stock >= 0 ? F.world.spots.foes[b.stock] : null; label(X(f ? f.x : b.x), Z(f ? f.z : b.z), (b.own + '\'s pack').toUpperCase() + (f ? ' (TAKEN)' : ''), '#e05040'); }
   };
   void clamp;

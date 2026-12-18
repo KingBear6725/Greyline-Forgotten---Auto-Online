@@ -539,7 +539,7 @@
     g.strokeStyle = '#d8d2bd'; g.lineWidth = 1.5;
     for (const t of traps()) if (X.rank(t.v) >= 1 || F.dev) { const x = MX(t.x), z = MZ(t.z); g.beginPath(); g.moveTo(x - 3, z - 3); g.lineTo(x + 3, z + 3); g.moveTo(x + 3, z - 3); g.lineTo(x - 3, z + 3); g.stroke(); }
     const L = [['#e0a050', 'smugglers'], ['#7fb0d8', 'garrison'], ['#8f8a76', 'empty'], ['#d8d2bd', 'x  a trap you know of']]; g.font = '11px Consolas, monospace'; g.textAlign = 'left';
-    let x = 8; g.fillStyle = 'rgba(12,13,10,0.72)'; g.fillRect(8, 8, 356, 18); for (const q of L) { g.fillStyle = q[0]; if (q[1][0] !== 'x') { g.fillRect(x + 6, 13, 8, 8); x += 14; } g.fillText(q[1], x + 6, 21); x += g.measureText(q[1]).width + 12; }
+    let x = 8; const y = g.canvas.height - 52; g.fillStyle = 'rgba(12,13,10,0.72)'; g.fillRect(8, y, 356, 18); for (const q of L) { g.fillStyle = q[0]; if (q[1][0] !== 'x') { g.fillRect(x + 6, y + 5, 8, 8); x += 14; } g.fillText(q[1], x + 6, y + 13); x += g.measureText(q[1]).width + 12; }
     g.textAlign = 'center';
   };
 

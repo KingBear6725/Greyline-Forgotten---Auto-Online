@@ -18,15 +18,22 @@
   function gather() {
     const me = F.me, L = M.marks, rows = []; L.length = 0;
     try {
-      const o = F.story && F.story.obj ? F.story.obj() : null, a = o && o.at ? o.at() : null;
-      if (o) { L.push(a ? { x: a[0], z: a[1], k: 'ring', c: STORY, n: 'STORY' } : null); rows.push({ c: 'k-st', tag: 'STORY', t: o.t, h: o.h, d: a ? Math.hypot(a[0] - me.x, a[1] - me.z) : -1 }); }
+      // (0.22) the next step, always: a search area far off, the exact spot once you are inside it
+      const o = F.story && F.story.next ? F.story.next() : null;
+      if (o) {
+        if (o.r >= 0) L.push(o.pin ? { x: o.pin[0], z: o.pin[1], k: 'pin', c: STORY, n: 'NEXT' } : { x: o.x, z: o.z, k: 'ring', c: STORY, n: 'NEXT: SEARCH AREA' });
+        rows.push({ c: 'k-nx', tag: 'NEXT', t: o.t, h: o.h, d: o.d, u: o.r < 0 ? '' : o.pin ? (o.d < 6 ? 'here' : far(o.d)) : o.inA ? 'search here' : far(o.d) });
+        M.next = o;
+      } else M.next = null;
     } catch (e) { /* the story is not ready yet */ }
     try {
       const J = F.jobs, s = J && J.s ? J.s() : null;
+      const jl = !F.lay || F.lay('jobs');                          // (0.22) job marks only with the map's Jobs layer on
       if (s) s.on.forEach((j, i) => {
+        if (/^s[1-5]$/.test(j.nk || '')) return;                    // the story's leads are in NEXT
         const hand = J.inHand ? J.inHand(j) : j.st === 2;
-        if (hand) { const w = where(j); if (w) L.push({ x: w.x, z: w.z, k: 'ring', c: DONE, n: 'HAND IN' }); rows.push({ c: 'k-dn', tag: String(i + 1), t: j.t, h: 'Done. Hand it in at ' + (w ? w.n : 'a job board') + '.', d: w ? Math.hypot(w.x - me.x, w.z - me.z) : -1 }); }
-        else if (j.st === 1) { const ok = j.x !== undefined; if (ok) L.push({ x: j.x, z: j.z, k: 'ring', c: JOB, n: String(i + 1) + '  ' + j.t.toUpperCase() }); rows.push({ c: 'k-jb', tag: String(i + 1), t: j.t, h: j.h, d: ok ? Math.hypot(j.x - me.x, j.z - me.z) : -1 }); }
+        if (hand) { const w = where(j); if (w && jl) L.push({ x: w.x, z: w.z, k: 'ring', c: DONE, n: 'HAND IN' }); rows.push({ c: 'k-dn', tag: String(i + 1), t: j.t, h: 'Done. Hand it in at ' + (w ? w.n : 'a job board') + '.', d: w ? Math.hypot(w.x - me.x, w.z - me.z) : -1 }); }
+        else if (j.st === 1) { const ok = j.x !== undefined; if (ok && jl) L.push({ x: j.x, z: j.z, k: 'ring', c: JOB, n: String(i + 1) + '  ' + j.t.toUpperCase() }); rows.push({ c: 'k-jb', tag: String(i + 1), t: j.t, h: j.h, d: ok ? Math.hypot(j.x - me.x, j.z - me.z) : -1 }); }
       });
     } catch (e) { /* no jobs yet */ }
     // safehouses the squad has found: the nearest always, any others inside 1.5 km
@@ -44,6 +51,7 @@
     g.lineJoin = 'round'; const s = sc || 1;
     if (k === 'ring') { g.strokeStyle = '#000'; g.lineWidth = 4.5 * s; g.beginPath(); g.arc(x, y, 5.5 * s, 0, 6.2832); g.stroke(); g.strokeStyle = c; g.lineWidth = 2.2 * s; g.stroke(); }
     else if (k === 'safe') { g.fillStyle = c; g.strokeStyle = '#000'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 5 * s, y + 5 * s); g.lineTo(x - 5 * s, y - 1 * s); g.lineTo(x, y - 6 * s); g.lineTo(x + 5 * s, y - 1 * s); g.lineTo(x + 5 * s, y + 5 * s); g.closePath(); g.stroke(); g.fill(); }
+    else if (k === 'pin') { g.fillStyle = c; g.strokeStyle = '#000'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x, y - 7 * s); g.lineTo(x + 6 * s, y); g.lineTo(x, y + 7 * s); g.lineTo(x - 6 * s, y); g.closePath(); g.stroke(); g.fill(); }
     else if (k === 'ping') { g.fillStyle = c; g.strokeStyle = '#000'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y + 5 * s); g.lineTo(x - 5 * s, y - 5 * s); g.lineTo(x + 5 * s, y - 5 * s); g.closePath(); g.stroke(); g.fill(); }
     else { g.fillStyle = c; g.strokeStyle = '#000'; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, 4.2 * s, 0, 6.2832); g.fill(); g.stroke(); }
   }
@@ -141,7 +149,10 @@
     const me = F.me; if (!me || !F.world) return;
     // the tracker, top left: the story's step and each job going, with how far
     const rows = gather();
-    setHtml($('tracker'), rows.map(r => '<div class="tk ' + r.c + '"><div class="tt"><i>' + esc(r.tag) + '</i>' + esc(r.t) + (r.d >= 0 ? '<u>' + (r.d < 15 ? 'here' : far(r.d)) + '</u>' : '') + '</div><div class="th">' + esc(r.h) + '</div></div>').join(''));
+    setHtml($('tracker'), rows.map(r => '<div class="tk ' + r.c + '"><div class="tt"><i>' + esc(r.tag) + '</i>' + esc(r.t) + (r.u !== undefined ? (r.u ? '<u>' + r.u + '</u>' : '') : r.d >= 0 ? '<u>' + (r.d < 15 ? 'here' : far(r.d)) + '</u>' : '') + '</div><div class="th">' + esc(r.h) + '</div></div>').join(''));
+    // (0.22) a new step or a new place to go: say so once
+    const nx = M.next, key = nx ? nx.t + '|' + (nx.r === 0 ? 'go' : Math.round((nx.x || 0) / 10) + ',' + Math.round((nx.z || 0) / 10)) : '';
+    if (key !== M.nextKey) { if (M.nextKey !== undefined && nx && F.hud && M.playT > 3) { F.hud.toast('NEXT: ' + nx.h, 6); if (G.Audio.ok && G.Audio.ui) G.Audio.ui(); } M.nextKey = key; }
     // the key hints show for the first few minutes, then fade (they are always on the CONTROLS page)
     const kk = $('keys'); if (kk) { const o = M.playT < 180 ? 1 : M.playT < 184 ? (184 - M.playT) / 4 : 0, os = o.toFixed(2); if (kk._o !== os) { kk._o = os; kk.style.opacity = os; kk.style.display = o > 0 ? '' : 'none'; } }
     // the squad panel, left side, middle

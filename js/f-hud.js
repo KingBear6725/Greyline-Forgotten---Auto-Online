@@ -278,7 +278,7 @@
     // a click beside the map closes it.
     const catchMouse = () => { if (F.relock && F.state === 'play' && document.pointerLockElement !== $('view')) F.relock(true); };
     $('map').addEventListener('mousedown', ev => { if (!H.mapOpen) return; if (F.mapClick(ev, $('map'))) { H.toggleMap(false); H.toast('There you are.', 1.5); return; } catchMouse(); });
-    $('mapwrap').addEventListener('mousedown', ev => { if (!H.mapOpen || ev.target === $('map')) return; H.toggleMap(false); catchMouse(); });
+    $('mapwrap').addEventListener('mousedown', ev => { if (!H.mapOpen || ev.target === $('map') || (ev.target.closest && ev.target.closest('#maplay'))) return; H.toggleMap(false); catchMouse(); });
     const busy = on => { for (const b of ['bjoin', 'binv']) $(b).disabled = on; $('slots').style.pointerEvents = on ? 'none' : ''; };
     const copy = id => { const el = $(id); el.focus(); el.select(); const done = () => H.toast && F.state !== 'title' && H.toast('Copied.', 1.5); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(el.value).then(done, () => { try { document.execCommand('copy'); } catch (e) { /* select-all is left for Ctrl+C */ } }); else { try { document.execCommand('copy'); done(); } catch (e) { /* select-all is left for Ctrl+C */ } } };
     // grab: ask for the mouse at once, inside the click, as Greyline does on DEPLOY. Asked later, once the island has

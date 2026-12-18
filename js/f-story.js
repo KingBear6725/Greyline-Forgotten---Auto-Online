@@ -210,6 +210,64 @@
   // (0.13.2) the steps' names alone, for the save slot cards on the title (no world needed)
   F.STORY_STEPS = ['', 'Answer Echo', 'The listening post', 'The code', 'Block C', 'The labs', 'Halloran', 'Power for the mast', 'The broadcast', 'It is out'];
   T.obj = () => { const st = S(); return st.s >= 1 && OBJ[st.s] ? OBJ[st.s](st) : null; };
+  // (0.22) What to do next, always, from the first minute: { t, h, x, z, r, ex, pin, d }. x, z, r is the area to search
+  // (r 0: go straight there; r -1: nowhere to show); ex is the exact spot, and pin is ex once you are inside the area.
+  const LEADS = ['s1', 's2', 's3', 's4', 's5'];
+  function wallAt() {                                                // the evidence wall in the nearest safehouse found
+    const me = F.me, L = F.world.spots.safehouses; if (!F.safeMask || !me) return null; const i = F.nearSafe(me.x, me.z), h = L[i]; if (!h) return null;
+    let e = null; try { const P = F.base && F.base.places ? F.base.places() : null; e = P && P[i] && P[i].ev; } catch (err) { e = null; }
+    return { x: h.x, z: h.z, ex: e ? [e.x, e.z] : [h.x, h.z], n: h.name };
+  }
+  function placeNear(x, z) { let b = null, bd = 450; for (const p of F.world.spots.places) { if (p.kind === 's') continue; const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; b = p; } } return b ? b.name : ''; }
+  let paper = null;                                                 // the paper being looked for, kept until it is found
+  function leadNext() {                                              // before Echo: papers, then the evidence wall's leads
+    const js = J.s(), me = F.me, cl = F.isl.clues, w = wallAt(), at = (h, q) => q && { h, x: q.x, z: q.z, r: 0, ex: q.ex };
+    const on = js.on.find(j => LEADS.indexOf(j.nk) >= 0);
+    if (on) { if (J.inHand ? J.inHand(on) : on.st === 2) return at('Take what you found back to the evidence wall in ' + (w ? w.n : 'your safehouse') + '.', w); return { h: on.h, x: on.x, z: on.z, r: on.r, ex: on.th ? [on.th.x, on.th.z] : null }; }
+    const op = js.open.find(j => LEADS.indexOf(j.nk) >= 0);
+    if (op) return at('A new lead is on the evidence wall in ' + (w ? w.n : 'your safehouse') + ': "' + op.t + '". Look at the wall (F) and take it.', w);
+    const nx = LEADS.find(k => js.done.indexOf(k) < 0); if (!nx) return null;
+    const need = J.NAMED[nx].papers - cl.length;
+    if (need <= 0) return at('Look at the evidence wall in ' + (w ? w.n : 'your safehouse') + ' for your next lead.', w);
+    if (!paper || paper.w !== F.world || cl.indexOf(paper.c.clue) >= 0) {
+      let b = null, bd = 1e18;
+      for (const c of F.loot.list) { if (c.clue < 0 || c.clue > 15 || cl.indexOf(c.clue) >= 0) continue; const d = Math.hypot(c.x - me.x, c.z - me.z) + (c.isle || (F.CLUES[c.clue] || {}).far ? 4000 : 0); if (d < bd) { bd = d; b = c; } }
+      paper = b ? { c: b, w: F.world } : null;
+    }
+    const b = paper && paper.c;
+    if (!b) return at('Look at the evidence wall in ' + (w ? w.n : 'your safehouse') + '.', w);
+    const a = b.id * 2.399, pl = placeNear(b.x, b.z);
+    return { h: 'Find ' + need + ' more ' + (need === 1 ? 'paper' : 'papers') + ' (the squad has ' + cl.length + '). One is in a ' + b.kind + (pl ? ' near ' + pl : ' in the marked area') + '. Then look at the evidence wall in your safehouse.', x: b.x + Math.cos(a) * 24, z: b.z + Math.sin(a) * 24, r: 60, ex: [b.x, b.z] };
+  }
+  function exact(st) {
+    const L = lab(), xz = p => p && [p[0], p[2]];
+    switch (st.s) {
+      case 2: case 8: return xz(owenAt());
+      case 3: return xz(st.bk);
+      case 4: { const k = st.pr.findIndex(p => p.st === 3); if (k >= 0) return [st.pr[k].x, st.pr[k].z]; if (!L) return null; if (!(st.fl & FL.inside)) return [L.drain[0], L.drain[2]]; const i = st.pr.findIndex(p => p.st === 0); return i >= 0 ? xz(L.cells[i]) : null; }
+      case 5: { if (!L) return null; const i = [0, 1, 2].find(k => F.isl.clues.indexOf(PROOF + k) < 0); return i === undefined ? null : xz(L.proof[i]); }
+      case 6: return st.part === 1 && st.pt ? xz(st.pt) : T.hal && T.hal.alive ? [T.hal.x, T.hal.z] : null;
+      case 7: return xz(st.gn);
+    }
+    return null;
+  }
+  T.next = function () {
+    const me = F.me; if (!me || !F.world || !F.isl) return null; const st = S();
+    let g = st.s <= 1 ? leadNext() : null;
+    if (!g && st.s >= 1 && OBJ[st.s]) {
+      const o = OBJ[st.s](st), a = o.at();
+      if (st.s === 4 && st.pr.some(p => p.st === 1)) { const w = wallAt(); g = w ? { h: o.h, x: w.x, z: w.z, r: 0, ex: [w.x, w.z] } : null; }
+      if (!g) g = a ? { h: o.h, x: a[0], z: a[1], r: a[2], ex: exact(st) } : { h: o.h, r: -1 };
+    }
+    if (!g) { const w = wallAt(); g = w ? { h: 'Look at the evidence wall in ' + w.n + '.', x: w.x, z: w.z, r: 0, ex: w.ex } : { h: 'Find a safehouse, and look at its evidence wall.', r: -1 }; }
+    g.t = st.s >= 1 && OBJ[st.s] ? OBJ[st.s](st).t : 'What happened to Harrow';
+    if (g.r === 0 && g.ex) { g.x = g.ex[0]; g.z = g.ex[1]; }
+    const inA = g.r >= 0 && Math.hypot(me.x - g.x, me.z - g.z) < Math.max(g.r, 1);
+    g.pin = inA && g.ex ? g.ex : null;
+    g.d = g.pin ? Math.hypot(me.x - g.pin[0], me.z - g.pin[1]) : g.r >= 0 ? Math.max(0, Math.hypot(me.x - g.x, me.z - g.z) - g.r) : -1;
+    g.inA = inA;
+    return g;
+  };
   function step(n) {
     const st = S(); if (st.s >= n) return; st.s = n; changed();
     if (n > 1) F.perks.give(n === 9 ? 600 : 200, 'Story: ' + OBJ[n - 1](st).t, -1);
@@ -637,16 +695,22 @@
   // ================================================================ on the map, and in the pack
   const jm0 = F.jobMap;
   F.jobMap = function (g, MX, MZ, label) {
-    jm0(g, MX, MZ, label); if (!F.isl.st) return; const st = S(), o = T.obj();
+    jm0(g, MX, MZ, label); if (!F.isl.st || !F.lay('story')) return; const st = S(); let o = null; try { o = T.next(); } catch (e) { o = null; }
+    if (o && o.r >= 0) {
+      // (0.22) the area to search (dashed), and the exact spot once you are inside it (a diamond)
+      const px = MX(o.x), pz = MZ(o.z), pr = o.r > 0 ? Math.max(9, MX(o.x + o.r) - px) : 8; g.strokeStyle = '#e8a0e0'; g.lineWidth = 2;
+      if (o.r > 0) { g.setLineDash([6, 4]); g.beginPath(); g.arc(px, pz, pr, 0, 6.3); g.stroke(); g.setLineDash([]); g.globalAlpha = 0.12; g.fillStyle = '#e8a0e0'; g.fill(); g.globalAlpha = 1; }
+      if (o.pin) { const a = MX(o.pin[0]), b = MZ(o.pin[1]); g.fillStyle = '#e8a0e0'; g.strokeStyle = '#0c0d0a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(a, b - 7); g.lineTo(a + 7, b); g.lineTo(a, b + 7); g.lineTo(a - 7, b); g.closePath(); g.fill(); g.stroke(); }
+      { const t = 'NEXT' + (F.mapZoom > 1 ? '  ' + o.t.toUpperCase() : ''); g.font = '11px Consolas, monospace'; g.textAlign = 'center'; const wd = g.measureText(t).width + 8, y = pz - pr - 18; g.fillStyle = 'rgba(12,13,10,0.8)'; g.fillRect(px - wd / 2, y, wd, 14); g.fillStyle = '#e8a0e0'; g.fillText(t, px, y + 11); }
+    }
     if (o) {
-      const a = o.at(); if (a) { const px = MX(a[0]), pz = MZ(a[1]), pr = Math.max(8, MX(a[0] + a[2]) - px); g.strokeStyle = '#e8a0e0'; g.setLineDash([6, 3]); g.lineWidth = 1.5; g.beginPath(); g.arc(px, pz, pr, 0, 6.3); g.stroke(); g.setLineDash([]); label(px, pz - 14, 'STORY' + (F.mapZoom > 1 ? '  ' + o.t.toUpperCase() : ''), '#e8a0e0'); }
-      const n = (J.s().on || []).length; g.font = '11px Consolas, monospace'; g.textAlign = 'left'; let t = 'STORY  ' + o.t + ':  ' + o.h; while (g.measureText(t).width > 690 && t.length > 20) t = t.slice(0, -6) + '...';
-      g.fillStyle = 'rgba(12,13,10,0.8)'; g.fillRect(8, 30 + n * 18, g.measureText(t).width + 12, 16); g.fillStyle = '#e8a0e0'; g.fillText(t, 14, 42 + n * 18); g.textAlign = 'center';
+      g.font = '12px Consolas, monospace'; g.textAlign = 'left'; let t = 'NEXT  ' + o.t + ':  ' + o.h; while (g.measureText(t).width > 690 && t.length > 20) t = t.slice(0, -6) + '...';
+      g.fillStyle = 'rgba(12,13,10,0.82)'; g.fillRect(8, 8, g.measureText(t).width + 12, 18); g.fillStyle = '#e8a0e0'; g.fillText(t, 14, 21); g.textAlign = 'center';
     }
     st.pr.forEach((n, i) => { if (n.st === 1 || n.st === 3) label(MX(n.x), MZ(n.z), NAMES[i].split(' ')[0].toUpperCase() + (n.st === 3 ? ' (WAITING)' : ''), '#a8c890'); });
     if (st.part === 1 && st.pt) label(MX(st.pt[0]), MZ(st.pt[2]), 'TRANSMITTER PART', '#e8a0e0');
     if (st.fl & FL.air) { const f = H()[PX('airstrip')]; if (f) label(MX(f.x), MZ(f.z) + 16, 'CLEANERS', '#d06060'); }
   };
   const list0 = J.list;
-  J.list = function () { const o = T.obj(); return (o ? '<div class="note"><span style="color:#e8a0e0">STORY: ' + esc(o.t) + '</span><br>' + esc(o.h) + '</div>' : '') + list0(); };
+  J.list = function () { const o = T.next(); return (o ? '<div class="note"><span style="color:#e8a0e0">NEXT: ' + esc(o.t) + '</span><br>' + esc(o.h) + '</div>' : '') + list0(); };
 })(window.G);

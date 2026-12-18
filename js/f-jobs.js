@@ -521,14 +521,12 @@
   // ---------------------------------------------------------------- on the map: a ring for each job going, and what has been left lying
   const left = j => (j.end ? Math.max(0, j.end - F.absH) : 0), leftText = j => { const h = left(j); return !h ? '' : h > 1.5 ? 'until ' + hr(j.end) + (j.end - F.absH > 24 - (F.absH % 24) ? (Math.floor(j.end / 24) - Math.floor(F.absH / 24) > 1 ? ' in ' + (Math.floor(j.end / 24) - Math.floor(F.absH / 24)) + ' days' : ' tomorrow') : ' today') : 'about ' + Math.max(1, Math.round(h * 100)) + ' seconds left'; };
   F.jobMap = function (g, MX, MZ, label) {
-    const s = S(); g.lineWidth = 1.5;
+    const s = S(), jl = F.lay('jobs'); g.lineWidth = 1.5;
     const ring = (x, z, r, col, dash) => { const px = MX(x), pz = MZ(z), pr = Math.max(7, MX(x + r) - px); g.strokeStyle = col; g.setLineDash(dash ? [4, 4] : []); g.beginPath(); g.arc(px, pz, pr, 0, 6.3); g.stroke(); g.setLineDash([]); g.globalAlpha = 0.1; g.fillStyle = col; g.fill(); g.globalAlpha = 1; };
-    s.on.forEach((j, i) => { if (j.st === 1) { ring(j.x, j.z, j.r, '#f0d060'); label(MX(j.x), MZ(j.z) - 14, (i + 1) + '  ' + (F.mapZoom > 1 ? j.t.toUpperCase() : ''), '#f0d060'); } if (j.npc && (j.npc.st === 1 || j.npc.st === 3)) label(MX(j.npc.x), MZ(j.npc.z), j.npc.n.toUpperCase() + (j.npc.st === 3 ? ' (WAITING)' : ''), '#a8c890'); });
-    for (const t of things()) if (t.by ? t.by.k !== F.chr.key : t.j ? Math.hypot(t.x - t.j.x, t.z - t.j.z) > t.j.r : s.f[t.f].x) label(MX(t.x), MZ(t.z), t.n.replace(/^(the|a) /, '').toUpperCase(), '#f0d060');
-    const ev = s.ev && F.absH < s.ev.h1 ? (s.ev.k === 1 ? spots().land : spots().road)[s.ev.s] : null; if (ev && s.up.rd >= 1) { ring(ev.x, ev.z, 30, '#e07a50', 1); label(MX(ev.x), MZ(ev.z), s.ev.k === 1 ? 'LANDING' : 'STUCK TRUCK', '#e07a50'); }
-    if (F.baseMap) F.baseMap(g, MX, MZ, label, ring);
-    // the short lines
-    g.font = '11px Consolas, monospace'; g.textAlign = 'left'; s.on.forEach((j, i) => { let t = (i + 1) + '  ' + j.t + ':  ' + (j.st === 2 ? 'done. Hand it in at ' + where(j) + '.' : j.h + (j.end ? '  (' + leftText(j) + ')' : '')); while (g.measureText(t).width > 690 && t.length > 20) t = t.slice(0, -6) + '...'; g.fillStyle = 'rgba(12,13,10,0.8)'; g.fillRect(8, 30 + i * 18, g.measureText(t).width + 12, 16); g.fillStyle = j.st === 2 ? '#a8c890' : '#f0d060'; g.fillText(t, 14, 42 + i * 18); }); g.textAlign = 'center';
+    if (jl) s.on.forEach((j, i) => { if (j.st === 1) { ring(j.x, j.z, j.r, '#f0d060'); label(MX(j.x), MZ(j.z) - 14, (i + 1) + '  ' + (F.mapZoom > 1 ? j.t.toUpperCase() : ''), '#f0d060'); } if (j.npc && (j.npc.st === 1 || j.npc.st === 3)) label(MX(j.npc.x), MZ(j.npc.z), j.npc.n.toUpperCase() + (j.npc.st === 3 ? ' (WAITING)' : ''), '#a8c890'); });
+    if (jl) for (const t of things()) if (t.by ? t.by.k !== F.chr.key : t.j ? Math.hypot(t.x - t.j.x, t.z - t.j.z) > t.j.r : s.f[t.f].x) label(MX(t.x), MZ(t.z), t.n.replace(/^(the|a) /, '').toUpperCase(), '#f0d060');
+    const ev = s.ev && F.absH < s.ev.h1 ? (s.ev.k === 1 ? spots().land : spots().road)[s.ev.s] : null; if (jl && ev && s.up.rd >= 1) { ring(ev.x, ev.z, 30, '#e07a50', 1); label(MX(ev.x), MZ(ev.z), s.ev.k === 1 ? 'LANDING' : 'STUCK TRUCK', '#e07a50'); }
+    if (F.baseMap && F.lay('fac')) F.baseMap(g, MX, MZ, label, ring);
   };
 
   // ---------------------------------------------------------------- the screens: the job board (v = -1) and a village's work (v = 0..2)

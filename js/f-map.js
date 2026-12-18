@@ -9,6 +9,15 @@
   let CM = 32, dirty = true, chart = null, shown = null, tmp = null, mask = null, tickT = 0, madeT = 0;
   const mk = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
   F.mapDirty = () => { dirty = true; };
+  // (0.22) The map's layers, each switched on its own by the buttons over the map, and remembered on this computer.
+  const LAY = [['story', 'Story', 1], ['places', 'Places', 1], ['jobs', 'Jobs', 0], ['trade', 'Traders and fuel', 0], ['fac', 'Factions', 0], ['veh', 'Vehicles', 0]];
+  F.mapLay = {}; try { Object.assign(F.mapLay, JSON.parse(localStorage.getItem('gf-maplay') || '{}')); } catch (e) { /* none kept yet */ }
+  F.lay = k => (k in F.mapLay ? !!F.mapLay[k] : !!(LAY.find(q => q[0] === k) || [0, 0, 1])[2]);
+  function layBar() {
+    const b = document.getElementById('maplay'); if (!b) return;
+    if (!b._on) { b._on = 1; b.addEventListener('click', ev => { const t = ev.target.closest ? ev.target.closest('button') : null; if (!t) return; const k = t.dataset.k; F.mapLay[k] = !F.lay(k); try { localStorage.setItem('gf-maplay', JSON.stringify(F.mapLay)); } catch (e) { /* not kept */ } layBar(); const c = document.getElementById('map'); if (c) F.drawMap(c); }); }
+    const h = LAY.map(q => '<button data-k="' + q[0] + '"' + (F.lay(q[0]) ? ' class="on"' : '') + '>' + q[1] + '</button>').join(''); if (b._h !== h) { b._h = h; b.innerHTML = h; }
+  }
 
   // The chart: sea, land, and the line of the coast. One square of the faint grid is a kilometre.
   F.initMap = function () {
@@ -74,10 +83,10 @@
     const X = x => (x - x0) * s, Z = z => (z - z0) * s; F.mapView = { x0, z0, s, size };
     // the names of what has been found
     // (a name that would lie over one already written goes under its place, or to one side, instead of over it)
-    const P = w.spots.places, used = []; g.textAlign = 'center';
+    layBar(); const P = w.spots.places, used = [], pl = F.lay('places'); g.textAlign = 'center';
     const free = (x, y, wd, h) => { for (const u of used) if (x < u[0] + u[2] && x + wd > u[0] && y < u[1] + u[3] && y + h > u[1]) return false; return true; };
     for (const pass of ['s', 'h', 'v', 'm', 't', 'g', 'n']) for (let i = 0; i < P.length; i++) {
-      const p = P[i]; if (p.kind !== pass) continue;
+      const p = P[i]; if (p.kind !== pass || (!pl && p.kind !== 's')) continue;
       const on = F.dev || (p.kind === 's' ? !!(F.safeMask & (1 << p.safe)) : F.known[i]); if (!on) continue;
       const px = X(p.x), pz = Z(p.z); if (px < -60 || pz < -20 || px > size + 60 || pz > size + 20) continue;
       const nat = p.kind === 'n'; g.font = nat ? 'italic 13px Georgia, serif' : '11px Consolas, monospace';
@@ -88,7 +97,8 @@
       const col = p.kind === 's' ? '#a8c890' : F.placeCol(p) || '#d8d2bd';
       g.fillStyle = 'rgba(12,13,10,0.72)'; g.fillRect(bx, by, wd, 14); g.fillStyle = col; g.fillText(t, bx + wd / 2, by + 11); g.fillRect(px - 2, pz - 2, 4, 4);
     }
-    if (F.veh) for (const V of F.veh.list) { if (!F.dev && !F.seen[cell(V.x, V.z)]) continue; if (V.truck !== undefined && !F.dev && !V.took) continue; g.fillStyle = V.burnt ? '#555' : '#d8d2bd'; g.save(); g.translate(X(V.x), Z(V.z)); g.rotate(V.yaw); g.fillRect(-3, -5, 6, 10); g.restore(); }
+    // (0.22) with the Vehicles layer off, only the ones the squad has taken or sits in
+    if (F.veh) for (const V of F.veh.list) { if (!F.lay('veh') && !V.took && !V.occ.some(o => o >= 0)) continue; if (!F.dev && !F.seen[cell(V.x, V.z)]) continue; if (V.truck !== undefined && !F.dev && !V.took) continue; g.fillStyle = V.burnt ? '#555' : '#d8d2bd'; g.save(); g.translate(X(V.x), Z(V.z)); g.rotate(V.yaw); g.fillRect(-3, -5, 6, 10); g.restore(); }
     if (F.rideMap) F.rideMap(g, X, Z); if (F.mapExtra) F.mapExtra(g, X, Z);
     for (const p of F.pings) { g.fillStyle = '#e0a050'; g.beginPath(); g.moveTo(X(p.x), Z(p.z)); g.lineTo(X(p.x) - 5, Z(p.z) - 9); g.lineTo(X(p.x) + 5, Z(p.z) - 9); g.fill(); }
     g.font = '12px Consolas, monospace';
@@ -98,7 +108,7 @@
       if (!e.local) { g.fillStyle = '#a8c890'; g.fillText(e.name, X(e.x), Z(e.z) + 18); }
     }
     // how to use it, and how big a kilometre is
-    g.textAlign = 'left'; g.font = '11px Consolas, monospace'; const tip = 'Mouse wheel zooms (x' + zoom + ')    M closes' + (F.dev ? '    Click: go there' : ''), tw = g.measureText(tip).width + 12;
+    g.textAlign = 'left'; g.font = '11px Consolas, monospace'; const tip = 'x' + zoom + (F.dev ? '    Click: go there' : ''), tw = g.measureText(tip).width + 12;
     g.fillStyle = 'rgba(12,13,10,0.72)'; g.fillRect(8, size - 26, tw, 18); g.fillStyle = '#8f8a76'; g.fillText(tip, 14, size - 13);
     g.fillStyle = '#d8d2bd'; g.fillRect(size - 20 - 1000 * s, size - 16, 1000 * s, 2); g.textAlign = 'right'; g.fillText('1 km', size - 20, size - 21);
   };

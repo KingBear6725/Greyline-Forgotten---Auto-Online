@@ -145,7 +145,8 @@
     const sc = !!(ars && ars.scoped()) && !me.downed && !me.out && !F.uiOpen && !H.mapOpen; show('scope', sc);
     if (sc) { const d = ars.slot.def, th = !!d.therm; $('scope').classList.toggle('th', th && ars.thermOn); $('scopetxt').textContent = d.scope + 'x' + (th ? '  ' + (ars.thermOn ? 'THERMAL' : 'DAY') + (F.safeAt && F.safeAt(me.x, me.z) >= 0 ? '' : '     T  ' + (ars.thermOn ? 'normal view' : 'thermal')) : ''); }
     // what you can do here, and how far along you are with it
-    const pr = F.prompt, pe = $('prompt'), ph = pr ? F.kt(pr) : ''; if (pr && pe._h !== ph) { pe._h = ph; pe.innerHTML = ph; } show('prompt', !!pr && !H.typing);
+    const pr = F.prompt, pe = $('prompt'), ph = pr ? F.kt(pr).replace(/<(?!\/?b>)/g, '&lt;') : '';          // (0.22.2: only <b> counts as markup; a name in a prompt cannot bring its own)
+    if (pr && pe._h !== ph) { pe._h = ph; pe.innerHTML = ph; } show('prompt', !!pr && !H.typing);
     show('progress', F.progress > 0); if (F.progress > 0) $('progress').firstChild.style.width = Math.round(F.progress * 100) + '%';
     show('downed', me.downed || me.out);
     // a vote to rest

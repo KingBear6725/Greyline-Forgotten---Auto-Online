@@ -7,7 +7,7 @@
 (function (G) {
   const N = G.Net, { clamp, lerp } = G, Fg = G.Figure;
   const F = G.F = {
-    VERSION: '0.22.1', squad: [], me: null, ctl: null, ars: null, state: 'title', cfg: { ff: 0, diff: 1 }, fill: { p: 1, n: 0, diff: 1, gen: 1 }, absH: 9, clock: 0, dev: false,
+    VERSION: '0.22.2', squad: [], me: null, ctl: null, ars: null, state: 'title', cfg: { ff: 0, diff: 1 }, fill: { p: 1, n: 0, diff: 1, gen: 1 }, absH: 9, clock: 0, dev: false,
     pings: [], bubbles: [], myShots: [], foeShots: [], REMOTE: { remote: true }, bandages: 3
   };
   const WIDS = F.WIDS = G.WEAPONS.map(d => d.id);
@@ -225,7 +225,7 @@
   F.applyRoster = function (rows) {
     const keep = [];
     for (const r of rows) {
-      let e = F.byId(r[0]);
+      r[0] |= 0; let e = F.byId(r[0]);
       if (!e) { e = F.mkPlayer(r[0], r[1]); }
       e.name = r[1]; if (!e.local) { F.setLook(e, r[2], r[3]); e.here = !!r[4]; }
       keep.push(e);

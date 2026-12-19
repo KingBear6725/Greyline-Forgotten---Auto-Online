@@ -378,9 +378,11 @@
     kick(id) { const p = N.peers.get(id); if (p) { p.kicked = true; p.link.send(JSON.stringify(['_no', 'kicked']), true); setTimeout(() => p.link.close(), 200); } }
   };
 
+  // (0.22.2) text from another machine cannot hold a tag: some of it is shown as part of the page
+  const plain = (k, v) => (typeof v === 'string' ? v.replace(/</g, '\u2039') : v);
   function recv(p, str) {
     N.got += str.length; p.seen = now();
-    let m; try { m = JSON.parse(str); } catch (e) { return; }
+    let m; try { m = /[<\\]/.test(str) ? JSON.parse(str, plain) : JSON.parse(str); } catch (e) { return; }
     const type = m[0];
     if (type === '_pi') { p.link.send(JSON.stringify(['_po', m[1], N.time()]), false); return; }
     if (type === '_po') {

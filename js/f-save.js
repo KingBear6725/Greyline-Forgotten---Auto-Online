@@ -38,6 +38,17 @@
       isl: { stash: I.stash, bags: I.bags, clues: I.clues, shut: I.shut, fac: I.fac, jb: I.jb, rd: I.rd, st: I.st, players: I.players, bagN: I.bagN, hk: F.chr.key }          // (st, the story, was left out before 0.13.2)
     };
   };
+  // (0.22.2) one window at a time plays a world: two would save over each other. The browser lets the hold go by itself
+  // when the window closes or reloads. Where it has no such locks the world opens as before.
+  let held = -1, letGo = null;
+  F.slotHold = i => new Promise((res, rej) => {
+    if (held === i || !navigator.locks) { res(); return; }
+    if (letGo) { letGo(); letGo = null; held = -1; }
+    navigator.locks.request('greyline-forgotten-world-' + (i + 1), { ifAvailable: true }, lock => {
+      if (!lock) { rej(new Error(F.slotName(i) + ' is already open in another window or tab. Close that one first, then click the world again.')); return; }
+      held = i; res(); return new Promise(r => { letGo = r; });
+    }).catch(() => res());
+  });
   let saveT = 0, tick = 0;
   F.saveIsland = function () {
     // Only the game that began from this slot (hosting or alone) writes to it: never a guest, not even one whose host

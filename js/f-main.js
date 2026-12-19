@@ -177,9 +177,9 @@
     const code = N.mode === 'host' ? await N.lobby() : await N.host(via());
     H.roster(); return code;
   };
-  F.startSolo = async function () { await F.ready; N.name = F.opts.name; F.dev = !!F.devArmed; rules(); await F.load(0); await begin(); enter(); };
+  F.startSolo = async function () { await F.ready; N.name = F.opts.name; F.dev = !!F.devArmed; if (!F.dev) await F.slotHold(F.slot); rules(); await F.load(0); await begin(); enter(); };
   F.startHost = async function () {
-    await F.ready; N.name = F.opts.name; F.dev = false; rules(); await F.load(0); await begin();
+    await F.ready; N.name = F.opts.name; F.dev = false; await F.slotHold(F.slot); rules(); await F.load(0); await begin();
     H.loading(1, 'Opening a room...'); let why = '';
     try { await F.openRoom(); } catch (err) { why = err && err.message ? err.message : String(err); }
     enter(); if (why) { H.line(null, 'The room could not be opened: ' + why); H.line(null, 'You are playing alone for now. Esc, then OPEN A ROOM, tries again.'); }

@@ -16,7 +16,7 @@
     const v = F.world.spots.villages[j.to], t = F.TRADERS[j.to]; return v ? { x: v.x, z: v.z, n: (t ? t.name + ' in ' : '') + (v.n || 'the village') } : null;
   }
   function gather() {
-    const me = F.me, L = M.marks, rows = []; L.length = 0;
+    const me = F.me, L = M.marks, rows = []; L.length = 0; if (F.raid.on) { M.next = null; return F.raid.rows(L); }
     try {
       // (0.22) the next step, always: a search area far off, the exact spot once you are inside it
       const o = F.story && F.story.next ? F.story.next() : null;

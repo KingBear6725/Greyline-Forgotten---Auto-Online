@@ -474,6 +474,8 @@
         eng_apc: { fire: 4, idle: 600, red: 2700, bright: 0.55, clatter: 0.55, track: 1, ref: 34 }, eng_tractor: { fire: 1.5, idle: 480, red: 2100, bright: 0.5, clatter: 0.7, rough: 0.3, ref: 24 },
         eng_rib: { fire: 1, idle: 1000, red: 6000, bright: 1.2, rasp: 0.35, boat: 1, ref: 20 }, eng_skiff: { fire: 1.5, idle: 700, red: 3200, bright: 0.6, clatter: 0.4, boat: 1, ref: 20 },
         eng_speedboat: { fire: 4, idle: 800, red: 5600, bright: 1.0, burble: 0.45, boat: 1, ref: 26 }, eng_jetski: { fire: 1.5, idle: 1400, red: 7500, bright: 1.3, whine: 0.5, boat: 1, ref: 20 },
+        eng_muscle: { fire: 4, idle: 700, red: 5800, bright: 1.05, burble: 0.9, rasp: 0.25, ref: 26 }, eng_mudder: { fire: 4, idle: 620, red: 4600, bright: 0.95, burble: 0.8, ref: 26 },
+        eng_camper: { fire: 3, idle: 620, red: 3100, bright: 0.6, clatter: 0.5, ref: 26 }, eng_duck: { fire: 3, idle: 640, red: 3200, bright: 0.7, clatter: 0.45, ref: 28 },
         eng_gen: { fire: 1, idle: 1800, red: 1800, bright: 0.5, ref: 12 }
       };
       ENG.eng_boat = ENG.eng_skiff;
@@ -682,6 +684,13 @@
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(L, t + 0.02); g.gain.setValueAtTime(L, t + 0.36); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.44);
     bp.connect(g); g.connect(o.dest);
     for (const f of big ? [233, 294] : [392, 494]) { const os = ctx.createOscillator(); os.type = 'sawtooth'; os.frequency.value = f; os.connect(bp); os.start(t); os.stop(t + 0.46); vEnd.push(t + 0.46); }
+  };
+  // (0.24) two horns to buy: 2 = two notes one after the other, 3 = a short tune
+  const HTUNE = { 2: [[0, 0.17, 466], [0.18, 0.2, 370]], 3: [[0, 0.13, 392], [0.15, 0.13, 392], [0.3, 0.13, 523], [0.45, 0.2, 659], [0.68, 0.13, 523], [0.83, 0.4, 659]] };
+  A.hornTune = function (x, y, z, mine, k) {
+    if (!A.ok) return; const o = mine ? { dest: sfx, t: ctx.currentTime, d: 0 } : at(x, y, z, 70, 1.5); if (o.d > 800) return; const bp = filt('bandpass', 1100, 1.1); bp.connect(o.dest);
+    for (const [a, len, f] of HTUNE[k] || HTUNE[2]) { const t = o.t + a, L = mine ? 0.12 : 0.32, g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(L, t + 0.015); g.gain.setValueAtTime(L, t + len); g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.05); g.connect(bp);
+      for (const q of [f, f * 1.26]) { const os = ctx.createOscillator(); os.type = 'sawtooth'; os.frequency.value = q; os.connect(g); os.start(t); os.stop(t + len + 0.07); vEnd.push(t + len + 0.07); } }
   };
   // ---- the car radio: four made-up tunes, played as they go (bass, chords, a tune over the top, a little beat),
   // through a small tinny speaker with a hiss behind it. Only you hear your own radio.

@@ -82,7 +82,14 @@
     // A light machine gun fed from a drum of a hundred rifle rounds, lighter than the belt-fed ones.
     D('brennan', 'Brennan RP', 'Machine guns', '7.62x39 mm', { mag: 100, mags: 2, kg: 7.4, mode: 'auto', auto: true, rpm: 700, v: 735, dmg: 42, rec: 1.0, hip: 30, ads: 1.1, reload: 5.0, drag: 0.6, bipod: true, m: { t: 'long', L: 0.5, hg: 0.22, c: BLK, f: WOOD, mag: 'box', stock: 0.3, bipod: 1 } }),
     // A fully automatic shotgun with a twenty-round box: heavy, and very hard to stand in front of.
-    D('kodiak12', 'Kodiak 12', 'Shotguns', '12 gauge', { mag: 20, mags: 2, kg: 6.8, mode: 'auto', auto: true, rpm: 300, v: 380, dmg: 13, pellets: 8, rec: 3.2, hip: 30, ads: 24, reload: 3.4, drag: 3.0, zero: 25, m: { t: 'long', L: 0.3, hg: 0.2, c: OLV, f: BLK, mag: 'box', stock: 0.26 } })
+    D('kodiak12', 'Kodiak 12', 'Shotguns', '12 gauge', { mag: 20, mags: 2, kg: 6.8, mode: 'auto', auto: true, rpm: 300, v: 380, dmg: 13, pellets: 8, rec: 3.2, hip: 30, ads: 24, reload: 3.4, drag: 3.0, zero: 25, m: { t: 'long', L: 0.3, hg: 0.2, c: OLV, f: BLK, mag: 'box', stock: 0.26 } }),
+    // (Forgotten 0.24) Three more that are on no island map: they are won on raids. raid = the base that has it (f-raid.js KINDS).
+    // A silenced marksman rifle: slow heavy rounds, a 4x scope, heard only close by.
+    D('nightjar68', 'Nightjar 68', 'Marksman rifles', '6.8 mm subsonic', { mag: 20, mags: 4, kg: 4.6, mode: 'semi', rpm: 300, v: 430, dmg: 72, rec: 1.4, hip: 26, ads: 0.4, reload: 2.6, scope: 4, drag: 0.4, quiet: 45, sup: true, raid: 0, m: { t: 'long', L: 0.46, hg: 0.28, c: BLK, f: OLV, mag: 'straight', stock: 0.28, scope: 1 } }),
+    // A heavy .45 submachine gun with fifty rounds in the drum.
+    D('cutlass45', 'Cutlass 45', 'Submachine guns', '.45 ACP', { mag: 50, mags: 3, kg: 3.9, mode: 'auto', auto: true, rpm: 720, v: 285, dmg: 38, rec: 0.8, hip: 16, ads: 1.6, reload: 2.9, drag: 0.5, zero: 50, raid: 1, m: { t: 'long', L: 0.18, hg: 0.14, c: STL, f: WOOD, mag: 'box', stock: 0.24 } }),
+    // A machine gun in a sniper's round: slow, heavy, and it goes through nearly anything.
+    D('boulder338', 'Boulder 338', 'Machine guns', '.338', { mag: 75, mags: 2, kg: 10.8, mode: 'auto', auto: true, rpm: 500, v: 880, dmg: 82, rec: 2.1, hip: 36, ads: 0.8, reload: 5.6, drag: 0.33, bipod: true, raid: 2, m: { t: 'long', L: 0.6, hg: 0.26, c: GRY, f: BLK, mag: 'box', stock: 0.3, bipod: 1 } })
   ];
   G.WEAPON_BY_ID = {}; for (const d of G.WEAPONS) G.WEAPON_BY_ID[d.id] = d;
   G.WEAPON_GROUPS = []; for (const d of G.WEAPONS) if (G.WEAPON_GROUPS.indexOf(d.group) < 0) G.WEAPON_GROUPS.push(d.group);

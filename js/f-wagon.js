@@ -67,11 +67,9 @@
   // hiding its home spot for that turn is how it is skipped.
   const turn0 = F.fac.turn;
   F.fac.turn = function () {
-    const V = F.veh && F.veh.list.find(V => V.def.id === 'wagon'); if (V && V.burnt && V.burntAt === undefined) V.burntAt = F.absH;
-    const hold = V && V.burnt && F.absH - V.burntAt < 20, x0 = V && V.x0;
-    if (hold) V.x0 = undefined;
-    try { turn0.apply(this, arguments); } finally { if (hold) V.x0 = x0; }
-    if (V && !V.burnt) V.burntAt = undefined;
+    // (0.24: the same for all five that can be owned)
+    const held = []; for (const V of (F.veh ? F.veh.list : [])) if (F.GARIDS.indexOf(V.def.id) >= 0 && V.burnt) { if (V.burntAt === undefined) V.burntAt = F.absH; if (F.absH - V.burntAt < 20) { held.push([V, V.x0]); V.x0 = undefined; } }
+    try { turn0.apply(this, arguments); } finally { for (const [V, x0] of held) V.x0 = x0; }
   };
 
   // ---------------------------------------------------------------- the dials and lamps
@@ -84,7 +82,6 @@
   P0.write = function (cam, range) {
     const mb = write0.call(this, cam, range);
     for (const V of this.list) {
-      if (V.def.id === 'wagon' && V.burnt && V.burntAt === undefined) V.burntAt = F.absH;
       if (V.def.id !== 'wagon' || V.hp <= 0 || V.burnt || Math.hypot(V.x - cam.x, V.z - cam.z) > 25) continue;
       const d = V.def, m = d.model; this.basis(V); const r = V.r, u = V.u, f = V.f, sp = V.sy || 0, bx = V.x + u[0] * sp, by = V.y + u[1] * sp, bz = V.z + u[2] * sp;
       const at = (q, e, t) => { const c = Math.cos(t || 0), s = Math.sin(t || 0); e.emit(mb, bx + r[0] * q[0] + u[0] * q[1] + f[0] * q[2], by + r[1] * q[0] + u[1] * q[1] + f[1] * q[2], bz + r[2] * q[0] + u[2] * q[1] + f[2] * q[2], [r[0] * c - u[0] * s, r[1] * c - u[1] * s, r[2] * c - u[2] * s], [u[0] * c + r[0] * s, u[1] * c + r[1] * s, u[2] * c + r[2] * s], f); };

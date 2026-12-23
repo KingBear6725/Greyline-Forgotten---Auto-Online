@@ -67,7 +67,7 @@
 
   function stash() {
     const R = F.rec, n = F.stashSize(), A = F.isl.stash;
-    const up = F.isl.jb.up, T = [['stash', 'STASH'], ['arm', 'ARMORY'], ['jobs', 'JOBS'], ['ev', 'EVIDENCE'], ['up', 'UPGRADES']]; if (up.wb) T.push(['wb', 'WORKBENCH']); if (up.gr) T.push(['gr', 'GARAGE']); if (up.jt && F.base.docks().some(d => d.i === F.base.at(F.me.x, F.me.z, 45))) T.push(['jt', 'JETTY']);
+    const up = F.isl.jb.up, T = [['stash', 'STASH'], ['arm', 'ARMORY'], ['jobs', 'JOBS'], ['ev', 'EVIDENCE'], ['up', 'UPGRADES']]; if (up.wb) T.push(['wb', 'WORKBENCH']); T.push(['mv', 'MY VEHICLES']); if (up.gr) T.push(['gr', 'GARAGE']); if (up.jt && F.base.docks().some(d => d.i === F.base.at(F.me.x, F.me.z, 45))) T.push(['jt', 'JETTY']);
     let h = head('SAFEHOUSE', 'Esc closes.') + '<div class="tabs">' + T.map(q => '<button data-a="tab" data-v="' + q[0] + '" class="' + (U.tab === q[0] ? 'on' : '') + '">' + q[1] + '</button>').join('') + '</div>';
     if (U.tab === 'arm') return h + armory(); if (U.tab === 'jobs') return h + F.jobs.html(-1); if (U.tab !== 'stash') return h + F.base.html(U.tab);
     h += '<div class="cols"><div><h2>YOUR PACK</h2>' + grid(R.pack, F.PACK, 'put', -1) + '<div class="note">Click to put a stack in the stash. Shift-click puts in half.</div>' + pouch('pput', 'What you took out to carry. Click to put it back.') + '</div>';

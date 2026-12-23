@@ -110,8 +110,8 @@
     };
   };
   function passHit(V, dmg, p, hx, hy, hz) {
-    const d = V.def, zn = hx === undefined ? 'body' : veh0().zoneOf(V, hx, hy, hz), arm = V.up & 2;
-    const k = zn === 'glass' ? (arm ? 0.5 : 1) : zn === 'door' ? (V.doorOut ? 0.7 : arm ? 0.08 : 0.35) : zn === 'body' ? (arm ? 0.02 : 0.08) : 0;
+    const d = V.def, zn = hx === undefined ? 'body' : veh0().zoneOf(V, hx, hy, hz), sp = F.own.spec(V), arm = V.up & 2 || sp.a;
+    const k = zn === 'glass' ? (sp.g ? [1, 0.3, 0.06][sp.g] : arm ? 0.5 : 1) : zn === 'door' ? (V.doorOut ? 0.7 : arm ? 0.08 : 0.35) : zn === 'body' ? (arm ? 0.02 : 0.08) : 0;
     if (!(Math.random() < k)) return;
     // does the line of it, from the shooter on through the hole, come near your chest?
     if (p && hx !== undefined) {
@@ -142,11 +142,11 @@
     const vi = me.veh; F.seatAsk(vi, -1); F.seatLeft = { vi, t: nowS() + 8, ask: nowS() + 0.5 }; if (now) { F.seatHold = nowS() + 1.2; seatOut(me, F.veh.list[vi]); }
   };
   // The first free seat of a car near enough to climb into: the wheel if nobody has it, else a passenger seat.
-  F.gunSeat = (V, k) => V.def.id === 'pickup' && k === 2;
+  F.gunSeat = (V, k) => k === 2 && (V.def.id === 'pickup' || V.def.gunK === 2);
   F.carName = (V, cap) => { const n = V.def.id === 'pickup' ? 'gun truck' : V.def.id === 'truck' ? 'truck' : 'scout car'; return cap ? n[0].toUpperCase() + n.slice(1) : n; };
   F.freeSeat = function (V) {
     // at the tail of a gun truck, the gun first; anywhere else, the wheel first
-    if (V.def.id === 'pickup' && V.occ[2] === -1 && F.me && (F.me.x - V.x) * Math.sin(V.yaw) - (F.me.z - V.z) * Math.cos(V.yaw) < -0.6 && Math.abs((F.me.x - V.x) * Math.cos(V.yaw) + (F.me.z - V.z) * Math.sin(V.yaw)) < 1) return 2;
+    if ((V.def.id === 'pickup' || V.def.gunK) && V.occ[2] === -1 && F.me && (F.me.x - V.x) * Math.sin(V.yaw) - (F.me.z - V.z) * Math.cos(V.yaw) < -0.6 && Math.abs((F.me.x - V.x) * Math.cos(V.yaw) + (F.me.z - V.z) * Math.sin(V.yaw)) < 1) return 2;
     if (V.def.id === 'truck' && F.me && (F.me.x - V.x) * Math.sin(V.yaw) - (F.me.z - V.z) * Math.cos(V.yaw) < -0.5) for (const k of [2, 3]) if (V.occ[k] === -1) return k;          // (by the back of a truck: up into the back)
     for (let k = 0; k < V.occ.length; k++) if (V.occ[k] === -1) return k; return -1; };
   F.nearCar = function (x, y, z) {
@@ -209,14 +209,14 @@
   F.myCar = function () { const me = F.me; return me && me.veh >= 0 && me.seat === 0 ? F.veh.list[me.veh] : null; };
 
   // ---- the car's news. How it moves comes from whoever is driving; its damage and its seats from the host.
-  const motion = V => [V.id, Math.round(V.x * 100), V.def.boat ? 0 : Math.round(V.y * 100), Math.round(V.z * 100), Math.round(V.yaw * 1000), Math.round(V.pitch * 1000), Math.round(V.roll * 1000), Math.round(V.v * 100), Math.round(V.steer * 100), Math.round((V.thr || 0) * 10), (V.lightsOn ? 1 : 0) | (V.braking ? 2 : 0) | (V.down ? 4 : 0) | (V.down && V.downSide < 0 ? 8 : 0)];          // (a boat's height is worked out on each machine from the water it is on)
+  const motion = V => [V.id, Math.round(V.x * 100), V.def.boat && !V.def.amph ? 0 : Math.round(V.y * 100), Math.round(V.z * 100), Math.round(V.yaw * 1000), Math.round(V.pitch * 1000), Math.round(V.roll * 1000), Math.round(V.v * 100), Math.round(V.steer * 100), Math.round((V.thr || 0) * 10), (V.lightsOn ? 1 : 0) | (V.braking ? 2 : 0) | (V.down ? 4 : 0) | (V.down && V.downSide < 0 ? 8 : 0) | (V.def.amph && V.def.boat ? 16 : 0)];          // (a boat's height is worked out on each machine from the water it is on)
   F.packCar = motion;
   // The host's word on the cars: those in use or that have changed since last time, and all of them now and then.
   let carN = 0;
   F.packCars = function (all) {
     const out = [], full = all || carN++ % 30 === 0;
     for (const V of F.veh.list) {
-      const row = [V.remote && V.rawM ? V.rawM : motion(V), Math.round(V.hp), Math.round((V.eng === undefined ? 1 : V.eng) * 100), V.nflat | 0, Math.round((V.pull || 0) * 10), (V.burnt ? 1 : 0) | (V.fire ? 2 : 0) | (V.took ? 4 : 0) | (V.glassOff ? 8 : 0) | (V.lostW >= 0 ? 16 : 0) | (V.dented ? 32 : 0) | ((V.covS | 0) << 6), V.occ, Math.round(V.fuel), V.up | 0, V.towBy >= 0 ? V.towBy * 200 + Math.round((V.towL || 5) * 10) + ((V.towEnd || 1) < 0 ? 100 : 0) : -1, (V.lampOut | 0) | (V.doorOut ? 16 : 0), Math.round((V.leak || 0) * 10), Math.round((V.grime || 0) * 20), Math.round((V.rust || 0) * 20)], sig = JSON.stringify(row);
+      const row = [V.remote && V.rawM ? V.rawM : motion(V), Math.round(V.hp), Math.round((V.eng === undefined ? 1 : V.eng) * 100), V.nflat | 0, Math.round((V.pull || 0) * 10), (V.burnt ? 1 : 0) | (V.fire ? 2 : 0) | (V.took ? 4 : 0) | (V.glassOff ? 8 : 0) | (V.lostW >= 0 ? 16 : 0) | (V.dented ? 32 : 0) | ((V.covS | 0) << 6), V.occ, Math.round(V.fuel), V.up | 0, V.towBy >= 0 ? V.towBy * 200 + Math.round((V.towL || 5) * 10) + ((V.towEnd || 1) < 0 ? 100 : 0) : -1, (V.lampOut | 0) | (V.doorOut ? 16 : 0), Math.round((V.leak || 0) * 10), Math.round((V.grime || 0) * 20), Math.round((V.rust || 0) * 20), V.sp | 0], sig = JSON.stringify(row);
       if (full || sig !== V.sig || V.occ[0] !== -1) out.push(row); V.sig = sig;
     }
     return out;
@@ -224,7 +224,7 @@
   function feedCar(V, m) {
     V.buf.push({ t: nowS(), x: m[1] / 100, y: m[2] / 100, z: m[3] / 100, yaw: m[4] / 1000, pitch: m[5] / 1000, roll: m[6] / 1000, v: m[7] / 100, steer: m[8] / 100 });
     if (V.buf.length > 10) V.buf.shift();
-    V.thr = m[9] / 10; V.lightsOn = !!(m[10] & 1); V.braking = !!(m[10] & 2); V.down = m[10] & 4 ? V.down || 0.001 : 0; if (V.down) V.downSide = m[10] & 8 ? -1 : 1; V.rawM = m;
+    V.thr = m[9] / 10; V.lightsOn = !!(m[10] & 1); V.braking = !!(m[10] & 2); V.down = m[10] & 4 ? V.down || 0.001 : 0; if (V.down) V.downSide = m[10] & 8 ? -1 : 1; if (V.def.amph) F.own.float(V, !!(m[10] & 16)); V.rawM = m;
   }
   // host: a guest who is driving says where the car is
   F.carFromDriver = function (e, m) { const V = F.veh.list[m[0]]; if (V && V.occ[0] === e.id) feedCar(V, m); };
@@ -234,7 +234,7 @@
     for (const r of rows) {
       const m = r[0], V = F.veh.list[m[0]]; if (!V) continue;
       const wasBurnt = V.burnt;
-      V.occ = r[6]; V.hp = r[1]; V.eng = r[2] / 100; V.nflat = r[3]; V.pull = r[4] / 10; V.burnt = !!(r[5] & 1); V.took = !!(r[5] & 4); V.glassOff = !!(r[5] & 8); V.dented = !!(r[5] & 32); V.covS = (r[5] >> 6) & 3; if (r[5] & 16) { if (!(V.lostW >= 0)) { const W = V.def.model.wheels || [], s = Math.sign(V.pull || 0); V.lostW = Math.max(0, W.findIndex(q => q[3] && (!s || Math.sign(q[0]) === s))); } } else V.lostW = -1; V.fire = r[5] & 2 ? (V.fire || 0.01) : 0; if (r[7] !== undefined) V.fuel = r[7]; V.up = r[8] | 0; { const t = r[9]; if (t === undefined || t < 0) V.towBy = -1; else { const q = t % 200; V.towBy = Math.floor(t / 200); V.towEnd = q >= 100 ? -1 : 1; V.towL = (q % 100) / 10; } } if (r[10] !== undefined) { V.lampOut = r[10] & 15; V.doorOut = !!(r[10] & 16); V.leak = (r[11] | 0) / 10; V.grime = (r[12] | 0) / 20; V.rust = (r[13] | 0) / 20; }
+      V.occ = r[6]; V.hp = r[1]; V.eng = r[2] / 100; V.nflat = r[3]; V.pull = r[4] / 10; V.burnt = !!(r[5] & 1); V.took = !!(r[5] & 4); V.glassOff = !!(r[5] & 8); V.dented = !!(r[5] & 32); V.covS = (r[5] >> 6) & 3; if (r[5] & 16) { if (!(V.lostW >= 0)) { const W = V.def.model.wheels || [], s = Math.sign(V.pull || 0); V.lostW = Math.max(0, W.findIndex(q => q[3] && (!s || Math.sign(q[0]) === s))); } } else V.lostW = -1; V.fire = r[5] & 2 ? (V.fire || 0.01) : 0; if (r[7] !== undefined) V.fuel = r[7]; V.up = r[8] | 0; { const t = r[9]; if (t === undefined || t < 0) V.towBy = -1; else { const q = t % 200; V.towBy = Math.floor(t / 200); V.towEnd = q >= 100 ? -1 : 1; V.towL = (q % 100) / 10; } } if (r[10] !== undefined) { V.lampOut = r[10] & 15; V.doorOut = !!(r[10] & 16); V.leak = (r[11] | 0) / 10; V.grime = (r[12] | 0) / 20; V.rust = (r[13] | 0) / 20; F.own.set(V, r[14]); }
       if (V.burnt && !wasBurnt) blown(V);
       if (!(V.occ[0] === N.me && F.me.veh === V.id)) feedCar(V, m);
     }
@@ -243,7 +243,7 @@
     const B = V.buf, n = B.length; if (!n) return;
     const t = nowS() - 0.13; let j = 0; while (j < n && B[j].t < t) j++;
     let a = B[Math.max(0, Math.min(n - 1, j - 1))], b = B[Math.min(n - 1, j)], k = j === 0 || j === n ? 0 : (t - a.t) / Math.max(1e-3, b.t - a.t);
-    V.x = lerp(a.x, b.x, k); if (!V.def.boat) V.y = lerp(a.y, b.y, k); V.z = lerp(a.z, b.z, k); V.yaw = a.yaw + wrap(b.yaw - a.yaw) * k; V.pitch = lerp(a.pitch, b.pitch, k); V.roll = lerp(a.roll, b.roll, k);
+    V.x = lerp(a.x, b.x, k); if (!V.def.boat || V.def.amph) V.y = lerp(a.y, b.y, k); V.z = lerp(a.z, b.z, k); V.yaw = a.yaw + wrap(b.yaw - a.yaw) * k; V.pitch = lerp(a.pitch, b.pitch, k); V.roll = lerp(a.roll, b.roll, k);
     V.v = lerp(a.v, b.v, k); V.steer = lerp(a.steer, b.steer, k); V.spin += V.v * dt / 0.37; V.dive = 0; V.lean = 0;
   }
   function blown(V) {
@@ -270,7 +270,7 @@
   // Someone sitting in a car is where their seat is: used for your own view, and for what can hit you.
   const sv = [0, 0, 0];
   F.seatPos = function (V, k, up) {
-    const s = (V.def.model.seats || [V.def.seat])[k] || V.def.seat, r = V.r; if (F.standSeat(V, k)) up = up === V.def.eye ? (F.gunSeat(V, k) ? 2.6 : 2.65) : up + 1; const u = V.u, f = V.f; F.veh.basis(V);
+    const s = (V.def.model.seats || [V.def.seat])[k] || V.def.seat, r = V.r; if (F.standSeat(V, k)) { const sy = V.def.standY || 1; up = up === V.def.eye ? (F.gunSeat(V, k) ? 1.6 : 1.65) + sy : up + sy; } const u = V.u, f = V.f; F.veh.basis(V);
     sv[0] = V.x + r[0] * s[0] + u[0] * up + f[0] * s[1]; sv[1] = V.y + r[1] * s[0] + u[1] * up + f[1] * s[1]; sv[2] = V.z + r[2] * s[0] + u[2] * up + f[2] * s[1]; return sv;
   };
 
@@ -470,22 +470,23 @@
   F.DAWN = 6.25; F.DUSK = 18; F.vote = null;
   // which: 0 = rest until dawn, 1 = until dusk, 10 and up = go to that safehouse (fast travel: found ones only, the whole squad
   // together, everyone has to say yes, and the hours it takes to walk there go by).
-  const asWhich = w => { w |= 0; return w >= 10 ? (w - 10 < F.world.spots.safehouses.length ? w : 0) : w ? 1 : 0; };
+  const RAID = 40, asWhich = w => { w |= 0; if (w >= RAID && w < RAID + 3) return w; return w >= 10 ? (w - 10 < F.world.spots.safehouses.length ? w : 0) : w ? 1 : 0; };
   const restWord = which => (which ? 'dusk' : 'dawn');
-  F.voteWord = which => (which >= 10 ? 'go to the ' + F.world.spots.safehouses[which - 10].name : 'rest until ' + restWord(which));
+  F.voteWord = which => (which >= RAID ? F.raid.word(which) : which >= 10 ? 'go to the ' + F.world.spots.safehouses[which - 10].name : 'rest until ' + restWord(which));
   F.travelTime = function (a, b) { const L = F.world.spots.safehouses, km = Math.hypot(L[a].x - L[b].x, L[a].z - L[b].z) * 1.25 / 1000; return { km, h: km / 3.5 }; };
-  function travelBlock(i) {
-    const live = F.squad.filter(e => e.here), X = F.fac, name = F.world.spots.safehouses[i].name;
+  function travelBlock(i, raid) {
+    const live = F.squad.filter(e => e.here), X = F.fac, name = raid ? '' : F.world.spots.safehouses[i].name;
     if (F.vote) return 'A vote is already under way.';
-    if (!(F.safeMask & (1 << i))) return 'The squad has not found that safehouse yet.';
+    if (raid) { const why = F.raid.block(); if (why) return why; } else if (!(F.safeMask & (1 << i))) return 'The squad has not found that safehouse yet.';
     if (live.some(e => e.downed || e.out)) return 'Nobody can leave while someone is down.';
-    { const at = live.map(e => (F.inSafehouse(e.x, e.z) ? F.safeAt(e.x, e.z) : -1)); if (at.some(k => k < 0 || k !== at[0])) return 'Everyone has to be inside the same safehouse before the squad can set out.'; if (at[0] === i) return 'The squad is at the ' + name + ' already.'; }
+    { const at = live.map(e => (F.inSafehouse(e.x, e.z) ? F.safeAt(e.x, e.z) : -1)); if (at.some(k => k < 0 || k !== at[0])) return 'Everyone has to be inside the same safehouse before the squad can set out.'; if (!raid && at[0] === i) return 'The squad is at the ' + name + ' already.'; }
     if (X && ((X.sirenOn && X.sirenOn.until > F.clock) || (X.relief && X.relief.out))) return 'Not while the alarm is on. Wait until the garrison has settled down.';
     if (F.foes.list.some(e => e.alive && e.kind !== 1 && !e.wounded && (e.nd < 120 || (e.nd < 300 && (e.state === 'combat' || e.state === 'search' || e.state === 'suspect')) || (e.nd < 900 && e.state === 'combat')))) return 'Not with armed men this close.';
     return '';
   }
-  const blockOf = which => (which >= 10 ? travelBlock(which - 10) : restBlock());
+  const blockOf = which => (which >= RAID ? travelBlock(0, true) : which >= 10 ? travelBlock(which - 10) : restBlock());
   function travelDo(which) {
+    if (which >= RAID) { F.raid.depart(which); return; }
     const i = which - 10, me = F.me, from = Math.max(0, F.safeAt(me.x, me.z)); F.absH += F.travelTime(from, i).h;
     N.send('rr', [1, which, F.absH]); F.travelled(i);
   }
@@ -499,7 +500,7 @@
     const live = F.squad.filter(e => e.here);
     if (F.vote) return 'A vote is already under way.';
     if (live.some(e => e.downed || e.out)) return 'Nobody can rest while someone is down.';
-    { const at = live.map(e => (F.inSafehouse(e.x, e.z) ? F.safeAt(e.x, e.z) : -1)); if (at.some(i => i < 0 || i !== at[0])) return 'Everyone has to be inside the same safehouse before the squad can rest.'; }
+    { const at = live.map(e => (F.inSafehouse(e.x, e.z) ? F.safeAt(e.x, e.z) : -1)); if (at.some(i => i < 0 || i !== at[0])) { const why = F.own.campBlock(live); if (why) return why; } }
     if (F.foes.list.some(e => e.alive && e.kind !== 1 && e.nd < 900 && (e.state === 'combat' || e.state === 'search'))) return 'Not while armed men are out hunting close by.';
     return '';
   }

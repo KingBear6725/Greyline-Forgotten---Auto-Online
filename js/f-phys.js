@@ -54,7 +54,7 @@
   P.limp = () => (P.limpT > 0 ? P.limpK * clamp(P.limpT, 0, 1) : 0);
 
   // ---- a tow rope between a truck (or a tractor) and anything on wheels
-  const TOWER = P.TOWER = { truck: 1, tractor: 1, pickup: 1 };
+  const TOWER = P.TOWER = { truck: 1, tractor: 1, pickup: 1, mudder: 1, camper: 1, duck: 1 };
   const fwd = V => [Math.sin(V.yaw), -Math.cos(V.yaw)];
   P.hitch = T => { const f = fwd(T), k = T.def.len * 0.5 + 0.15; return [T.x - f[0] * k, T.z - f[1] * k]; };
   P.towEnd = (V, end) => { const f = fwd(V), k = (V.def.len * 0.5 + 0.1) * end; return [V.x + f[0] * k, V.z + f[1] * k]; };
@@ -130,8 +130,8 @@
   };
 
   // ---- the horn: heard by everyone near, and it brings any men about to see what it is
-  const N = G.Net, BIGHORN = { truck: 1, tractor: 1, apc: 1, armour: 1 };
-  const honk = (V, mine) => { if (G.Audio.ok) G.Audio.horn(V.x, V.y + 1, V.z, mine, !!BIGHORN[V.def.id]); };
+  const N = G.Net, BIGHORN = { truck: 1, tractor: 1, apc: 1, armour: 1, camper: 1, duck: 1 };
+  const honk = (V, mine) => { if (!G.Audio.ok) return; const h = V.def.hn; if (h > 1) G.Audio.hornTune(V.x, V.y + 1, V.z, mine, h); else G.Audio.horn(V.x, V.y + 1, V.z, mine, h === 1 || !!BIGHORN[V.def.id]); };
   P.horn = function (V) {
     honk(V, true); if (F.foes) F.foes.noise(V.x, V.z, 150);
     if (N.mode === 'guest') N.send('hrn', [V.id], false); else N.send('hrnx', [V.id], false);

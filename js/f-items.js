@@ -129,10 +129,21 @@
     o.gl = {}; for (const id in c.gl || {}) if (o.guns[id] && Array.isArray(c.gl[id]) && c.gl[id].length) o.gl[id] = c.gl[id].slice(0, 3).map(v => (v ? 1 : 0));
     const g = c.gear || {}, lv = v => Math.max(0, Math.min(3, v | 0)); o.gear = { ar: lv(g.ar), bp: lv(g.bp), bl: lv(g.bl) };
     o.arc = Math.max(0, Math.min(F.ARMOR[o.gear.ar], +c.arc || 0)); o.rp = Math.max(0, Math.min(999, c.rp | 0)); if (c.un) o.un = 1;
+    // (0.24) your vehicles (and what each has fitted), upgrade kits, the paints you have won, and raids won at each kind of base
+    o.own = {}; for (const id of F.GARIDS) if (c.own && c.own[id] !== undefined) o.own[id] = F.specFix(id, c.own[id]);
+    o.uk = Math.max(0, Math.min(999, c.uk | 0)); o.pnt = (c.pnt & 0xFFF) | 1; o.rw = [0, 1, 2].map(i => Math.max(0, Math.min(999, (Array.isArray(c.rw) ? c.rw[i] : 0) | 0)));
     // XP and perks (f-perks.js puts them right once it is there)
     if (F.perks) F.perks.fix(c, o); else { o.xp = c.xp; o.pk = c.pk || {}; o.rs = c.rs; }
     return o;
   };
+  // (0.24) Your own vehicles: each one's upgrades and looks packed into one number, the shape it is saved and sent in.
+  // e engine, t tires, a armor, g bulletproof glass, m mounted gun, p paint, s stripes, w wheels, l roof lights, h horn.
+  F.GARIDS = ['wagon', 'muscle', 'mudder', 'camper', 'duck'];
+  const SPEC = [['e', 2, 3], ['t', 2, 3], ['a', 2, 3], ['g', 2, 2], ['m', 1, 1], ['p', 4, 11], ['s', 2, 3], ['w', 2, 3], ['l', 1, 1], ['h', 2, 3]];
+  F.specOf = v => { const o = {}; for (const [k, bits, top] of SPEC) { o[k] = Math.min(top, v & ((1 << bits) - 1)); v >>>= bits; } return o; };
+  F.specPack = o => { let v = 0, at = 0; for (const [k, bits, top] of SPEC) { v |= Math.max(0, Math.min(top, o[k] | 0)) << at; at += bits; } return v; };
+  F.HASGUN = { mudder: 1, duck: 1 };
+  F.specFix = (id, v) => { const o = F.specOf(v | 0); if (!F.HASGUN[id]) o.m = 0; return F.specPack(o); };
   F.KITS = 6;
   F.chr = F.chrFix((() => { try { return JSON.parse(localStorage.getItem(CK)); } catch (e) { return null; } })());
   // (a private window keeps nothing; storage that is full or refused is said once, so nobody thinks their guns were kept)
@@ -225,19 +236,19 @@
   }
 
   // ================================================================ the island's shared things
-  const freshIsl = () => ({ stash: [], bags: [], clues: [], shut: [0, 0, 0], players: {}, bagN: 1, rm: { o: 0, k: 0 }, jb: F.jobFresh ? F.jobFresh() : null, rd: F.rideFresh ? F.rideFresh() : null, st: F.storyFresh ? F.storyFresh() : null });
+  const freshIsl = () => ({ stash: [], bags: [], clues: [], shut: [0, 0, 0], players: {}, bagN: 1, rm: { o: 0, k: 0 }, jb: F.jobFresh ? F.jobFresh() : null, rd: F.rideFresh ? F.rideFresh() : null, st: F.storyFresh ? F.storyFresh() : null, rz: { b: (Math.random() * 1e9) | 0, n: 0 } });          // (rz, 0.24: which raids are on the board)
   F.isl = freshIsl(); F.rec = null;
   let islDirty = false, islT = 0;
   F.stashSize = () => { let n = 0; for (let i = 0; i < 6; i++) if (F.safeMask & (1 << i)) n++; return n * 10; };
-  F.islShared = () => ({ stash: F.isl.stash, bags: F.isl.bags, clues: F.isl.clues, shut: F.isl.shut, rm: F.isl.rm, fac: F.isl.fac, jb: F.isl.jb, rd: F.isl.rd, st: F.isl.st });
+  F.islShared = () => ({ stash: F.isl.stash, bags: F.isl.bags, clues: F.isl.clues, shut: F.isl.shut, rm: F.isl.rm, fac: F.isl.fac, jb: F.isl.jb, rd: F.isl.rd, st: F.isl.st, rz: F.isl.rz });
   F.islChanged = function () { islDirty = true; if (F.mapDirty) F.mapDirty(); if (F.ui && F.ui.refresh) F.ui.refresh(); if (F.saveSoon) F.saveSoon(); };
   // A new island (alone, or as the host): nothing in the stash, and your starting kit on your back.
   F.islNew = function () { F.isl = freshIsl(); F.rec = F.startKit(); F.isl.players[F.chr.key] = F.rec; F.bolts.length = 0; };
   // An island that was saved: the host's own pack is in it under their character.
   F.islFromSave = function (s) {
     const o = freshIsl(), i = s || {};
-    o.stash = slotsFix(i.stash, 60); o.clues = (i.clues || []).filter(c => F.CLUES[c]).map(c => c | 0); o.shut = [0, 1, 2].map(k => +(i.shut || [])[k] || 0); o.bagN = (i.bagN | 0) || 1; if (i.rm) o.rm = { o: i.rm.o & 255, k: i.rm.k & 255 }; if (F.facFix) o.fac = F.facFix(i.fac); if (F.jobFix) o.jb = F.jobFix(i.jb); if (F.rideFix) o.rd = F.rideFix(i.rd); if (F.storyFix) o.st = F.storyFix(i.st);
-    for (const b of i.bags || []) if (b && Array.isArray(b.it)) o.bags.push({ id: b.id | 0, x: +b.x, y: +b.y, z: +b.z, it: b.it.filter(q => q && IT[q[0]]), own: String(b.own || ''), pk: b.pk ? 1 : 0, stock: b.stock === undefined ? -1 : b.stock | 0 });
+    o.stash = slotsFix(i.stash, 60); o.clues = (i.clues || []).filter(c => F.CLUES[c]).map(c => c | 0); o.shut = [0, 1, 2].map(k => +(i.shut || [])[k] || 0); o.bagN = (i.bagN | 0) || 1; if (i.rz) o.rz = { b: i.rz.b | 0, n: i.rz.n | 0 }; if (i.rm) o.rm = { o: i.rm.o & 255, k: i.rm.k & 255 }; if (F.facFix) o.fac = F.facFix(i.fac); if (F.jobFix) o.jb = F.jobFix(i.jb); if (F.rideFix) o.rd = F.rideFix(i.rd); if (F.storyFix) o.st = F.storyFix(i.st);
+    for (const b of i.bags || []) if (b && Array.isArray(b.it)) o.bags.push({ id: b.id | 0, x: +b.x, y: +b.y, z: +b.z, it: b.it.filter(q => q && IT[q[0]] && q[1] > 0).map(q => [q[0], q[1] | 0]), own: String(b.own || ''), pk: b.pk ? 1 : 0, stock: b.stock === undefined ? -1 : b.stock | 0 });
     for (const k in i.players || {}) { const r = F.recFix(i.players[k]); if (r) o.players[k] = r; }
     // (0.16.1) a character brought in from another computer has another key: the host's pack is still the one saved as theirs
     const hk = typeof i.hk === 'string' && i.hk !== F.chr.key && o.players[i.hk] && !o.players[F.chr.key] ? i.hk : '';

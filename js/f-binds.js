@@ -24,7 +24,7 @@
   function build() { rev = {}; for (const a in B) rev[B[a]] = a; }
   F.loadBinds = function () {
     const mine = (F.opts && F.opts.binds) || {};
-    for (const a in DEF) B[a] = typeof mine[a] === 'string' && mine[a] ? mine[a] : DEF[a];
+    for (const a in DEF) B[a] = typeof mine[a] === 'string' && /^[A-Za-z0-9]{1,24}$/.test(mine[a]) ? mine[a] : DEF[a];
     build();
   };
   function keep() {

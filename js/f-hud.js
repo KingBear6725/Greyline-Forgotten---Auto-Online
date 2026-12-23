@@ -200,8 +200,8 @@
     H.resting = on === undefined ? !H.resting : on; if (H.resting) H.calls = false; show('calls', H.calls || H.resting);
     if (H.resting) {
       const me = F.me, at = F.safeAt(me.x, me.z), L = F.world.spots.safehouses, hrs = h => (h < 0.75 ? 'about half an hour' : h < 1.25 ? 'about an hour' : h < 1.75 ? 'about an hour and a half' : 'about two hours'); H.restList = [0, 1];
-      for (let i = 0; i < L.length; i++) if (i !== at && (F.safeMask & (1 << i))) H.restList.push(10 + i);
-      $('calls').innerHTML = H.restList.map((w, k) => { if (w < 10) return '<div><b>' + (k + 1) + '</b>  Rest until ' + (w ? 'dusk' : 'dawn') + '</div>'; const T = F.travelTime(at < 0 ? 0 : at, w - 10); return '<div><b>' + (k + 1) + '</b>  Go to the ' + L[w - 10].name + ', ' + (F.dist ? F.dist(T.km * 1000) : T.km.toFixed(1) + ' km') + ', ' + hrs(T.h) + '</div>'; }).join('') + '<div><b>Esc</b>  Never mind</div>';
+      for (let i = 0; i < L.length; i++) if (at >= 0 && i !== at && (F.safeMask & (1 << i))) H.restList.push(10 + i); if (at >= 0) H.restList.push(40, 41, 42);
+      $('calls').innerHTML = H.restList.map((w, k) => { if (w < 10) return '<div><b>' + (k + 1) + '</b>  Rest until ' + (w ? 'dusk' : 'dawn') + '</div>'; if (w >= 40) return (w === 40 ? '<div><b>RAID BOARD</b>  ' + (F.raid.car() ? 'The ' + F.carName(F.raid.car()) + ' outside comes along.' : 'Park a vehicle outside to bring it along.') + '</div>' : '') + '<div><b>' + ((k + 1) % 10) + '</b>  ' + F.raid.offer(w - 40) + '</div>'; const T = F.travelTime(at < 0 ? 0 : at, w - 10); return '<div><b>' + (k + 1) + '</b>  Go to the ' + L[w - 10].name + ', ' + (F.dist ? F.dist(T.km * 1000) : T.km.toFixed(1) + ' km') + ', ' + hrs(T.h) + '</div>'; }).join('') + '<div><b>Esc</b>  Never mind</div>';
     }
   };
   // the screen goes dark for a moment (a rest), with a line of words

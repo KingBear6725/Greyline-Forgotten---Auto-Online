@@ -79,6 +79,7 @@
           const dx = Math.max(Math.abs(camX - (cx + 0.5) * CHM) - CHM / 2, 0), dz = Math.max(Math.abs(camZ - (cz + 0.5) * CHM) - CHM / 2, 0);
           const d = Math.sqrt(dx * dx + dz * dz);
           if (d > q.view) continue;
+          if (this.only && ((cx + 1) * CHM < this.only[0] || (cz + 1) * CHM < this.only[1] || cx * CHM > this.only[2] || cz * CHM > this.only[3])) continue;          // (a raid: Haldrey is out of sight)
           const key = cz * NC + cx;
           let ch = this.map.get(key);
           if (!ch) {

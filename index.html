@@ -149,6 +149,8 @@
   #tcard { align-self: stretch; width: max(440px, calc(50vw - 4vw - 276px)); max-height: none; padding: 20px 26px; background: rgba(20, 22, 17, 0.88); }
   #tcard h2:first-child { margin-top: 0; }
   /* 0.13.2: the three save slots, as cards */
+  .acpick { display: flex; gap: 10px; flex-wrap: wrap; } .acside { flex: 1; min-width: 180px; border: 1px solid var(--line); padding: 10px 12px; } .acside b, .acold b { font-weight: normal; font-size: 13px; letter-spacing: 1px; color: var(--ink); }
+  .acside p, .acold p { flex: 1; font-size: 12px; line-height: 1.5; color: var(--dim); margin: 6px 0; } .acold { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); }
   .slh { font-size: 12px; letter-spacing: 3px; color: var(--dim); margin: 12px 0 4px; }
   #slots { display: flex; flex-direction: column; gap: 6px; }
   .scard { border: 1px solid var(--line); background: rgba(12, 13, 10, 0.55); padding: 8px 12px; cursor: pointer; }
@@ -329,6 +331,7 @@
         </div>
       </div>
       <div class="note" id="localnote" style="display:none">Test mode: rooms work only between tabs of this browser on this computer.</div>
+      <div id="acct"></div>
       <button class="link" id="bsaves">Save files and save codes</button>
       <div id="savesbox" style="display:none">
       
@@ -481,7 +484,18 @@
 
 <div id="version"></div>
 <div id="updates"><div id="uphead">UPDATES<button id="upclose" title="Close">✕</button></div><div id="upbody">
-      <h2>WHAT'S NEW IN 0.23.0: LOOT AND CRAFTING</h2>
+      <h2>WHAT'S NEW IN 0.24.0: RAIDS AND SPECIAL VEHICLES</h2>
+      <ul>
+        <li>Raids. Press T in any safehouse and pick one of three from the raid board. A boat takes the squad to a small island that is new every time: go up the track, take the strongbox, bring it back to the beach and hold on until the boat is in. About 10 to 15 minutes, and Haldrey stands still while you are away.</li>
+        <li>The more you own, the harder the raids and the bigger the prizes. If the whole squad goes down you lose the prize and nothing else.</li>
+        <li>Strongboxes hold upgrade kits and paints for your vehicles, and now and then one of three new guns found nowhere else: the Nightjar 68, the Cutlass 45 and the Boulder 338.</li>
+        <li>Four special vehicles stand somewhere on Haldrey, like the Old 4x4 does: a muscle car, a mud truck with a winch, an expedition camper that works as a small safehouse, and an amphibious truck that drives into the sea. Take the wheel and it is yours for good, in every world.</li>
+        <li>MY VEHICLES, at any safehouse box: call a vehicle to you, fit a better engine and tires, armor and a mounted gun, and choose its paint and looks. The Old 4x4 has it all too. Park one outside the safehouse and it comes along on a raid.</li>
+        <li>Online saves, in the browser version and the desktop app: make an account with just a name, at the bottom of PLAY, and your character, worlds, settings and keys are the same on every device. You never have to: without it the game saves on your computer as before. There is no password, so keep the name to yourself.</li>
+        <li>UNLOCK EVERYTHING now gives the four vehicles, their upgrades and paints, and the three new guns too; type it once more to get them.</li>
+        <li>Your saves carry on. Everyone in a game needs 0.24.0.</li>
+      </ul>
+      <h2>AND IN 0.23.0: LOOT AND CRAFTING</h2>
       <ul>
         <li>A materials pouch. Scrap, parts, medicine, silver and papers for trading take no slots any more. The pouch empties into the stash by itself when you open a safehouse box, and falls with your pack if you bleed out.</li>
         <li>Places hold what you would expect: medicine in clinics, scrap and car parts in garages and the mine, ammunition and explosives in bunkers and bases, radio parts at the radar station. Click a place you have been to on the map (M) to see what it is good for.</li>
@@ -933,6 +947,7 @@
 <script src="js/enemies-fight.js"></script>
 <script src="js/foes-net.js"></script>
 <script src="js/vehicles.js"></script>
+<script src="js/vehicles-own.js"></script>
 <script src="js/vehicles-crews.js"></script>
 <script src="js/vehicles-drive.js"></script>
 <script src="js/weather.js"></script>
@@ -971,7 +986,10 @@
 <script src="js/f-life.js"></script>
 <script src="js/f-hud-more.js"></script>
 <script src="js/f-save.js"></script>
+<script src="js/f-garage.js"></script>
+<script src="js/f-raid.js"></script>
 <script src="js/f-main.js"></script>
+<script src="js/f-account.js"></script>
 <script src="js/f-testisle.js"></script>
 </body>
 </html>

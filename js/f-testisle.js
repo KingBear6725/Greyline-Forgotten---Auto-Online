@@ -15,7 +15,7 @@
   // (the trail is painted here, not marked as road: on a road the wheels grip like tarmac, and this is for going off it)
   // the loop: an ellipse whose south point (a = 0) is just north of the pad; a runs east, north, west
   const TR = { cz: -60, rx: 330, rz: 172 }, NP = 900;
-  const LAND = ['quad', 'ebike', 'bike', 'buggy', 'car', 'wagon', 'scout', 'pickup', 'truck', 'tractor', 'armour', 'apc'], BOATS = ['jetski', 'rib', 'skiff', 'speedboat'];
+  const LAND = ['quad', 'ebike', 'bike', 'buggy', 'car', 'wagon', 'muscle', 'mudder', 'camper', 'duck', 'scout', 'pickup', 'truck', 'tractor', 'armour', 'apc'], BOATS = ['jetski', 'rib', 'skiff', 'speedboat'];
   const T = F.testIsle = { made: false, vehs: [], spawn: { x: CX, z: CZ + 98, yaw: Math.PI } };
   let orig = null, mud = null, pad = null, dirt = null;
 
@@ -79,7 +79,7 @@
   }
 
   // The map picture over the island, painted as world.js paints the whole map.
-  function paintMap(w) {
+  G.paintMapPatch = function (w, IX0, IX1, IZ0, IZ1) {
     const cv = w.mapCanvas; if (!cv) return;
     const n = cv.width, k = G.SIZE / n, H = w.H, col = [0, 0, 0], px0 = Math.floor(IX0 / k), px1 = Math.ceil(IX1 / k), py0 = Math.floor(IZ0 / k), py1 = Math.ceil(IZ1 / k);
     const ctx = cv.getContext('2d'), img = ctx.getImageData(px0, py0, px1 - px0 + 1, py1 - py0 + 1), d = img.data;
@@ -90,10 +90,10 @@
       const o = ((py - py0) * (px1 - px0 + 1) + px - px0) * 4; d[o] = r * 0.8 + 196 * 0.2; d[o + 1] = g * 0.8 + 186 * 0.2; d[o + 2] = b * 0.8 + 158 * 0.2; d[o + 3] = 255;
     }
     ctx.putImageData(img, px0, py0);
-  }
+  };
 
   const KEEP = ['H', 'W', 'wet', 'clear'];
-  function settle(w) { w._shore = null; w._chunkBounds(); if (F.chunks) F.chunks.disposeAll(); paintMap(w); if (F.mapDirty) F.mapDirty(); }
+  function settle(w) { w._shore = null; w._chunkBounds(); if (F.chunks) F.chunks.disposeAll(); G.paintMapPatch(w, IX0, IX1, IZ0, IZ1); if (F.mapDirty) F.mapDirty(); }
   function make(w) {
     if (T.made) return;
     if (!orig) { orig = {}; for (const key of KEEP) { const a = new w[key].constructor(NX * NZ); for (let z = 0; z < NZ; z++) a.set(w[key].subarray((IZ0 + z) * V + IX0, (IZ0 + z) * V + IX0 + NX), z * NX); orig[key] = a; } }

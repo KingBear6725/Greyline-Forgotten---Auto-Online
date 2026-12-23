@@ -32,7 +32,7 @@
   const EVERY = k => (k === 'jt' ? 'It is at the Jetty Hut and the North Shore Bothy, the two with a jetty.' : 'It is at every safehouse the squad has found.');
   const TANK = 20, CARUP = [[1, 'TOUGHER TIRES', 'two shots in three do not puncture them', [['part', 3], ['scrap', 4]]], [2, 'ARMOR PLATE', 'rounds do half the harm, and few come through', [['part', 4], ['scrap', 12]]], [4, 'A BIGGER TANK', 'goes nearly twice as far on the same fuel', [['part', 2], ['scrap', 6]]], [8, 'A QUIETER ENGINE', 'heard from half as far off', [['part', 3], ['scrap', 8]]]];
   // which of them a thing can be given: armor and tires are for what has room for them
-  const small = V => V.def.boat || V.def.two || V.def.id === 'quad', carUps = V => CARUP.filter(q => q[0] >= 4 || !small(V));
+  const small = V => V.def.boat || V.def.two || V.def.id === 'quad', carUps = V => CARUP.filter(q => q[0] >= 4 || !(small(V) || F.GARIDS.indexOf(V.def.id) >= 0));      // (0.24: the ones you can own have better tires and armor of their own)
   // The jetties that are the squad's: the one at the Jetty Hut and the one below the North Shore Bothy, once found.
   const DOCKS = [[0, 'landing'], [2, 'safe2Dock']];
   B.docks = () => { if (B.dkW !== F.world) { B.dkW = F.world; const w = F.world; B.dk = DOCKS.map(([i, n]) => { const s = w.sites.find(q => q.name === n); if (!s) return null; const c = Math.cos(s.rot), k = Math.sin(s.rot), L = s.len || 17, at = (x, z) => ({ x: s.x + x * c - z * k, z: s.z + x * k + z * c }), q = at(i ? 2.6 : 3.4, -3.2), h = at(0, L), p = F.freeSpot(q.x, q.z, 0, 5, 9100 + i, 1.1) || { x: q.x, z: q.z, y: w.heightAt(q.x, q.z) }; return { i, s, x: p.x, y: p.y, z: p.z, yaw: s.rot + Math.PI, hx: h.x, hz: h.z }; }).filter(Boolean); } return B.dk.filter(d => F.safeMask & (1 << d.i)); };
@@ -42,7 +42,7 @@
   B.storeCans = V => (shop(V) >= 2 && atShop(V) ? (V.def.boat ? F.rides.s().tk : S().tank) : -1);          // (cans in the fuel store this car stands by; -1 = none here)
   // What the squad has driven and left somewhere else (or wrecked): it can be brought back, paid for in fuel.
   B.lost = function (boat, x, z) {
-    return F.veh.list.filter(V => V.took && !!V.def.boat === !!boat && V.occ.every(o => o === -1) && !V.ai && !(V.sea !== undefined && V.burnt) && (V.burnt || Math.hypot(V.x - x, V.z - z) > 120) && !(!V.burnt && F.squad.some(e => e.here && Math.hypot(e.x - V.x, e.z - V.z) < 12)))
+    return F.veh.list.filter(V => V.took && F.GARIDS.indexOf(V.def.id) < 0 && !!V.def.boat === !!boat && V.occ.every(o => o === -1) && !V.ai && !(V.sea !== undefined && V.burnt) && (V.burnt || Math.hypot(V.x - x, V.z - z) > 120) && !(!V.burnt && F.squad.some(e => e.here && Math.hypot(e.x - V.x, e.z - V.z) < 12)))
       .map(V => ({ V, km: Math.hypot(V.x - x, V.z - z) / 1000, n: clamp(Math.ceil(Math.hypot(V.x - x, V.z - z) / 1000), 1, 4) + (V.burnt ? 2 : 0) })).sort((a, b) => a.n - b.n);
   };
   const cans = boat => (boat ? F.rides.s().tk : S().tank) + F.slotsCount(F.isl.stash, 'fuel');
@@ -54,6 +54,7 @@
     if (was) { V.hp = V.def.hp * 0.6; V.fuel = 30; F.veh.mendParts(V); } else { V.hp = Math.max(V.hp, V.def.hp * 0.3); V.fuel = Math.max(V.fuel, 10); }
     V.y = boat ? w.waterAt(V.x, V.z) : w.floorAt(V.x, V.z, w.heightAt(V.x, V.z) + 0.4); F.veh.sync(); return true;
   }
+  B.bring = bring;
   // What the bench makes: [needs workbench level, what goes in, what comes out]. It all comes out of the stash.
   const MAKE = B.MAKE = [
     [1, [['scrap', 2]], [['rifle', 30]]], [1, [['scrap', 2]], [['pistol', 40]]], [1, [['scrap', 2]], [['shell', 12]]], [1, [['scrap', 2]], [['bolt', 8]]], [1, [['scrap', 5]], [['part', 1]]],

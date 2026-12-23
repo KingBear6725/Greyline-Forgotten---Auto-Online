@@ -77,14 +77,14 @@
   R.own = own;
 
   // ---------------------------------------------------------------- names, seats, getting out of a boat
-  const NAME = { pickup: 'gun truck', truck: 'truck', bike: 'dirt bike', quad: 'quad', car: 'old car', tractor: 'tractor', rib: 'inflatable', skiff: 'fishing boat', speedboat: 'speedboat', jetski: 'jet ski', wagon: 'old 4x4' };
+  const NAME = { pickup: 'gun truck', truck: 'truck', bike: 'dirt bike', quad: 'quad', car: 'old car', tractor: 'tractor', rib: 'inflatable', skiff: 'fishing boat', speedboat: 'speedboat', jetski: 'jet ski', wagon: 'old 4x4', muscle: 'old muscle car', mudder: 'mud truck', camper: 'camper', duck: 'amphibious truck' };
   F.carName = (V, cap) => { const n = NAME[V.def.id] || 'scout car'; return cap ? n[0].toUpperCase() + n.slice(1) : n; };
   // Standing seats: the gun in the back of a gun truck, and the back of a truck, where you can shoot over the cab.
   F.standSeat = (V, k) => F.gunSeat(V, k) || (V.def.id === 'truck' && k > 1);
   F.seatWord = (V, k) => {
     const d = V.def, n = F.carName(V, true), f = '   F get out.   Fuel ' + Math.round(V.fuel) + '%';
-    if (k === 0) return d.boat ? n + ':  W S go and back off   A D steer   L lights' + f + '   Go gently to keep the engine low.' : n + ':  W S drive   A D steer   Space brake   L lights' + (d.hiBeam ? ' (again: high beam)' : '') + '   ' + F.keyOf('fire') + ' horn   ' + F.keyOf('reload') + ' radio' + f;
-    return F.standSeat(V, k) ? 'You are standing in the back of the truck: you can shoot all round.   F get down' : 'You are a passenger: you can shoot from your seat.   F get out';
+    if (k === 0) return d.boat ? n + ':  W S go and back off   A D steer   L lights' + f + '   Go gently to keep the engine low.' : n + ':  W S drive   A D steer   Space brake   L lights' + (d.hiBeam ? ' (again: high beam)' : '') + '   ' + F.keyOf('fire') + ' horn   ' + F.keyOf('reload') + ' radio' + (d.id === 'mudder' ? '   ' + F.keyOf('grapple') + ' winch' : '') + f;
+    return F.gunSeat(V, k) ? 'You are on the machine gun.   F get down' : F.standSeat(V, k) ? 'You are standing in the back of the truck: you can shoot all round.   F get down' : 'You are a passenger: you can shoot from your seat.   F get out';
   };
   // Out of a boat: onto the jetty or the shore if it is near enough to step across, or else into the water beside it.
   F.boatOut = function (c, V, seat) {
@@ -139,7 +139,7 @@
         // down), so at speed over a swell the sea drops away under it faster than it falls, it leaves the water off a
         // crest and slaps down on the next, with a thud and spray. On the plane it rides a little higher.
         const lag = Math.min(1, dt * (d.len > 4.5 ? 2.5 : 5)), sp = Math.abs(V.v), pk = sp / d.vmax, lift = clamp((pk - 0.15) / 0.35, 0, 1) * (d.len > 4.5 ? 0.12 : 0.08);
-        const y = Math.max(g + 0.02, (hb + hs + hr + hl) * 0.25 - 0.15 + lift);
+        const y = Math.max(g + 0.02, (hb + hs + hr + hl) * 0.25 - (d.sit || 0.15) + lift);
         if (V.seaY === undefined || Math.abs(V.seaY - y) > 3) { V.seaY = y; V.bvy = 0; }
         const air = V.seaY > y + 0.03, K = d.len > 4.5 ? 45 : 70, C = d.len > 4.5 ? 7 : 9;
         V.bvy += (air ? -9.8 : (y - V.seaY) * K - V.bvy * C) * Math.min(dt, 0.05); V.seaY += V.bvy * Math.min(dt, 0.05);
@@ -159,7 +159,7 @@
         V.hb0 = hb;
       } else {
         const a = t * 1.05 + V.x * 0.05 + V.id, b = t * 0.83 + V.z * 0.06 + V.id * 2, up = (Math.sin(a) * 0.6 + Math.sin(b * 1.3) * 0.4) * (0.03 + 0.34 * k) * (wl - g > 1.5 ? 1 : 0.3);
-        V.y = Math.max(g + 0.02, wl - 0.15 + up); V.dive = Math.cos(a) * (0.012 + 0.12 * k) * big; V.lean = Math.sin(b) * (0.016 + 0.15 * k) * big; V.seaY = undefined;
+        V.y = Math.max(g + 0.02, wl - (d.sit || 0.15) + up); V.dive = Math.cos(a) * (0.012 + 0.12 * k) * big; V.lean = Math.sin(b) * (0.016 + 0.15 * k) * big; V.seaY = undefined;
       }
     }
     // boats push off one another (the host moves those nobody is steering)

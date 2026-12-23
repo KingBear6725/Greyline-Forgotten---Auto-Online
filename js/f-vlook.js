@@ -48,7 +48,7 @@
   }
   function needle(rad) { const P = new G.Parts(); P.box(0, rad * 0.4, -0.009, rad * 0.08, rad * 0.42, 0.001, [236, 200, 80], 200); P.box(0, 0, -0.0095, rad * 0.16, rad * 0.16, 0.0015, [98, 102, 106]); return P; }
   // A fuel gauge beside the speedometer on every dashboard with a steering wheel; a mirror at the top of the windshield.
-  const MIRROR = { wagon: [0, 1.56, 0.66], car: [0, 1.3, 0.36], scout: [0, 1.62, 0.47], pickup: [0, 1.6, 0.62], truck: [0, 2.08, 2.95] };
+  const MIRROR = { muscle: [0, 1.16, 0.1], mudder: [0, 2.17, 0.58], camper: [0, 2.28, 2.92], wagon: [0, 1.56, 0.66], car: [0, 1.3, 0.36], scout: [0, 1.62, 0.47], pickup: [0, 1.6, 0.62], truck: [0, 2.08, 2.95] };
   const DOOR = { wagon: [0.85, 1.14, 0.42, 0.4], car: [0.8, 0.84, -0.12, 0.4], pickup: [0.86, 1.04, 0.42, 0.4] };
   function extras(d) {
     const m = d.model, b = m.body;
@@ -65,7 +65,9 @@
     // where the running lights go on a boat: port (red, left), starboard (green, right), and a white one astern
     if (d.boat) { const y = d.hgt * 0.5 + 0.06, zb = d.len * 0.3; m.nav = [[-d.wid * 0.36, y, zb, 255, 40, 30], [d.wid * 0.36, y, zb, 40, 255, 90], [0, d.hgt + 0.35, -d.len * 0.46, 255, 250, 235]]; }
   }
-  for (const d of G.VEHICLES) { extras(d); const b = d.model.body; d.model.burnt = b.tint([0.22, 0.2, 0.19], [18, 13, 9], false); wornSet(d); }
+  // (0.24: also done, once, to every painted model vehicles-own.js makes)
+  F.vehFinish = function (d) { extras(d); d.model.burnt = d.model.body.tint([0.22, 0.2, 0.19], [18, 13, 9], false); wornSet(d); };
+  for (const d of G.VEHICLES) F.vehFinish(d);
   const hole = (() => { const P = new G.Parts(); P.box(0, 0, 0, 0.022, 0.022, 0.022, HOLE); P.box(0, 0, 0, 0.034, 0.008, 0.034, [70, 66, 60]); return P; })();
   const lampDead = (() => { const P = new G.Parts(); P.box(0, 0, 0, 0.075, 0.045, 0.012, DEAD); P.box(0.02, 0.01, 0, 0.03, 0.004, 0.014, [90, 92, 90]); return P; })();
 

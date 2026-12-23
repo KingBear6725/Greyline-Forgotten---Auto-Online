@@ -198,7 +198,8 @@
 
   // ---- engines: returns a function the engine loop in audio.js calls with the revs every frame
   const EN = {
-    eng_car: ['v_car_idle', 'v_car_rev', 1], eng_scout: ['v_car_idle', 'v_car_rev', 1.06], eng_buggy: ['v_car_idle', 'v_bike_rev', 1.2], eng_pickup: ['v_car_idle', 'v_car_rev', 0.88], eng_wagon: ['v_car_idle', 'v_car_rev', 0.92],
+    eng_car: ['v_car_idle', 'v_car_rev', 1], eng_scout: ['v_car_idle', 'v_car_rev', 1.06], eng_buggy: ['v_car_idle', 'v_bike_rev', 1.2], eng_pickup: ['v_car_idle', 'v_car_rev', 0.88], eng_wagon: ['v_car_idle', 'v_car_rev', 0.92], eng_muscle: ['v_car_idle', 'v_car_rev', 0.8], eng_mudder: ['v_car_idle', 'v_car_rev', 0.72],
+    eng_camper: ['v_truck', null, 1.06], eng_duck: ['v_truck', null, 0.96],
     eng_truck: ['v_truck', null, 1], eng_armour: ['v_truck', null, 0.95], eng_apc: ['v_truck', null, 0.9], eng_tractor: ['v_truck', null, 0.78],
     eng_bike: ['v_bike_idle', 'v_bike_rev', 1], eng_quad: ['v_quad', null, 1],
     eng_rib: ['v_outidle', 'v_outrun', 1], eng_skiff: ['v_diesel', null, 1], eng_boat: ['v_diesel', null, 1], eng_speedboat: ['v_outrun', null, 1.12], eng_jetski: ['v_jetski', null, 1]

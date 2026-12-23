@@ -88,7 +88,7 @@
   }
   function row(d, slot) {
     const C = F.chr, own = !!C.guns[d.id], f = own ? F.fitted(d.id) : d, nf = f.atts ? f.atts.length : 0;
-    if (!own) { const r = C.hints[d.id] ? F.hintText(d.id) : ''; return '<button class="wrow locked" data-a="k-gun" data-v="' + d.id + '"><span class="wslot"></span>' + icon(d.id, '', 1) + '<div class="wtxt"><span class="wn">???</span><span class="wd' + (r ? ' rumor' : '') + '">' + esc(r || 'Not found yet.') + '</span></div><span class="wkg"></span></button>'; }
+    if (!own) { const r = C.hints[d.id] ? F.hintText(d.id) : ''; return '<button class="wrow locked" data-a="k-gun" data-v="' + d.id + '"><span class="wslot"></span>' + icon(d.id, '', 1) + '<div class="wtxt"><span class="wn">???</span><span class="wd' + (r ? ' rumor' : '') + '">' + esc(r || (d.raid !== undefined ? 'Won on raids: ' + F.raid.KINDS[d.raid].what + '.' : 'Not found yet.')) + '</span></div><span class="wkg"></span></button>'; }
     return '<button class="wrow' + (slot >= 0 ? ' on' : '') + '" data-a="k-gun" data-v="' + d.id + '"><span class="wslot">' + (slot >= 0 ? slot + 1 : '') + '</span>' + icon(entryOf(d.id)) + '<div class="wtxt"><span class="wn">' + esc(d.name) + '</span><span class="wd">' + esc(G.tx(detail(f))) + '</span></div><span class="wsup' + (nf ? ' on' : '') + '" data-a="k-mods" data-v="' + d.id + '" title="Fit sights, muzzle devices, grips and magazines">' + (nf ? 'MODS ' + nf : 'MODS') + '</span><span class="wkg">' + G.kg(f.kg) + '</span></button>';
   }
   function listHtml() {
@@ -97,7 +97,7 @@
     for (const t of [['on', 'Carrying']].concat(G.WEAPON_GROUPS.map(g => [g, SHORT[g] || g]))) h += '<button class="wtab' + (t[0] === K.tab ? ' on' : '') + (has[t[0]] ? ' has' : '') + '" data-a="k-tab" data-v="' + esc(t[0]) + '">' + esc(t[1]) + '</button>';
     h += '</div><div class="wlist">';
     if (K.tab === 'on') h += C.carry.map((id, i) => row(W[id], i)).join('') + '<div class="dnote">Click a weapon to leave it behind; pick others from the tabs above. Always carried: the silenced Hush pistol (Y) and a flashlight (L).</div>';
-    else { const L = G.WEAPONS.filter(d => d.group === K.tab && listed(d)), n = L.filter(d => C.guns[d.id]).length; h += L.map(d => row(d, C.carry.indexOf(d.id))).join('') + '<div class="dnote">' + n + ' of ' + L.length + ' found. Each gun has one home on Haldrey, the same in every game. Traders and notes in crates tell you where.</div>'; }
+    else { const L = G.WEAPONS.filter(d => d.group === K.tab && listed(d)), n = L.filter(d => C.guns[d.id]).length; h += L.map(d => row(d, C.carry.indexOf(d.id))).join('') + '<div class="dnote">' + n + ' of ' + L.length + ' found. Each gun has one home on Haldrey, the same in every game (three are only won on raids). Traders and notes in crates tell you where.</div>'; }
     const slow = Math.round(1.1 * Math.max(0, kg - 5));
     h += '</div><div class="wbarw"><b style="width:' + Math.min(100, kg / G.CARRY_LIMIT * 100).toFixed(1) + '%"></b></div><div class="wsum">' + G.kg(kg, 1, 1) + ' / ' + G.kg(G.CARRY_LIMIT, 0) + '  ·  ' + C.carry.length + ' / ' + G.CARRY_SLOTS + ' weapons</div>';
     h += '<div class="wnote">' + esc(K.note || (slow ? 'This load slows you by about ' + slow + '% and tires you faster when sprinting.' : 'A light load: full speed.') + (F.uiOpen ? ' Your guns are swapped when you close this.' : '')) + '</div>';

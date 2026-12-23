@@ -43,6 +43,7 @@
   };
 
   // Lay out the ground round a place before anyone looks at it (the loading bar runs from k0 to nearly full meanwhile).
+  F.ground = (x, z, k0, label) => ground(x, z, k0, label);
   async function ground(x, z, k0, label) {
     const t0 = performance.now(); let left = 1;
     while (left > 0 && performance.now() - t0 < 9000) { left = chunks.update(x, z, 40); H.loading(k0 + (0.99 - k0) * Math.min(1, (performance.now() - t0) / 3000), label); await pause(); }
@@ -188,7 +189,7 @@
   // In the host's room (by code or by invite): make the island, say who you are, and take the state of the game.
   async function joined(hi) {
     F.dev = false; if (hi && hi.fill) F.fill = F.mkFill(hi.fill.p, hi.fill.diff, hi.fill.gen, hi.fill);
-    const full = new Promise((res, rej) => { gotFull = res; setTimeout(() => rej(new Error('The host did not answer. Try joining again.')), 120000); });
+    const full = new Promise((res, rej) => { gotFull = res; const late = () => { if (F.raidWait) { F.raidWait = false; setTimeout(late, 1800000); } else rej(new Error('The host did not answer. Try joining again.')); }; setTimeout(late, 120000); });          // (a squad out on a raid says so: then half an hour)
     try {
       await F.load(N.me);
       N.send('me', { look: me.look, wi: me.wi, sum: world.checksum, key: F.chr.key });
@@ -217,8 +218,8 @@
   F.kick = function (id) { const e = F.byId(id); if (!e || N.mode !== 'host' || e.local) return; const t = e.name + ' was removed from the room by the host.'; N.kick(id); H.line(null, t); N.sendBut(id, 'chx', [0, t, 2]); };
   N.onJoin = p => { const e = F.mkPlayer(p.id, p.name); e.dead = true; F.squad.push(e); F.squad.sort((a, b) => a.id - b.id); if (F.state !== 'title') H.line(null, e.name + ' is on the way in...'); };
   N.onLeave = p => { const i = F.squad.findIndex(e => e.id === p.id); if (i < 0) return; const e = F.squad[i]; F.squad.splice(i, 1); if (e.here && !p.kicked) { H.line(null, e.name + ' left the game.'); N.send('chx', [0, e.name + ' left the game.', 2]); } F.sendRoster(); F.resize(); };
-  N.on('me', (m, from) => {
-    if (!N.isHost() || !m) return; const e = F.byId(from); if (!e || !world) return;
+  N.on('me', F.onMe = (m, from) => {
+    if (!N.isHost() || !m || F.raid.hold0(m, from)) return; const e = F.byId(from); if (!e || !world) return;
     F.setLook(e, { uniform: String(m.look && m.look.uniform), hat: String(m.look && m.look.hat) }, m.wi | 0); e.key = String(m.key || 'guest-' + e.name).slice(0, 24);
     // (0.16.1) the same character twice (two tabs of one browser): the second gets a pack of its own, never the host's
     if (e.key === F.chr.key || F.squad.some(o => o !== e && o.key === e.key)) e.key = (e.key.slice(0, 20) + '#' + from).slice(0, 24);
@@ -256,8 +257,8 @@
       if (a === 'calls') { H.toggleCalls(); return; }
       if (a === 'photo') { F.photo = !F.photo; document.body.classList.toggle('photo', F.photo); return; }
       // the number keys choose in the radio calls, the safehouse list and a vote, whatever they are set to do
-      if (/^Digit[1-9]$/.test(k) && (H.calls || H.resting || (F.vote && F.vote.mine === undefined && +k.slice(5) <= 2))) {
-        const n = +k.slice(5);
+      if (/^Digit[0-9]$/.test(k) && (H.calls || H.resting || (F.vote && F.vote.mine === undefined && +k.slice(5) <= 2))) {
+        const n = +k.slice(5) || 10;
         if (H.calls) H.call(n - 1);
         else if (H.resting) { const w = H.restList[n - 1]; if (w !== undefined) { H.toggleRest(false); F.restAsk(w); } }
         else F.voteCast(n === 1);
@@ -290,10 +291,11 @@
       else if (a === 'bandage') bandage();
       else if (a === 'throw') { if (me.veh < 0 || me.seat > 0) F.phys.throwNade(); }
       else if (a === 'bino') F.phys.bino(!F.phys.binoOn);
+      else if (a === 'grapple' && F.myCar() && F.myCar().def.id === 'mudder') F.own.winch(F.myCar());
       else if (a === 'grapple') { if (F.tools) F.tools.grapple(); }
       else if (a === 'flare') { if (F.tools) F.tools.flare(); }
       else if (a === 'rest') {
-        if (me.veh < 0 && F.inSafehouse(me.x, me.z)) H.toggleRest();
+        if (me.veh < 0 && (F.inSafehouse(me.x, me.z) || F.own.camp(me.x, me.z))) H.toggleRest();
         else if (ars.slot && ars.slot.def.therm) { ars.thermOn = !ars.thermOn; if (A.ok) A.ui(); H.toast(ars.thermOn ? 'Thermal view on.' : 'Normal view.', 1.5); }
         else H.toast('You can only rest inside a safehouse the squad has found.', 2.5);
       }
@@ -400,11 +402,11 @@
         const dry = !(V.fuel > 0) && !F.dev; if (dry && inp.fwd && (dryT -= dt) <= 0) { dryT = 6; H.toast('The tank is empty. Get out and hold F ' + (V.def.boat ? 'beside the boat' : 'at the back') + ' to pour in a fuel can.', 4); }
         const yaw0 = V.yaw; F.veh.drive(V, dry ? 0 : inp.fwd, inp.side, playing && F.held('jump'), dt); ctl.yaw += V.yaw - yaw0; F.veh.runOver(V, me);
         // the fire button sounds the horn at the wheel
-        if (inp.fire && V.hp > 0) { if ((hornT -= dt) <= 0) { hornT = 0.38; F.phys.horn(V); } } else hornT = 0;
+        if (inp.fire && V.hp > 0) { if ((hornT -= dt) <= 0) { hornT = V.def.hn === 3 ? 1.5 : 0.38; F.phys.horn(V); } } else hornT = 0;
         inp.fire = inp.ads = false;
       }
       const s = F.seatPos(V, me.seat, 0);
-      ctl.x = s[0]; ctl.z = s[2]; ctl.y = V.y; ctl.eye = V.def.eye; if (F.standSeat(V, me.seat)) { ctl.y = V.y + 1; ctl.eye = F.gunSeat(V, me.seat) ? 1.6 : 1.65; } ctl.vx = Math.sin(V.yaw) * V.v; ctl.vz = -Math.cos(V.yaw) * V.v; ctl.vy = 0;
+      ctl.x = s[0]; ctl.z = s[2]; ctl.y = V.y; ctl.eye = V.def.eye; if (F.standSeat(V, me.seat)) { ctl.y = V.y + (V.def.standY || 1); ctl.eye = F.gunSeat(V, me.seat) ? 1.6 : 1.65; } ctl.vx = Math.sin(V.yaw) * V.v; ctl.vz = -Math.cos(V.yaw) * V.v; ctl.vy = 0;
       ctl.onGround = true; ctl.stance = 0; ctl.swimming = false; ctl.sprinting = false; ctl.slideT = 0; ctl.depth = 0; ctl.bobY = 0; ctl.roll = 0; ctl.viewOff = 0; ctl.dip = 0;
       ctl.kick *= 1 - Math.min(1, dt * 5); ctl.stamina = Math.min(100, ctl.stamina + 12 * dt);
     } else if (F.pinned(ctl, dt)) { ctl.slideT = 0; /* at a mounted gun, or caught in a trap */ } else { guard('player', () => ctl.update(dt, inp, chunks)); F.lootPush(ctl); }
@@ -490,7 +492,8 @@
     else if (!F.vote && !H.resting && F.inSafehouse(me.x, me.z)) F.prompt = F.safeMask & (F.safeMask - 1) ? '<b>T</b> rest, or go to another safehouse' : '<b>T</b> rest until dawn or dusk';
     if (!F.prompt && F.phys.canOut) F.prompt = '<b>' + F.keyOf('jump') + '</b> climb out of the water';
     if (!F.prompt && F.phys.pushing) F.prompt = 'Pushing the ' + F.carName(F.phys.pushing) + ' by hand';
-    if (H.resting && !F.inSafehouse(me.x, me.z)) H.toggleRest(false);
+    if (!F.prompt && !F.vote && !H.resting && F.own.camp(me.x, me.z)) F.prompt = '<b>T</b> rest at the camper';
+    if (H.resting && !F.inSafehouse(me.x, me.z) && !F.own.camp(me.x, me.z)) H.toggleRest(false);
     if (!F.prompt && !F.testMode && !F.freeMouse && F.state === 'play' && document.pointerLockElement !== $('view')) F.prompt = 'Click the picture to look around';
   }
 
@@ -567,7 +570,7 @@
   }
   // The rear-view mirror at the wheel of a car or a truck: a small second picture of the road behind, flipped the way a
   // mirror shows it. Left out on the Low picture setting, which keeps the old speed.
-  const MIRROR_OF = { car: 1, scout: 1, pickup: 1, truck: 1, tractor: 1, apc: 1, armour: 1, buggy: 1, wagon: 1 };
+  const MIRROR_OF = { car: 1, scout: 1, pickup: 1, truck: 1, tractor: 1, apc: 1, armour: 1, buggy: 1, wagon: 1, muscle: 1, mudder: 1, camper: 1, duck: 1 };
   function mirror(q, veh) {
     if (quality === 'low' || me.veh < 0 || me.seat !== 0 || me.out || H.mapOpen || F.uiOpen) return;
     const V = veh.list[me.veh]; if (!V || !MIRROR_OF[V.def.id] || V.hp <= 0) return;

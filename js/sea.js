@@ -56,9 +56,9 @@
     while (S.wakes.length && S.t - S.wakes[0].t0 > AGE + 0.5) S.wakes.shift();
     if (!S.q) return;
     // where each boat under way is now, so its wake runs right up to the stern
-    for (const V of boats) { if (!V.def.boat) continue; const v = Math.abs(V.v || 0), b = V.def.len * 0.45; if (v > 2.2 && !V.burnt && Math.abs(V.y) < 1.5) S.live[V.id] = { x: V.x - Math.sin(V.yaw) * b, z: V.z + Math.cos(V.yaw) * b, s: Math.min(1.3, v / 14) * (V.def.len > 4 ? 1 : 0.7) }; else delete S.live[V.id]; }
+    for (const V of boats) { if (!V.def.boat) continue; const v = Math.abs(V.v || 0), b = V.def.len * 0.45; if (v > 2.2 && !V.burnt && Math.abs(V.y + (V.def.sit || 0)) < 1.5) S.live[V.id] = { x: V.x - Math.sin(V.yaw) * b, z: V.z + Math.cos(V.yaw) * b, s: Math.min(1.3, v / 14) * (V.def.len > 4 ? 1 : 0.7) }; else delete S.live[V.id]; }
     if ((dropT -= dt) > 0) return; dropT = 0.25;
-    for (const V of boats) { const v = Math.abs(V.v || 0); if (V.def.boat && v > 2.2 && !V.burnt && Math.abs(V.y) < 1.5) { const b = V.def.len * 0.45; S.drop(V.x - Math.sin(V.yaw) * b, V.z + Math.cos(V.yaw) * b, Math.min(1.3, v / 14) * (V.def.len > 4 ? 1 : 0.7), V.id); } }
+    for (const V of boats) { const v = Math.abs(V.v || 0); if (V.def.boat && v > 2.2 && !V.burnt && Math.abs(V.y + (V.def.sit || 0)) < 1.5) { const b = V.def.len * 0.45; S.drop(V.x - Math.sin(V.yaw) * b, V.z + Math.cos(V.yaw) * b, Math.min(1.3, v / 14) * (V.def.len > 4 ? 1 : 0.7), V.id); } }
   };
   // For the shader: the wakes near (cx, cz) as [x, z, age, strength], each boat's points in order; a negative strength
   // starts a new path (no segment from the point before it).

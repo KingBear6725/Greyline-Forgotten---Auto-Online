@@ -556,6 +556,7 @@
     { id: 'wagon', name: 'Old 4x4', civ: true, hiBeam: true, sideMir: true, vmax: 26, acc: 6, off: 0.86, wade: 0.85, len: 4.3, wid: 1.8, hgt: 1.68, wb: 2.6, seat: [-0.42, -0.1], seatY: 0.95, hands: [0.18, 0.22, 0.36], eye: 1.5, noise: 115, hp: 380 }
   ];
   G.VEHICLES.find(d => d.id === 'armour').gun = true;
+  Object.assign(G._veh, { HI, LO, tyre, wheel, dial, needle, steeringWheel, lace, NV, NV2, FL });          // shared with vehicles-own.js (0.24)
   G.VEHICLE_BY_ID = {}; for (const d of G.VEHICLES) { d.model = HI[d.id](); d.lo = LO[d.id](); G.VEHICLE_BY_ID[d.id] = d; }
   // Every vehicle comes in three states of wear (fresh, dusty, faded and sun-bleached), and a burnt-out shell once destroyed.
   for (const d of G.VEHICLES) { const b = d.model.body; d.model.worn = [b, b.tint([0.9, 0.87, 0.82], [18, 15, 10]), b.tint([0.8, 0.8, 0.8], [30, 29, 26])]; d.model.burnt = b.tint([0.22, 0.2, 0.19], [18, 13, 9], false); d.lo.burnt = d.lo.body.tint([0.22, 0.2, 0.19], [18, 13, 9], false); }

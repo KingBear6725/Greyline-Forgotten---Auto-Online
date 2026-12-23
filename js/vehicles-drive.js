@@ -10,7 +10,8 @@
   const FEEL = {
     quad: { g: 1.05, s: 1.2, r: 1.5, k: 0.9, tip: 0.72 }, buggy: { g: 1.12, s: 1.25, r: 1.1, k: 0.8, tip: 0.85 }, scout: { g: 1.08, s: 1.05, r: 1, k: 1, tip: 0.8 },
     car: { g: 0.92, s: 1, r: 1.3, k: 0.75, tip: 0.78 }, pickup: { g: 0.96, s: 0.92, r: 1.35, k: 0.85, tip: 0.74 }, truck: { g: 0.8, s: 0.72, r: 1.5, k: 1.2, tip: 0.64 },
-    tractor: { g: 1.1, s: 0.7, r: 1.2, k: 1.3, tip: 0.6 }, wagon: { g: 1.04, s: 0.95, r: 1.15, k: 1.05, tip: 0.8 }, armour: { g: 0.95, s: 0.8, r: 0.6, k: 1.4, tip: 2 }, apc: { g: 1, s: 0.75, r: 0.4, k: 1.5, tip: 2 },
+    tractor: { g: 1.1, s: 0.7, r: 1.2, k: 1.3, tip: 0.6 }, wagon: { g: 1.04, s: 0.95, r: 1.15, k: 1.05, tip: 0.8 },
+    muscle: { g: 1.06, s: 1, r: 1.1, k: 0.85, tip: 0.95 }, mudder: { g: 0.98, s: 0.95, r: 1.5, k: 0.7, tip: 1.4 }, camper: { g: 0.85, s: 0.75, r: 1.45, k: 1.15, tip: 0.72 }, duck: { g: 0.9, s: 0.78, r: 1.2, k: 1.2, tip: 0.85 }, armour: { g: 0.95, s: 0.8, r: 0.6, k: 1.4, tip: 2 }, apc: { g: 1, s: 0.75, r: 0.4, k: 1.5, tip: 2 },
   };
   const DEF_FEEL = { g: 1, s: 1, r: 1, k: 1, tip: 0.8 };
   G.addMethods(G.Vehicles, class {
@@ -69,7 +70,7 @@
         // Over a small waterfall it drops with a bump; it will not go over a big one, nor up one.
         const fall = wl - wn, blocked = fall > 6.5 || fall < -0.5;
         if (!blocked && (nd > d.draft * 0.7 || nd >= depth || thr < 0)) { const p = this._push(nx, nz, d.wid * 0.5, Math.min(wl, wn) - 0.2, 1); V.x = p.x; V.z = p.z; if (p.hit) V.v *= 0.3; if (fall > 1) { this.ev.push({ t: 'land', x: V.x, y: wn, z: V.z }); V.v *= 0.8; } } else { V.v *= 0.5; V.slip *= 0.5; }
-        const wl2 = w.waterAt(V.x, V.z); V.y += ((wl2 > -1000 ? wl2 : w.heightAt(V.x, V.z)) - 0.15 + Math.sin(this.time * 1.7 + V.x) * 0.04 - V.y) * Math.min(1, dt * (wl2 < V.y - 1 ? 2.5 : 5));
+        const wl2 = w.waterAt(V.x, V.z); V.y += ((wl2 > -1000 ? wl2 : w.heightAt(V.x, V.z)) - (d.sit || 0.15) + Math.sin(this.time * 1.7 + V.x) * 0.04 - V.y) * Math.min(1, dt * (wl2 < V.y - 1 ? 2.5 : 5));
         // the bow: up as it climbs onto the plane, then settling a little lower once it is skimming
         const bow = (0.055 * clamp((pk - 0.12) / 0.38, 0, 1) + 0.085 * heavy * Math.exp(-Math.pow((pk - 0.3) / 0.14, 2)) + 0.03 * Math.exp(-Math.pow((pk - 0.3) / 0.14, 2))) * (V.v > 0 ? 1 : 0.3);
         V.pitch += (bow - V.pitch) * Math.min(1, dt * 2.2); V.roll += (-V.steer * clamp(V.v / d.vmax, -1, 1) * 0.16 - V.roll) * Math.min(1, dt * 4);
@@ -84,20 +85,22 @@
       // snow least, and all of it is worse in the wet.
       const wet = this.mil.weather ? this.mil.weather.wet || 0 : 0, snowed = this.mil.weather ? this.mil.weather.snowCov || 0 : 0, air = V.air > 0, v0 = V.v;
       const fe = FEEL[d.id] || DEF_FEEL, muck = w.mudAt ? w.mudAt(V.x, V.z) : 0, mud = road ? 0 : Math.max(wet, muck);          // off the road, rain makes mud (muck: the Test Island's mud)
-      let grip = (road ? 14 : this.looseAt(V.x, V.z) ? 8.5 : 11) * fe.g * (1 - 0.22 * wet - 0.12 * mud) * (1 - 0.3 * snowed) * (1 - 0.13 * nf);
+      let grip = (road ? 14 : this.looseAt(V.x, V.z) ? 8.5 : 11) * fe.g * (d.gk || 1) * (1 - 0.22 * wet - 0.12 * mud) * (1 - 0.3 * snowed) * (1 - 0.13 * nf);
       if (V.down) { thr = 0; st = 0; V.steer *= 1 - Math.min(1, dt * 6); }          // lying on its side
       V.thr = thr; V.braking = !!brake || thr * V.v < -0.5; V.onRoad = road;
       let vmax = d.vmax * power * (road ? (d.tracks ? 1 : 1.2) : d.off) * (1 - (road ? 0.05 : 0.2) * wet - 0.2 * snowed) * (1 - 0.6 * muck * (1.25 - d.off));      // about a fifth faster on a road      // mud and lying snow drag at the wheels
       if (nf) vmax *= Math.max(0.45, 1 - 0.2 * nf);                                       // running on the rims
       if (depth > d.wade) vmax = 0.5; else if (depth > 0.15) vmax *= 0.5;                 // too deep: it stalls
-      const steep = 0.45 - 0.14 * mud;                                                    // a wet, muddy hill is harder to climb
+      const steep = (d.climb || 0.45) - 0.14 * mud;                                                    // a wet, muddy hill is harder to climb
       if (grade > steep && V.v > 0) vmax *= clamp(1 + (steep - grade) * 1.6 * (1 + mud), 0.05, 1);
+      if (V.winch) vmax = Math.max(vmax, 2.4);                                            // (0.24) hauled along on its own winch
       if (!air) {
         if (brake) V.v -= Math.sign(V.v) * Math.min(Math.abs(V.v), 16 * dt);
         V.v += thr * d.acc * power * (thr * V.v < 0 ? 1.8 : 1) * dt;
         V.v -= 9.81 * grade / Math.sqrt(1 + grade * grade) * dt * 0.8;
         V.v -= (0.22 * V.v + Math.sign(V.v) * 0.5) * dt * (V.down ? 8 : 1);
         if (!thr && Math.abs(V.v) < 0.35 && Math.abs(grade) < 0.2) V.v = 0;
+        if (V.winch && V.v < 2.4) V.v = 2.4;
         if (V.v > vmax) V.v = Math.max(vmax, V.v - 14 * dt); if (V.v < -vmax * 0.35) V.v = -vmax * 0.35;
       } else V.v -= 0.04 * V.v * dt;                                                       // wheels off the ground: nothing to push against
       // Steering asks for a turn; the tyres give as much of it as they can hold. Past that the vehicle runs wide,

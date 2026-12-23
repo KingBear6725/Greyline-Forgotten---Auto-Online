@@ -1,4 +1,4 @@
-GREYLINE, FORGOTTEN  0.23.0  (0.23.0: loot and crafting: a materials pouch, loot by place, eight locked supply rooms, gun levels, armor, backpacks and belts; 0.22.3: a catch-up code: UNLOCK EVERYTHING, typed where save codes go; 0.22.2: safer saves: one window at a time for each world; 0.22.1: an FPS counter; 0.22.0: a NEXT box that always says where to go; map layers; 0.21.3: install the browser version as an app with its own icon; softer river streaks; full-sized swimming hands; smooth winding rivers, clean cliffs, full-width waterfalls; 0.20: better water: no false steps or white banks, smooth shores, no rocks hanging at the falls; 0.19.1: rushing rivers, boats stop at pontoons, F8 hides the gun and screen text for pictures; 0.19.0: a living island: flowing rivers, real waterfalls, docks on posts with tidal pontoons, birds, hens, fish, flowers, fireflies, sunsets and rainbows; the desktop app updates itself; 0.18.3: wipers and rain on the glass; the Old 4x4's bigger windows; 0.18.2: the Old 4x4 reshaped: pearl blue, gold wheels, chrome grille; 0.18.1: dev mode: a Test Island with every vehicle and offroad trails; 0.18.0: the Old 4x4 in the Sandvoe garage: full cabin, live dials, mirrors; 0.17.0: more vehicles, villagers on the roads, enemy vehicles as a disguise, a new play menu)
+GREYLINE, FORGOTTEN  0.24.0  (0.24.0: raids on islands that are new every time, four special vehicles you own and upgrade, three new guns, online saves; 0.23.0: loot and crafting: a materials pouch, loot by place, eight locked supply rooms, gun levels, armor, backpacks and belts; 0.22.3: a catch-up code: UNLOCK EVERYTHING, typed where save codes go; 0.22.2: safer saves: one window at a time for each world; 0.22.1: an FPS counter; 0.22.0: a NEXT box that always says where to go; map layers; 0.21.3: install the browser version as an app with its own icon; softer river streaks; full-sized swimming hands; smooth winding rivers, clean cliffs, full-width waterfalls; 0.20: better water: no false steps or white banks, smooth shores, no rocks hanging at the falls; 0.19.1: rushing rivers, boats stop at pontoons, F8 hides the gun and screen text for pictures; 0.19.0: a living island: flowing rivers, real waterfalls, docks on posts with tidal pontoons, birds, hens, fish, flowers, fireflies, sunsets and rainbows; the desktop app updates itself; 0.18.3: wipers and rain on the glass; the Old 4x4's bigger windows; 0.18.2: the Old 4x4 reshaped: pearl blue, gold wheels, chrome grille; 0.18.1: dev mode: a Test Island with every vehicle and offroad trails; 0.18.0: the Old 4x4 in the Sandvoe garage: full cabin, live dials, mirrors; 0.17.0: more vehicles, villagers on the roads, enemy vehicles as a disguise, a new play menu)
 ===============================================================================
 
 TO START
@@ -223,6 +223,25 @@ The sea has a swell, bigger out at sea and in bad weather, and boats ride it; an
 Rough weather slows a boat and knocks it about. On an inflatable or a jet ski, ease off when you are told to, or a wave
 will have you over the side. A boat left out in a storm is damaged, unless it lies at a jetty with proper moorings.
 
+YOUR OWN VEHICLES
+Five vehicles on the island can be yours for good: the Old 4x4 in the Sandvoe garage, a muscle car in an old barn in the
+south, a mud truck at a scrapyard past The Mine, an expedition camper at a quiet camp, and an amphibious truck in a boat
+shed. Take the wheel once and it is yours, in every world and in anyone's game. If it is wrecked it comes back after a while.
+MY VEHICLES, at any safehouse box: call one to that safehouse, spend upgrade kits on engine, tires, armor and a mounted
+gun, and choose its paint and looks. Kits and paints come from raids.
+The mud truck climbs what nothing else does, and its winch pulls it up the rest. The amphibious truck drives into the sea.
+The camper is a small safehouse when it is parked: hold F at its door for the stash, press T beside it to rest.
+
+RAIDS
+Press T in a safehouse and pick one of the three on the raid board. Everyone has to be inside and say yes.
+A boat takes the squad to a small island that is new every time. Follow the track, take the strongbox, carry it back to the
+beach, call the boat and hold the beach until it is in. Then get everyone aboard. It takes 10 to 15 minutes.
+A vehicle parked outside the safehouse comes along, one for the squad. Haldrey stands still until you are back, and a
+friend who joins meanwhile waits for you.
+The more the squad owns, the stronger the men and the better the prize. If everyone goes down you lose the prize only.
+Strongboxes hold upgrade kits, paints, and now and then the Nightjar 68, the Cutlass 45 or the Boulder 338.
+Calling the boat without the strongbox takes you home with nothing.
+
 TRAVELING BETWEEN SAFEHOUSES
 Inside a safehouse, press T and pick one of the others the squad has found. Everyone has to be inside, and everyone has to
 say yes. Time passes as if you had walked. You cannot set out while an alarm is on or armed men are close.
@@ -298,6 +317,11 @@ START THIS ISLAND OVER wipes the chosen island (it asks twice).
 Your character (guns, attachments, look) is saved on your own computer and goes with you into anyone's game.
 SAVE FILES AND SAVE CODES, at the bottom of PLAY on the first screen, turns an island or your character into a file or a code, and brings one back in.
 Use it to move to another computer or to keep a spare copy.
+ONLINE SAVES (the browser version and the desktop app, with a connection): at the bottom of PLAY, type a name and press MAKE
+AN ACCOUNT. A number is added, like Bear-4821. Type that whole name under LOG IN on another device and your character, worlds,
+settings and keys are there. There is no password: anyone who types your name gets your saves, so keep it to yourself, and
+write it down. If two devices both changed, you are asked which to keep; the other goes under OLDER COPIES, along with a copy
+from every night you played. Offline, the game plays from your computer and sends its saves when you are back.
 
 KEYS (as they start: every one can be changed in SETTINGS, CONTROLS, along with hold or press-to-switch for crouch,
 sprint and aim)

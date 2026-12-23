@@ -7,7 +7,7 @@
 (function (G) {
   const N = G.Net, { clamp, lerp } = G, Fg = G.Figure;
   const F = G.F = {
-    VERSION: '0.23.0', squad: [], me: null, ctl: null, ars: null, state: 'title', cfg: { ff: 0, diff: 1 }, fill: { p: 1, n: 0, diff: 1, gen: 1 }, absH: 9, clock: 0, dev: false,
+    VERSION: '0.24.0', squad: [], me: null, ctl: null, ars: null, state: 'title', cfg: { ff: 0, diff: 1 }, fill: { p: 1, n: 0, diff: 1, gen: 1 }, absH: 9, clock: 0, dev: false,
     pings: [], bubbles: [], myShots: [], foeShots: [], REMOTE: { remote: true }, bandages: 3
   };
   const WIDS = F.WIDS = G.WEAPONS.map(d => d.id);
@@ -155,6 +155,7 @@
   F.placeAt = function (at) {
     const me = F.me, c = F.ctl, L = F.world.spots.safehouses, S = L[at] || L[0], sp = S.spawns[me.id % S.spawns.length] || S;
     c.x = sp.x; c.z = sp.z; c.y = F.world.floorAt(c.x, c.z, F.world.heightAt(c.x, c.z) + 3); c.vx = c.vy = c.vz = 0; c.yaw = sp.yaw !== undefined ? sp.yaw : S.face || 0; c.pitch = 0; c.stance = 0; c.eye = 1.7; c.onGround = true; c.mantle = null; c.onLadder = -1; c.devFly = false;
+    me.x = c.x; me.y = c.y; me.z = c.z;                             // (the save made right after a move writes down where you are now)
     return S;
   };
   // Come round at a safehouse the squad has found: the one given, or the nearest. A % in why is put as its name.
@@ -176,7 +177,8 @@
     if (N.mode !== 'guest') {
       const live = F.squad.filter(e => e.here), allDown = live.length > 0 && live.every(e => e.downed || e.out) && live.some(e => e.downed);
       wipeT = allDown ? wipeT + dt : 0;
-      if (wipeT > (live.length > 1 ? 3 : 4)) { wipeT = 0; let cx = 0, cz = 0; for (const e of live) { cx += e.x / live.length; cz += e.z / live.length; } const at = F.nearSafe(cx, cz); N.send('wipe', at); F.wiped(live.length > 1, at); }
+      if (wipeT > (live.length > 1 ? 3 : 4) && F.raid.on) { wipeT = 0; F.raid.wiped(); }
+      else if (wipeT > (live.length > 1 ? 3 : 4)) { wipeT = 0; let cx = 0, cz = 0; for (const e of live) { cx += e.x / live.length; cz += e.z / live.length; } const at = F.nearSafe(cx, cz); N.send('wipe', at); F.wiped(live.length > 1, at); }
     }
     for (let i = F.pings.length - 1; i >= 0; i--) if ((F.pings[i].t -= dt) <= 0) F.pings.splice(i, 1);
     for (let i = F.bubbles.length - 1; i >= 0; i--) if ((F.bubbles[i].t -= dt) <= 0) F.bubbles.splice(i, 1);

@@ -423,7 +423,7 @@
     if (!F.world || !F.live() || !F.loot.ready || !F.foes) return;
     if ((tickT -= dt) <= 0) { tickT = 0.5; bosses(); if (auth()) hostTick(); }
     npcs(dt); if (F.baseTick) F.baseTick(dt);
-    const m = J.mine(); if (m && m.hv) { F.ctl.load = F.loadWeight() + 22; J.was = 1; } else if (J.was) { J.was = 0; F.ctl.load = F.loadWeight(); }
+    const m = J.mine(); if (m && m.hv) { F.ctl.load = F.carryKg() + 22; J.was = 1; } else if (J.was) { J.was = 0; F.ctl.load = F.carryKg(); }
   };
   J.reset = function () { tickT = 0; J.was = 0; J.SP = J.SPw === F.world ? J.SP : null; };
 

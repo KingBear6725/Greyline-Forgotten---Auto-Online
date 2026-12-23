@@ -158,7 +158,7 @@
     if ((slow -= dt) > 0) return; slow = 0.2;
     // the slower things, five times a second
     const extra = F.packCount ? F.packCount('band') : 0;
-    $('hptext').textContent = 'HEALTH ' + Math.max(0, Math.round(me.hp)) + '    BANDAGES ' + F.bandages + (extra ? ' +' + extra : '') + (F.rec && F.rec.ar > 0 ? '    ARMOR ' + Math.round(F.rec.ar) : '');
+    $('hptext').textContent = 'HEALTH ' + Math.max(0, Math.round(me.hp)) + '    BANDAGES ' + F.bandages + (extra ? ' +' + extra : '') + (F.armorLeft() > 0 ? '    ARMOR ' + Math.ceil(F.armorLeft()) + '%' : '');
     $('hpfill').style.width = Math.max(0, Math.min(100, me.hp)) + '%'; $('hpfill').className = me.hp < 35 ? 'low' : '';
     if (ars && ars.slot) { const s = ars.slot; $('ammon').innerHTML = s.mag + ' <small>/ ' + s.reserve + '</small>'; $('ammow').textContent = s.def.name.toUpperCase() + (s.sup ? '  (SILENCED)' : '') + (s.def.auto ? (s.semi ? '  SEMI' : '  AUTO') : ''); const k = F.ammoKind ? F.ammoKind(s.def) : '', n = k ? F.packCount(k) : 0; $('ammok').textContent = n ? '+' + n + ' ' + F.ITEMS[k].n.toUpperCase() + ' IN YOUR PACK' : ''; }
     // in a car: what is in the tank, and what is wrong with it
@@ -211,7 +211,7 @@
 
   // ---- the map (drawn in f-map.js). In dev mode the mouse is let go while it is open, so it can be clicked.
   H.toggleMap = function (on) {
-    const was = H.mapOpen; H.mapOpen = on === undefined ? !H.mapOpen : on; show('mapwrap', H.mapOpen, 'flex'); if (H.mapOpen) F.drawMap($('map'));
+    const was = H.mapOpen; H.mapOpen = on === undefined ? !H.mapOpen : on; show('mapwrap', H.mapOpen, 'flex'); F.mapAskOff(); if (H.mapOpen) F.drawMap($('map'));
     if (!H.mapOpen && was && F.relock) F.relock();
   };
 
@@ -279,7 +279,7 @@
     // A click on the map catches the mouse if it is not caught yet (the map can be opened before the first click);
     // a click beside the map closes it.
     const catchMouse = () => { if (F.relock && F.state === 'play' && document.pointerLockElement !== $('view')) F.relock(true); };
-    $('map').addEventListener('mousedown', ev => { if (!H.mapOpen) return; if (F.mapClick(ev, $('map'))) { H.toggleMap(false); H.toast('There you are.', 1.5); return; } catchMouse(); });
+    $('map').addEventListener('mousedown', ev => { if (!H.mapOpen) return; if (F.mapClick(ev, $('map'))) { H.toggleMap(false); H.toast('There you are.', 1.5); return; } F.mapAsk(ev, $('map')); catchMouse(); });
     $('mapwrap').addEventListener('mousedown', ev => { if (!H.mapOpen || ev.target === $('map') || (ev.target.closest && ev.target.closest('#maplay'))) return; H.toggleMap(false); catchMouse(); });
     const busy = on => { for (const b of ['bjoin', 'binv']) $(b).disabled = on; $('slots').style.pointerEvents = on ? 'none' : ''; };
     const copy = id => { const el = $(id); el.focus(); el.select(); const done = () => H.toast && F.state !== 'title' && H.toast('Copied.', 1.5); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(el.value).then(done, () => { try { document.execCommand('copy'); } catch (e) { /* select-all is left for Ctrl+C */ } }); else { try { document.execCommand('copy'); done(); } catch (e) { /* select-all is left for Ctrl+C */ } } };

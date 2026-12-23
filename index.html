@@ -295,7 +295,7 @@
 
 <div id="ui"><div id="uicard"></div></div>
 <div id="fade"></div>
-<div id="mapwrap"><div id="maplay"></div><canvas id="map" width="720" height="720"></canvas><div id="maphint">M or Esc closes the map, or click beside it. The mouse wheel zooms. The buttons above switch what is shown.</div></div>
+<div id="mapwrap"><div id="maplay"></div><canvas id="map" width="720" height="720"></canvas><div id="maphint">M or Esc closes the map, or click beside it. The mouse wheel zooms. Click a place you have been to, to see what it is good for.</div></div>
 
 <div id="title" class="screen" style="display:none">
   <div id="tleft">
@@ -410,7 +410,7 @@
         <li>What you do earns XP, and a full bar is a perk point: Tab, then PERKS. Three branches, 24 perks, and 14 points in all, so pick what suits you.</li>
         <li>Down is not dead: a squad mate can hold F to get you up before you bleed out.</li>
         <li>The sea is bitterly cold. You cannot swim far.</li>
-        <li>Supplies: hold F to search crates and lockers in buildings, and the stockpile in the middle of each smuggler place. Tab opens your pack of 12 slots.</li>
+        <li>Supplies: hold F to search crates and lockers in buildings, and the stockpile in the middle of each smuggler place. Tab opens your pack of 12 slots; scrap and other materials go in a pouch and take none. Click a place on the map to see what it is good for.</li>
         <li>The stash box in every safehouse is one shared stash for the squad. It is also the armory, where you swap guns and fit attachments: up to four weapons and 16 kg, plus the Hush.</li>
         <li>Each gun you were not issued has one home on the island. Traders and notes tell you where. A gun you find is yours in every game.</li>
         <li>Hesk, Sandvoe and Keld each have a trader, by day. They barter: your side has to be worth at least theirs. Gunfire nearby sends them indoors.</li>
@@ -481,7 +481,17 @@
 
 <div id="version"></div>
 <div id="updates"><div id="uphead">UPDATES<button id="upclose" title="Close">✕</button></div><div id="upbody">
-      <h2>WHAT'S NEW IN 0.22.3 TO 0.22.0: AN EASIER STORY TO FOLLOW</h2>
+      <h2>WHAT'S NEW IN 0.23.0: LOOT AND CRAFTING</h2>
+      <ul>
+        <li>A materials pouch. Scrap, parts, medicine, silver and papers for trading take no slots any more. The pouch empties into the stash by itself when you open a safehouse box, and falls with your pack if you bleed out.</li>
+        <li>Places hold what you would expect: medicine in clinics, scrap and car parts in garages and the mine, ammunition and explosives in bunkers and bases, radio parts at the radar station. Click a place you have been to on the map (M) to see what it is good for.</li>
+        <li>Eight locked supply rooms, one each by the garrison base, airstrip, restricted area, Port Varnock, radar station, mine, lighthouse and chapel. The key is hidden close by or carried by one of the guards; a breach charge works too, loudly. Inside: a big pile of supplies and two rare parts for each player.</li>
+        <li>Three levels for every gun at the workbench, and you pick one of two each time: less recoil or quicker to aim, faster reload or more rounds, more damage or quieter shots. They stay on the gun in every game, along with its attachments.</li>
+        <li>Gear at the workbench: light, medium and heavy armor, bigger backpacks (up to six more slots) and belt pouches for more bandages and grenades. Armor wears down and is mended at the workbench.</li>
+        <li>The best level of each needs rare parts. The UNLOCK EVERYTHING code now gives the best gear and free gun upgrades too; if you used it before, type it once more to get them.</li>
+        <li>Your saves carry on: materials in your pack move into the pouch. Everyone in a game needs 0.23.0.</li>
+      </ul>
+      <h2>AND IN 0.22.3 TO 0.22.0: AN EASIER STORY TO FOLLOW</h2>
       <ul>
         <li>A catch-up code for friends who started late. Type UNLOCK EVERYTHING in the box under "Save files and save codes": it gives you every gun, attachment and perk point.</li>
         <li>Safer saves: a world can only be open in one window or tab at a time, so two can no longer save over each other. The newest desktop download also opens only one window.</li>
@@ -953,6 +963,7 @@
 <script src="js/f-roads.js"></script>
 <script src="js/f-cover.js"></script>
 <script src="js/f-wagon.js"></script>
+<script src="js/f-rooms.js"></script>
 <script src="js/f-vlook.js"></script>
 <script src="js/f-wipers.js"></script>
 <script src="js/f-water.js"></script>

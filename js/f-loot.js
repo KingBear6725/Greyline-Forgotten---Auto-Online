@@ -173,23 +173,36 @@
   };
 
   // ================================================================ what is in a crate
+  // (0.23) Each kind of place has its own: what a crate gives follows from where it stands, and the map says it (f-map.js).
+  const THEME = {}; for (const [k, t] of [['med', 'quarantine town shelter chapel'], ['works', 'factory minehead quarry garage4 fuelstop wreck crashsite depot airfield'], ['ammo', 'base bunker deepbunker gunpit fort checkpoint camp range tower'], ['radio', 'radar mast'], ['papers', 'prison'], ['sea', 'harbour freighter whaling catcher wreckship lighthouse dock']]) for (const s of t.split(' ')) THEME[s] = k;
+  const GOOD = { med: 'medicine and bandages', works: 'scrap, car parts and fuel', ammo: 'ammunition and explosives', radio: 'radio parts and documents', papers: 'documents and medicine', sea: 'ship\'s instruments and fuel', home: 'silver, shells and bolts' };
+  const themeOf = c => { if (c.th === undefined) { const s = c.site && F.world.sites.find(q => q.name === c.site); c.th = s ? THEME[s.type] || 'home' : c.fl === 'mil' ? 'ammo' : c.fl === 'sea' ? 'sea' : 'home'; } return c.th; };
+  // What the crates at a place on the map hold, in words. '' = there are none there.
+  F.placeGood = function (p) {
+    if (p.good === undefined) { const n = {}; for (const c of L.list) if (!c.room && Math.hypot(c.x - p.x, c.z - p.z) < Math.max(p.r, 60)) { const t = themeOf(c); n[t] = (n[t] | 0) + 1; } const k = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; p.good = k ? GOOD[k] : ''; }
+    return p.good;
+  };
   const TAB = {
-    mil: [['rifle', 30, 20, 60], ['pistol', 18, 20, 50], ['shell', 8, 6, 14], ['band', 10, 1, 2], ['part', 8, 1, 1], ['fuel', 5, 1, 1], ['docs', 8, 1, 1], ['radio', 6, 1, 1], ['medkit', 3, 1, 1], ['shot', 1.2, 1, 1], ['bolt', 2, 3, 6], ['instr', 1.5, 1, 1], ['scrap', 9, 2, 4], ['frag', 4, 1, 2], ['flare', 4, 1, 2], ['lockpick', 2, 1, 2]],
-    civ: [['line', 4, 1, 1], ['shell', 16, 6, 16], ['pistol', 12, 15, 40], ['rifle', 8, 15, 40], ['band', 16, 1, 3], ['fuel', 10, 1, 1], ['part', 8, 1, 1], ['silver', 7, 1, 1], ['meds', 10, 1, 2], ['bolt', 6, 3, 8], ['medkit', 3, 1, 1], ['radio', 4, 1, 1], ['shot', 0.8, 1, 1], ['instr', 2.5, 1, 1], ['scrap', 12, 2, 4], ['lockpick', 3, 1, 2], ['flare', 2, 1, 2]],
-    sea: [['fuel', 14, 1, 1], ['part', 14, 1, 2], ['instr', 9, 1, 1], ['radio', 10, 1, 2], ['band', 8, 1, 2], ['rifle', 10, 15, 40], ['pistol', 10, 15, 40], ['shell', 8, 6, 14], ['silver', 4, 1, 1], ['medkit', 2, 1, 1], ['meds', 5, 1, 1], ['scrap', 16, 2, 5], ['flare', 9, 1, 3]]
+    med: [['meds', 26, 1, 3], ['band', 22, 1, 3], ['medkit', 8, 1, 1], ['shot', 3, 1, 1], ['silver', 5, 1, 1], ['scrap', 8, 2, 4], ['pistol', 8, 15, 40], ['shell', 6, 6, 14], ['fuel', 4, 1, 1], ['lockpick', 3, 1, 2]],
+    works: [['scrap', 32, 4, 8], ['part', 26, 1, 2], ['fuel', 14, 1, 1], ['lockpick', 4, 1, 2], ['flare', 3, 1, 2], ['shell', 6, 6, 14], ['pistol', 6, 15, 40], ['radio', 3, 1, 1], ['band', 6, 1, 2]],
+    ammo: [['rifle', 28, 30, 70], ['pistol', 14, 25, 60], ['shell', 9, 8, 18], ['frag', 13, 1, 2], ['breach', 5, 1, 1], ['band', 8, 1, 2], ['docs', 7, 1, 1], ['scrap', 7, 2, 4], ['part', 3, 1, 1], ['medkit', 3, 1, 1], ['fuel', 3, 1, 1], ['flare', 3, 1, 2], ['bolt', 2, 3, 6], ['shot', 1.2, 1, 1]],
+    radio: [['radio', 34, 1, 3], ['docs', 16, 1, 2], ['scrap', 12, 2, 5], ['rifle', 10, 20, 50], ['band', 8, 1, 2], ['part', 6, 1, 1], ['instr', 5, 1, 1], ['flare', 5, 1, 2], ['fuel', 4, 1, 1], ['medkit', 2, 1, 1]],
+    papers: [['docs', 28, 1, 2], ['rifle', 18, 30, 70], ['meds', 12, 1, 2], ['band', 10, 1, 2], ['radio', 8, 1, 1], ['silver', 6, 1, 1], ['scrap', 8, 2, 4], ['frag', 5, 1, 2], ['medkit', 4, 1, 1], ['shot', 1.5, 1, 1]],
+    sea: [['instr', 18, 1, 1], ['fuel', 18, 1, 1], ['scrap', 14, 3, 6], ['part', 9, 1, 2], ['flare', 9, 1, 3], ['radio', 6, 1, 1], ['band', 7, 1, 2], ['pistol', 8, 15, 40], ['rifle', 6, 15, 40], ['shell', 6, 6, 14], ['silver', 4, 1, 1], ['meds', 3, 1, 1], ['medkit', 2, 1, 1]],
+    home: [['silver', 14, 1, 2], ['shell', 17, 6, 16], ['bolt', 10, 3, 8], ['band', 12, 1, 3], ['pistol', 10, 15, 40], ['scrap', 12, 2, 5], ['fuel', 8, 1, 1], ['meds', 6, 1, 1], ['lockpick', 4, 1, 2], ['line', 4, 1, 1], ['rifle', 6, 15, 40], ['part', 4, 1, 1], ['medkit', 2, 1, 1], ['shot', 0.8, 1, 1]]
   };
   const pick = (T, r) => { let t = 0; for (const e of T) t += e[1]; let v = r() * t; for (const e of T) { if ((v -= e[1]) <= 0) return e; } return T[0]; };
   F.lootOf = function (c, key, n) {
-    const r = G.rng(G.hashStr('in:' + c.id + ':' + key + ':' + n) ^ F.world.seed), T = TAB[c.fl] || TAB.civ, stock = c.kind === 'stock', sum = {}, out = { items: [], att: null, note: false };
+    const r = G.rng(G.hashStr('in:' + c.id + ':' + key + ':' + n) ^ F.world.seed), T = TAB[themeOf(c)], stock = c.kind === 'stock', sum = {}, out = { items: [], att: null, note: false };
     // (0.16) a truck's load or a landing (c.ev) is a good haul, not a whole stockpile
-    const rolls = stock ? (c.ev ? 4 : 7) : (c.rich ? 4 : 2) + (r() < 0.4 ? 1 : 0);
-    for (let i = 0; i < rolls; i++) { const e = pick(T, r), k = Math.round((e[2] + r() * (e[3] - e[2])) * (stock && IT[e[0]].st > 5 ? (c.ev ? 1.25 : 1.6) : 1)); sum[e[0]] = (sum[e[0]] | 0) + k; }
+    const rolls = c.room ? 9 : stock ? (c.ev ? 4 : 7) : (c.rich ? 4 : 2) + (r() < 0.4 ? 1 : 0);
+    for (let i = 0; i < rolls; i++) { const e = pick((stock || c.room) && i % 2 ? TAB.ammo : T, r), k = Math.round((e[2] + r() * (e[3] - e[2])) * ((stock || c.room) && IT[e[0]].st > 5 ? (c.ev ? 1.25 : 1.6) : 1)); sum[e[0]] = (sum[e[0]] | 0) + k; }
     for (const id in sum) out.items.push([id, Math.min(sum[id], IT[id].st * 2)]);
-    if (r() < (stock ? (c.ev ? 0.3 : 0.85) : c.rich ? 0.4 : c.fl === 'mil' ? 0.09 : 0.04)) { const A = G.ATTACH.map(a => [a.id, /^th/.test(a.id) ? 0.3 : a.id === 'x12' || a.id === 'drum' ? 0.5 : 1]); out.att = pick(A, r)[0]; }
+    if (r() < (c.room ? 1 : stock ? (c.ev ? 0.3 : 0.85) : c.rich ? 0.4 : c.fl === 'mil' ? 0.09 : 0.04)) { const A = G.ATTACH.map(a => [a.id, /^th/.test(a.id) ? 0.3 : a.id === 'x12' || a.id === 'drum' ? 0.5 : 1]); out.att = pick(A, r)[0]; }
     out.note = r() < (stock ? 0.5 : 0.08); out.r = r;
     return out;
   };
-  const REFILL = { stock: 96 };                                   // hours before a container has something again (a crate: three days)
+  const REFILL = { stock: 96, store: 120 };                                   // hours before a container has something again (a crate: three days)
   F.lootReady = function (c) { const st = F.rec && F.rec.crates[c.id]; return !st || F.absH - st[0] >= (REFILL[c.kind] || 72); };
   // (0.13) what was left at the old places: a few lines each, about the island before
   const TALES = {
@@ -201,13 +214,14 @@
     manor1: 'The house was burning before the shooting started. They wanted the papers in the study. They got them.',
     chapel1: 'For those taken from Haldrey in the autumn. Names will be cut here when the families are allowed to come back.'
   };
-  const CNAME = { crate: 'the crate', locker: 'the locker', cache: 'the cache', stock: 'the smugglers\' stockpile', case: 'the gun case' };
+  const CNAME = { crate: 'the crate', locker: 'the locker', cache: 'the cache', stock: 'the smugglers\' stockpile', case: 'the gun case', store: 'the supply crates' };
   function searched(c) {
     const C = F.chr, st = F.rec.crates[c.id], n = st ? st[1] : 0, loot = F.lootReady(c) ? F.lootOf(c, C.key, n) : { items: [] }, said = [];
     if (F.lootReady(c)) { F.rec.crates[c.id] = [Math.round(F.absH * 100) / 100, n + 1]; F.recChanged(); }
     if (c.kind === 'stock' && c.k >= 0) F.op(['stk', c.k]);
     if (loot.items.length) { F.op(['xpq', c.kind === 'stock' && !c.ev ? 'stock' : 'crate']); if (F.perks.me('scrounge')) for (const q of loot.items) if (IT[q[0]].st > 5) q[1] = Math.floor(q[1] * 1.15 + Math.random()); }
     if (c.gun && !C.guns[c.gun]) { const d = G.WEAPON_BY_ID[c.gun]; C.guns[c.gun] = 1; delete C.hints[c.gun]; F.op(['xpq', 'gun']); said.push('A gun: the ' + d.name + '. It is yours now, in every game. Swap guns at a safehouse stash box.'); line('You found the ' + d.name + ' (' + d.group.toLowerCase() + ').'); }
+    if (c.room && !n) { C.rp += 2; said.push('Two rare parts. A workbench needs them for the best upgrades, and they are yours in every game.'); line('You found two rare parts. You have ' + C.rp + '.'); }
     if (loot.att) { const a = G.ATTACH_BY_ID[loot.att]; C.atts[a.id] = Math.min(9, (C.atts[a.id] | 0) + 1); said.push('An attachment: ' + a.name + '. Fit it at a stash box.'); line('You found an attachment: ' + a.name + '.'); }
     if (c.tale) { said.push('A note: "' + c.tale + '"'); line('A note in ' + CNAME[c.kind] + ': "' + c.tale + '"'); }
     if (loot.note) { const h = F.newHint(loot.r); if (h) { said.push('A note: "' + h + '"'); line('A note in ' + CNAME[c.kind] + ': "' + h + '"'); } }
@@ -330,7 +344,7 @@
     // ---- the nearest thing you are facing
     const fx = Math.sin(me.yaw), fz = -Math.cos(me.yaw); let best = null, bd = 1e9, what = '';
     const see = (o, kind, reach) => { const dx = o.x - me.x, dz = o.z - me.z, d = Math.hypot(dx, dz); if (d > reach || Math.abs(o.y - me.y) > 1.7 || d >= bd) return; if (d > 0.9 && (dx * fx + dz * fz) / d < 0.25) return; bd = d; best = o; what = kind; };
-    for (const c of L.list) if (Math.abs(c.x - me.x) < 4 && Math.abs(c.z - me.z) < 4) see(c, 'c', c.kind === 'stock' ? 2.9 : 2);
+    for (const c of L.list) if (Math.abs(c.x - me.x) < 4 && Math.abs(c.z - me.z) < 4 && !(c.room && !F.rooms.open(c.room))) see(c, 'c', c.kind === 'stock' ? 2.9 : 2);
     for (const s of L.stash) see(s, 's', 2);
     for (const b of F.isl.bags) if (b.stock < 0) see(b, 'b', 1.9);
     for (const t of L.traders) see(t, 't', 3);
@@ -338,14 +352,14 @@
     if (!best) { holdKey = ''; return false; }
     if (what === 'c') {
       const c = best, lost = c.kind === 'stock' && F.isl.bags.some(b => b.stock === c.k);
-      if (F.lootReady(c) || lost) { F.prompt = 'Hold <b>F</b> to search ' + CNAME[c.kind]; if (hold('c' + c.id, (c.kind === 'stock' ? 8 : 3) * (F.perks.me('light') ? 0.75 : 1), dt, held)) searched(c); }
+      if (F.lootReady(c) || lost) { F.prompt = 'Hold <b>F</b> to search ' + CNAME[c.kind]; if (hold('c' + c.id, (c.kind === 'stock' ? 8 : c.room ? 5 : 3) * (F.perks.me('light') ? 0.75 : 1), dt, held)) searched(c); }
       else F.prompt = 'You have been through ' + CNAME[c.kind] + '. Give it a few days.';
     } else if (what === 's') {
       if (!(F.safeMask & (1 << best.i))) return false;
       F.prompt = '<b>F</b> open the stash and the armory'; if (f) F.ui.open('stash');
     } else if (what === 'b') {
       const b = best; F.prompt = '<b>F</b> pick up ' + (b.pk ? (b.own === me.name ? 'your pack' : b.own + '\'s pack') : 'the bag') + '   (' + F.itemsText(b.it.slice(0, 3)) + (b.it.length > 3 ? ', ...' : '') + ')';
-      if (f) { if (!F.packFree() && !b.it.some(q => R.pack.some(s => s && s[0] === q[0] && s[1] < IT[q[0]].st))) toast('Your pack is full.', 2); else F.op(['take', b.id]); }
+      if (f) { if (!F.packFree() && !b.it.some(q => IT[q[0]].mat || R.pack.some(s => s && s[0] === q[0] && s[1] < IT[q[0]].st))) toast('Your pack is full.', 2); else F.op(['take', b.id]); }
     } else if (what === 't') {
       const T = F.TRADERS[best.k], st = F.traderState(best.k), work = F.jobs.forTrader(best.k).length;
       if (work && st) { F.prompt = '<b>F</b> knock for ' + T.name + '   (work to hand in)'; if (f) F.ui.open('trade', best.k, 'work'); }
@@ -370,6 +384,8 @@
     stock: [mk(m => { m.box(-0.6, 0.3, 0, 0.5, 0.3, 0.4, WOOD); m.box(0.5, 0.3, 0.1, 0.5, 0.3, 0.4, [110, 90, 60]); m.box(-0.1, 0.85, 0, 0.5, 0.25, 0.38, OLV); m.box(-0.1, 1.12, 0, 0.58, 0.025, 0.46, TARP); m.box(-0.66, 0.9, 0.2, 0.02, 0.2, 0.3, TARP); m.box(1.35, 0.45, -0.2, 0.27, 0.45, 0.27, [60, 70, 90]); m.box(-0.6, 0.3, 0.405, 0.16, 0.05, 0.004, PALE); })],
     case: [mk(m => { m.box(0, 0.12, 0, 0.62, 0.12, 0.2, [44, 46, 42]); m.box(0, 0.17, 0, 0.625, 0.01, 0.205, [70, 72, 66]); for (const s of [-0.3, 0.3]) m.box(s, 0.16, 0.205, 0.03, 0.025, 0.006, [160, 160, 150]); }),
       mk(m => { m.box(0, 0.08, 0, 0.62, 0.08, 0.2, [44, 46, 42]); m.box(0, 0.165, 0, 0.56, 0.004, 0.16, [86, 40, 36]); m.box(0, 0.36, -0.22, 0.62, 0.2, 0.02, [44, 46, 42]); })],
+    store: [mk(m => { m.box(-0.5, 0.28, 0, 0.45, 0.28, 0.32, WOOD); m.box(-0.5, 0.57, 0, 0.47, 0.02, 0.34, WDK); m.box(0.5, 0.25, 0, 0.46, 0.25, 0.3, OLV); m.box(0.5, 0.51, 0, 0.47, 0.015, 0.31, ODK); m.box(-0.08, 0.79, 0, 0.42, 0.2, 0.26, OLV); m.box(-0.08, 0.85, 0, 0.43, 0.012, 0.27, ODK); m.box(0.5, 0.27, 0.303, 0.16, 0.05, 0.004, PALE); m.box(-0.5, 0.3, 0.323, 0.14, 0.05, 0.004, PALE); }),
+      mk(m => { m.box(-0.5, 0.28, 0, 0.45, 0.28, 0.32, WOOD); m.box(-0.5, 0.565, 0, 0.4, 0.004, 0.27, [26, 22, 18]); m.box(-0.5, 0.78, -0.35, 0.47, 0.22, 0.02, WDK); m.box(0.5, 0.25, 0, 0.46, 0.25, 0.3, OLV); m.box(0.5, 0.505, 0, 0.41, 0.004, 0.25, [24, 26, 22]); m.box(0.5, 0.72, -0.33, 0.46, 0.2, 0.02, OLV); })],
     stash: mk(m => { m.box(0, 0.3, 0, 0.55, 0.3, 0.32, [58, 84, 60]); m.box(0, 0.47, 0, 0.56, 0.015, 0.33, [38, 56, 40]); m.box(0, 0.3, 0.323, 0.2, 0.06, 0.004, PALE); for (const s of [-1, 1]) m.box(s * 0.56, 0.36, 0, 0.012, 0.03, 0.1, DARK); m.box(0, 0.42, 0.325, 0.04, 0.035, 0.008, [170, 150, 80]); }),
     bag: mk(m => { m.box(0, 0.15, 0, 0.2, 0.15, 0.16, CANV); m.box(0, 0.34, 0, 0.08, 0.05, 0.08, [116, 106, 80]); }),
     pack: mk(m => { m.box(0, 0.26, 0, 0.2, 0.26, 0.13, [86, 96, 66]); m.box(0, 0.16, 0.14, 0.14, 0.1, 0.03, [64, 72, 50]); m.seg(-0.2, 0.57, 0, 0.2, 0.57, 0, 0.07, 0.07, [120, 110, 84]); m.box(0, 0.3, -0.14, 0.03, 0.2, 0.012, DARK); }),
@@ -402,7 +418,7 @@
   F.lootPush = function (c) {
     if (!L.ready) return;
     const push = (o, rad) => { const dx = c.x - o.x, dz = c.z - o.z, d = Math.hypot(dx, dz); if (d < rad && d > 0.01 && Math.abs(c.y - o.y) < 1.2) { c.x = o.x + dx / d * rad; c.z = o.z + dz / d * rad; } };
-    for (const o of L.list) if (Math.abs(o.x - c.x) < 3 && Math.abs(o.z - c.z) < 3) push(o, o.kind === 'stock' ? 1.25 : 0.72);
+    for (const o of L.list) if (Math.abs(o.x - c.x) < 3 && Math.abs(o.z - c.z) < 3) push(o, o.kind === 'stock' ? 1.25 : o.room ? 0.95 : 0.72);
     for (const o of L.stash) push(o, 0.78); for (const o of L.pumps) push(o, 0.62); for (const o of L.traders) if (!o.shop) push(o, 0.95);
   };
   // On the map: lost packs, and the traders and pumps the squad has come across.

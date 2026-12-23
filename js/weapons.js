@@ -139,16 +139,27 @@
     return true;
   };
   G.attKg = (a, d) => (a.id === 'supp' ? G.supKg(d) : a.id === 'ext' && d.model.pistol ? 0.15 : a.kg);
+  // (0.23, Forgotten) What a workbench does to a gun for good: three levels, one of two at each. They are written into a
+  // loadout entry like attachments ("u1a" = level 1, the first of the two) but take no attachment's place.
+  // A gun whose magazine cannot be made bigger (a revolver, a double barrel, a crossbow) gets more ammunition carried instead.
+  const fixedMag = d => d.m.t === 'revolver' || d.m.t === 'double' || !!d.xbow || d.mag < 3;
+  G.GUNUP = [
+    [['Recoil spring', () => '20% less recoil', d => { d.rec *= 0.8; }], ['Balanced stock', () => '18% quicker to aim', d => { d.adsK *= 0.82; }]],
+    [['Polished feed', () => '20% faster reload', d => { d.reload *= 0.8; }], ['More rounds', b => (fixedMag(b) ? 'two more reloads carried' : 'a third more in the magazine'), (d, b) => { if (fixedMag(b)) d.mags = (b.mags || 1) + 2; else d.mag = Math.ceil(d.mag * 1.33); }]],
+    [['Match barrel', () => '15% more damage', d => { d.dmg = Math.round(d.dmg * 1.15); }], ['Sealed action', () => 'shots carry 35% less far', (d, b) => { d.noiseK *= 0.65; d.quiet = (b.quiet || (b.xbow ? 8 : 60)) * 0.65; }]]
+  ];
+  const upOf = id => { const m = /^u([123])([ab])$/.exec(id); return m ? G.GUNUP[m[1] - 1][m[2] === 'a' ? 0 : 1] : null; };
   // A weapon with attachments fitted: a copy of its definition with the numbers and the model changed.
   const fitted = new Map();
   G.fitWeapon = (base, ids) => {
     const used = {}, list = [];
     for (const id of ids) { const a = G.ATTACH_BY_ID[id]; if (!a || used[a.slot] || !G.attFits(a, base)) continue; used[a.slot] = 1; list.push(a); }
-    if (!list.length) return base;
-    const key = base.id + '+' + list.map(a => a.id).sort().join('+'); let d = fitted.get(key); if (d) return d;
+    const ups = ids.filter(upOf); if (!list.length && !ups.length) return base;
+    const key = base.id + '+' + list.map(a => a.id).concat(ups).sort().join('+'); let d = fitted.get(key); if (d) return d;
     d = Object.assign(Object.create(base), { base, atts: list.map(a => a.id), adsK: 1, noiseK: base.noiseK || 1, kg: base.kg, rec: base.rec, hip: base.hip, ads: base.ads, reload: base.reload });
     for (const a of list) { d.kg += G.attKg(a, base); a.fit(d, base); }
-    d.model = G.fitModel(base, base.model, d.atts); fitted.set(key, d); return d;
+    for (const u of ups) upOf(u)[2](d, base);                        // (after the attachments: they set the magazine from the plain gun)
+    if (list.length) d.model = G.fitModel(base, base.model, d.atts); fitted.set(key, d); return d;
   };
   // A loadout entry is a weapon id followed by "+attachment" for each thing fitted to it ("+s" is the old way of writing a suppressor).
   G.loadEntry = s => { const p = s.split('+'), base = G.WEAPON_BY_ID[p[0]]; if (!base) return null; const d = G.fitWeapon(base, p.slice(1).map(a => (a === 's' ? 'supp' : a))); return { def: d, sup: !!d.sup, kg: d.kg }; };

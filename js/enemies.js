@@ -459,7 +459,7 @@
           // hardly at all; splashing through water carries. Asleep, only someone right beside the bed wakes them.
           let hg = 0, hp = null, wake = false;
           for (let k = 0; k < NP; k++) {
-            if (pd[k] > 60 || (this.cover && this.cover(e, P[k]))) continue; const q = P[k], qv = q._mc.pv, dq = pd[k] / (this.perk && this.perk(q, 'soft') ? 0.85 : 1);
+            if (pd[k] > 60 || (this.cover && this.cover(e, P[k]))) continue; const q = P[k], qv = q._mc.pv, dq = pd[k] / ((this.perk && this.perk(q, 'soft') ? 0.85 : 1) * (this.perk && this.perk(q, 'heavy') ? 1.3 : 1));
             if (dq < 4 && qv > 1.5) wake = true;
             const g = dq < 14 * hear && qv > 5.5 ? 0.9 : dq < 4 * hear && qv > 2 && !q.stance ? 0.4 : q.depth > 0.2 && qv > 1.2 && dq < (9 + qv * 3) * hear ? 0.45 : 0;
             if (g > hg) { hg = g; hp = q; }

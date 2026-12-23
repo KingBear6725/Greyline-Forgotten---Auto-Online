@@ -554,15 +554,19 @@
   // ================================================================ armor and gas masks
   const hurt0 = F.hurt;
   F.hurt = function (dmg, x, z, cause, b) {
-    const r = F.rec; if (r && r.ar > 0 && cause !== 'gas' && cause !== 'fall' && cause !== 'trap' && cause !== 'cold' && dmg > 0 && F.me && !F.me.downed && !F.dev) {
-      const k = b && b.ff !== undefined ? b.ff : 1, took = Math.min(r.ar, dmg * k * 0.5); r.ar -= took; dmg -= took / k; F.recChanged();
-      if (r.ar <= 0.5) { r.ar = 0; if (F.hud) F.hud.toast('Your body armor is worn through.', 3); }
+    const r = F.rec, C = F.chr, own = C.arc > 0; if (r && (own || r.ar > 0) && cause !== 'gas' && cause !== 'fall' && cause !== 'trap' && cause !== 'cold' && dmg > 0 && F.me && !F.me.downed && !F.dev) {
+      const k = b && b.ff !== undefined ? b.ff : 1, took = Math.min(own ? C.arc : r.ar, dmg * k * (own ? [0, 0.4, 0.5, 0.6][C.gear.ar] : 0.5)); dmg -= took / k;
+      // (0.23) your own armor goes first; it can be mended at a workbench. What was taken from the cleaners is worn under it.
+      if (own) { C.arc -= took; F.chrSoon(); if (C.arc <= 0.5) { C.arc = 0; if (F.hud) F.hud.toast('Your body armor is worn through. Mend it at a workbench.', 4); } } else { r.ar -= took; F.recChanged(); }
+      if (!own && r.ar <= 0.5) { r.ar = 0; if (F.hud) F.hud.toast('Your body armor is worn through.', 3); }
     }
     hurt0(dmg, x, z, cause, b);
   };
   const use0 = F.useItem;
   F.useItem = function (id) {
     if (id !== 'vest') return (use0 || F.useBase)(id); const r = F.rec; if (!r) return;
+    const C = F.chr, full = F.ARMOR[C.gear.ar];                     // (0.23) with armor of your own, its plates mend that instead
+    if (full) { if (C.arc >= full - 1) { F.hud.toast('Your body armor is as good as new.', 2); return; } if (F.packTake('vest', 1)) { C.arc = Math.min(full, C.arc + 100); F.saveChr(); F.recChanged(); F.hud.toast('You put its plates into your own armor.', 3); if (G.Audio.ok) G.Audio.ui(); } return; }
     if (r.ar >= 99) { F.hud.toast('Your body armor is as good as new.', 2); return; }
     if (F.packTake('vest', 1)) { r.ar = 100; F.recChanged(); F.hud.toast('You put on the body armor. It takes half of what hits you, until it wears through.', 4); if (G.Audio.ok) G.Audio.ui(); }
   };

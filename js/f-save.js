@@ -35,7 +35,7 @@
       fmt: 1, v: F.VERSION, when: Date.now(), absH: Math.round(F.absH * 1000) / 1000, diff: F.cfg.diff, ff: F.cfg.ff | 0, safe: F.safeMask, at: F.nearSafe(me.x, me.z), seen: F.packSeen(), known: F.known.map(k => (k ? 1 : 0)),
       cars: F.veh.list.map(V => [r1(V.x), r1(V.z), r2(V.yaw), Math.round(V.hp), r2(V.eng === undefined ? 1 : V.eng), Math.round(V.fuel === undefined ? 100 : V.fuel), (V.flats || []).map(f => (f ? 1 : 0)), V.burnt ? 1 : 0, V.took ? 1 : 0, V.up | 0, V.lostW >= 0 ? V.lostW : -1, (V.glassOff ? 1 : 0) | (V.dented ? 2 : 0) | ((V.lampOut | 0) << 2) | (V.doorOut ? 64 : 0), r2(V.leak || 0), r2(V.grime || 0), r2(V.rust || 0)]),
       pt: Math.round(F.playSecs || 0),                             // (0.13.2) seconds played on this island
-      isl: { stash: I.stash, bags: I.bags, clues: I.clues, shut: I.shut, fac: I.fac, jb: I.jb, rd: I.rd, st: I.st, players: I.players, bagN: I.bagN, hk: F.chr.key }          // (st, the story, was left out before 0.13.2)
+      isl: { stash: I.stash, bags: I.bags, clues: I.clues, shut: I.shut, fac: I.fac, jb: I.jb, rd: I.rd, st: I.st, players: I.players, bagN: I.bagN, rm: I.rm, hk: F.chr.key }          // (st, the story, was left out before 0.13.2)
     };
   };
   // (0.22.2) one window at a time plays a world: two would save over each other. The browser lets the hold go by itself
@@ -87,8 +87,10 @@
   F.importCode = function (text, slot, sure) {
     // (0.22.3) the catch-up code: everything a character can own. It only adds; perks picked and worlds stay as they are.
     if (/^\s*unlock[\s-]*everything\s*$/i.test(text || '')) {
-      const C = F.chr; for (const d of G.WEAPONS) C.guns[d.id] = 1; for (const a of G.ATTACH) C.atts[a.id] = 9; C.hints = {}; C.xp = F.perks.FULL; F.saveChr();
-      return { done: 'Unlocked: every gun (' + G.WEAPONS.length + '), nine of every attachment and all ' + F.perks.MAX + ' perk points. Choose your perks in a game: Tab, then PERKS.', chr: true };
+      const C = F.chr; for (const d of G.WEAPONS) C.guns[d.id] = 1; for (const a of G.ATTACH) C.atts[a.id] = 9; C.hints = {}; C.xp = F.perks.FULL;
+      C.gear = { ar: 3, bp: 3, bl: 3 }; C.arc = F.ARMOR[3]; C.un = 1;          // (0.23) best gear, and gun upgrades cost nothing at a workbench: which of the two is still the player's pick
+      F.saveChr();
+      return { done: 'Unlocked: every gun (' + G.WEAPONS.length + '), nine of every attachment and all ' + F.perks.MAX + ' perk points, the best armor, backpack and belt, and free gun upgrades at any workbench. Choose your perks in a game: Tab, then PERKS.', chr: true };
     }
     const [tag, o] = dec(text);
     if (tag === 'GFI1') {

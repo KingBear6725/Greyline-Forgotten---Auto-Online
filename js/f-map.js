@@ -112,7 +112,19 @@
     g.fillStyle = 'rgba(12,13,10,0.72)'; g.fillRect(8, size - 26, tw, 18); g.fillStyle = '#8f8a76'; g.fillText(tip, 14, size - 13);
     g.fillStyle = '#d8d2bd'; g.fillRect(size - 20 - 1000 * s, size - 16, 1000 * s, 2); g.textAlign = 'right'; g.fillText('1 km', size - 20, size - 21);
   };
+  // (0.23) A click on a place the squad has been to says what it is good for, under the map. True = it was one.
+  const HINT0 = {};
+  function mapAsk(ev, c) {
+    const v = F.mapView, el = document.getElementById('maphint'); if (!v || !el || !F.world) return false; if (!('t' in HINT0)) HINT0.t = el.innerHTML;
+    const r = c.getBoundingClientRect(), x = v.x0 + (ev.clientX - r.left) / r.width * v.size / v.s, z = v.z0 + (ev.clientY - r.top) / r.height * v.size / v.s; let b = null, bd = 26 / v.s;
+    F.world.spots.places.forEach((p, i) => { if (p.kind === 's' || p.kind === 'n' || !F.known[i]) return; const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; b = p; } });
+    const rd = F.rooms.at(x, z, bd); if (rd) { el.textContent = F.rooms.name(rd) + '. ' + F.rooms.say(rd); return true; }
+    if (!b) { el.innerHTML = HINT0.t; return false; }
+    const g = F.placeGood(b), room = F.rooms.by(b); el.textContent = b.name + ': ' + (g ? 'good for ' + g + '.' : 'nothing much to find here.') + (room ? ' ' + room : ''); return true;
+  }
+  F.mapAskOff = () => { const el = document.getElementById('maphint'); if (el && 't' in HINT0) el.innerHTML = HINT0.t; };
   // Dev mode: a click on the map puts you there.
+  F.mapAsk = mapAsk;
   F.mapClick = function (ev, c) {
     const v = F.mapView; if (!F.dev || !v || !F.ctl) return false;
     const r = c.getBoundingClientRect(), x = v.x0 + (ev.clientX - r.left) / r.width * v.size / v.s, z = v.z0 + (ev.clientY - r.top) / r.height * v.size / v.s, w = F.world, t = F.ctl;

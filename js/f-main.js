@@ -73,7 +73,7 @@
     me = F.me = F.mkPlayer(id, S.name); me.local = true; me.here = true;
     F.chr = F.chrFix(F.chr); const prim = F.chr.carry[0];
     F.setLook(me, { uniform: S.uniform, hat: S.hat }, F.WIDS.indexOf(prim));
-    F.squad = F.squad.filter(e => !e.local && e.id !== id); F.squad.push(me); F.squad.sort((a, b) => a.id - b.id); F.bandages = 3;
+    F.squad = F.squad.filter(e => !e.local && e.id !== id); F.squad.push(me); F.squad.sort((a, b) => a.id - b.id); F.bandages = F.beltMax(); F.nades = F.nadeMax();
     mkArsenal(); F.initDoors(); F.initFoes(); F.initVehicles(); F.initFolk(); F.initWild(); ars.life = F.lifeAll; F.initLoot();
     copyMe();
     await ground(ctl.x, ctl.z, 0.3, 'Laying out the ground...');
@@ -82,7 +82,7 @@
   // The guns your character carries (up to four, within the weight limit) with whatever is fitted to them, and the
   // issued Hush. A heavier load slows you a little and tires you sooner, as in Greyline.
   function mkArsenal() {
-    ars = F.ars = new G.Arsenal(F.loadout(), world, fx); if (ctl) ctl.load = F.loadWeight();
+    ars = F.ars = new G.Arsenal(F.loadout(), world, fx); if (ctl) ctl.load = F.carryKg();
     ars.chunks = chunks; ars.playerRef = me; ars.onPlayerHit = F.hurt; ars.heliRef = null; ars.driving = null;
     F.hookArsenal(ars); F.perks.apply();
   }
@@ -386,7 +386,7 @@
     if (F.phys.binoOn) { inp.fire = inp.ads = false; inp.sprint = false; }
     if (me.out || F.phys.stunned()) { inp.fwd = inp.side = 0; inp.fire = inp.ads = inp.jump = inp.jumpPressed = inp.sprint = false; }
     // dev mode: never hurt, never short of anything
-    if (F.dev) { me.hp = 100; F.bandages = 3; for (const Vx of F.veh.list) if (Vx.occ[0] === me.id) Vx.fuel = 100; for (const s of ars.slots) if (s.def.mag) { s.reserve = s.def.mag * (s.def.mags || 1); } if (ars.slot && ars.slot.def.mag) ars.slot.mag = ars.slot.def.mag; }
+    if (F.dev) { me.hp = 100; F.bandages = F.beltMax(); F.nades = F.nadeMax(); for (const Vx of F.veh.list) if (Vx.occ[0] === me.id) Vx.fuel = 100; for (const s of ars.slots) if (s.def.mag) { s.reserve = s.def.mag * (s.def.mags || 1); } if (ars.slot && ars.slot.def.mag) ars.slot.mag = ars.slot.def.mag; }
     if (me.downed) { ctl.stance = 2; if (ars.slot && !ars.slot.def.model.pistol) { const i = ars.slots.findIndex(s => s.def.model.pistol); if (i >= 0) ars.select(i); } }
     // a bandage takes five seconds of your hands
     if (bandT > 0) { const b0 = bandT; bandT -= dt; if (Math.floor(b0 * 1.4) !== Math.floor(bandT * 1.4) && A.ok) A.rip(); if (me.downed || me.out) bandT = 0; else if (bandT <= 0) {
@@ -429,7 +429,7 @@
     interact(dt, playing);
     envNowIfHidden();
     guard('world', () => F.worldTick(dt, env));
-    guard('supplies', () => { F.itemsTick(dt); F.saveTick(dt); }); guard('jobs', () => F.jobTick(dt)); guard('perks', () => F.perks.tick(dt));
+    guard('supplies', () => { F.itemsTick(dt); F.rooms.tick(); F.saveTick(dt); }); guard('jobs', () => F.jobTick(dt)); guard('perks', () => F.perks.tick(dt));
     // weather, and whether there is a roof over you
     let exposed = 0; if (!V && weather.shelter < 0.4) exposed = 1;
     weather.update(dt, F.absH % 96, pose.x, pose.z, exposed, pose.y);
@@ -481,7 +481,8 @@
     if (V && F.phys.flipped(V, dt, held)) return;          // on its side or its roof: push it back over first
     if (V) { const k = F.freeSeat(V); F.prompt = (F.gunSeat(V, k) ? '<b>F</b> man the truck\'s machine gun' : k === 0 ? '<b>F</b> ' + (V.def.two || V.def.id === 'quad' || V.def.id === 'jetski' ? 'get on' : V.def.boat ? 'take' : 'drive') + ' the ' + F.carName(V) : k > 0 ? (F.standSeat(V, k) ? '<b>F</b> climb into the back of the truck' : '<b>F</b> ride in the ' + F.carName(V)) : V.occ.length > 1 ? 'It is full' : 'Someone is on it') + (F.carNote || ''); if (f && k >= 0) F.seatAsk(V.id, k); return; }
     const d = G.nearDoor(world, me.x, me.y, me.z);
-    if (d && d.locked && !d.sealed && F.phys.breach(d, dt, held)) { /* a charge being set */ }
+    if (F.rooms.door(d, dt, held)) { /* a supply room still locked (f-rooms.js) */ }
+    else if (d && d.locked && !d.sealed && F.phys.breach(d, dt, held)) { /* a charge being set */ }
     else if (d && d.locked && !d.sealed) { F.prompt = F.phys.steel(d) ? 'A locked steel door' + (F.packCount('breach') ? '' : ' (it needs a breach charge)') : '<b>F</b> kick the locked door (loud)'; if (f) F.useDoor(d); }
     else if (d && d.sealed && d.lockText) { if (F.morrowTick) F.morrowTick(); F.prompt = d.lockText; }
     else if (d) { if (d.lock === 'morrow' && F.morrowTick) F.morrowTick(); F.prompt = '<b>F</b> ' + (d.open ? 'close' : 'open') + ' the door' + (d.lock === 'morrow' ? ' (keypad: 7316)' : ''); if (f) F.useDoor(d); }

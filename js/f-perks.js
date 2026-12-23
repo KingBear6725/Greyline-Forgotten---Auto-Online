@@ -37,12 +37,13 @@
   function open(pk, b, i) { const r = ROWS.findIndex(q => q.indexOf(i) >= 0); return r === 0 || ROWS[r - 1].some(q => pk[b.p[q][0]]); }
   F.chr = F.chrFix(F.chr);                                          // (read before this file was: now its perks are in)
   const maskOf = pk => { let m = 0; for (const id in pk) if (BIT[id] !== undefined) m |= 1 << BIT[id]; return m; };
+  BIT.heavy = IDS.length;                                            // (0.23) not a perk: heavy armor, told to the host along with them, since it is heard from further off
   // Does this player have a perk? (me: your own. Anyone else: as their machine last said.)
   K.me = id => !!(F.chr.pk && F.chr.pk[id]);
-  K.has = (e, id) => !!e && (e.local ? K.me(id) : !!((e.pk | 0) & (1 << BIT[id])));
+  K.has = (e, id) => !!e && (e.local && id !== 'heavy' ? K.me(id) : !!((e.pk | 0) & (1 << BIT[id])));
 
-  // The pack is as big as the person's back: fourteen slots with Pack mule.
-  Object.defineProperty(F, 'PACK', { get: () => (K.me('mule') ? 14 : 12) }); F.PACKMAX = 14;
+  // The pack is as big as the person's back: two more slots with Pack mule, and two for each level of backpack (0.23).
+  Object.defineProperty(F, 'PACK', { get: () => (K.me('mule') ? 14 : 12) + 2 * F.chr.gear.bp }); F.PACKMAX = 20;
   function packFit() { const R = F.rec; if (!R) return; const n = F.PACK, over = R.pack.slice(n).filter(Boolean); R.pack.length = Math.min(R.pack.length, n); while (R.pack.length < n) R.pack.push(null); if (over.length) F.got(over, ''); F.recChanged(); }
   K.packFit = packFit;
 
@@ -52,7 +53,7 @@
     const a = F.ars, c = F.ctl, me = F.me;
     if (a) { a.recK = K.me('grip') ? 0.9 : 1; a.relK = K.me('quick') ? 0.85 : 1; a.swK = K.me('swap') ? 1 / 0.75 : 1; a.supD = K.me('pin') ? 2.8 : 1.6; a.aimK = K.me('steady') ? 0.75 : 1; }
     if (c) c.staK = K.me('runner') ? 1 / 1.2 : 1;
-    if (me) me.pk = maskOf(F.chr.pk);
+    if (me) me.pk = maskOf(F.chr.pk) | (F.chr.gear.ar === 3 ? 1 << BIT.heavy : 0);
   };
   function changed() { F.saveChr(); K.apply(); packFit(); sayT = 0; if (F.ui) F.ui.refresh(); }
   K.take = function (id) {

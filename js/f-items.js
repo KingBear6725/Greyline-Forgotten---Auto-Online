@@ -15,7 +15,7 @@
     pistol: { n: 'Pistol rounds', st: 150, w: 0.3, d: 'For pistols and submachine guns.' },
     shell: { n: 'Shotgun shells', st: 40, w: 1, d: 'For shotguns.' },
     bolt: { n: 'Crossbow bolts', st: 20, w: 2, d: 'For crossbows. A bolt that has stuck in something can be picked up again.' },
-    band: { n: 'Bandages', st: 5, w: 12, d: 'H uses one: 60 health in five seconds. You carry three on your belt; these are extra.', use: 1 },
+    band: { n: 'Bandages', st: 5, w: 12, d: 'H uses one: 60 health in five seconds. These are extra, besides the ones on your belt.', use: 1 },
     medkit: { n: 'Medkit', st: 2, w: 50, d: 'Mends you fully. Takes eight seconds.', use: 1 },
     shot: { n: 'Revive shot', st: 2, w: 90, d: 'Carried, it gets a downed friend up in one second, and in better shape.' },
     fuel: { n: 'Fuel can', st: 2, w: 30, d: 'Hold F at the back of a car to pour it in.' },
@@ -39,6 +39,9 @@
   };
   // (0.15) An attachment bought from a trader: it never sits in the pack, it goes straight into your kit (F.packAdd).
   for (const a of G.ATTACH || []) IT['att_' + a.id] = { n: a.name, st: 1, w: Math.round(a.price / 4), d: a.note + '. Goes straight into your kit: fit it on the MODS page at a stash box.', att: a.id };
+  // (0.23) materials: carried in a pouch of their own, never in the pack's slots, and stacked five times as high in the stash
+  F.MATS = ['scrap', 'part', 'radio', 'docs', 'silver', 'meds', 'instr']; for (const id of F.MATS) IT[id].mat = 1;
+  const stackOf = id => IT[id].st * (IT[id].mat ? 5 : 1);
   F.PACK = F.PACKMAX = 12;                                        // (fourteen with a perk: f-perks.js)
   F.itemText = (id, n) => (IT[id] ? IT[id].n : id) + (n > 1 || (IT[id] && IT[id].st > 5) ? ' x' + n : '');
   F.itemsText = L => L.map(s => F.itemText(s[0], s[1])).join(', ');
@@ -75,14 +78,14 @@
 
   // ---- slots: a row of [item, how many] or nothing. The pack and the stash are both rows of slots.
   function slotsAdd(A, size, id, n) {
-    const st = IT[id].st; while (A.length < size) A.push(null);
+    const st = stackOf(id); while (A.length < size) A.push(null);
     for (let i = 0; i < size && n > 0; i++) { const s = A[i]; if (s && s[0] === id && s[1] < st) { const k = Math.min(n, st - s[1]); s[1] += k; n -= k; } }
     for (let i = 0; i < size && n > 0; i++) if (!A[i]) { const k = Math.min(n, st); A[i] = [id, k]; n -= k; }
     return n;                                                       // what did not fit
   }
   function slotsTake(A, id, n) { let got = 0; for (let i = A.length - 1; i >= 0 && got < n; i--) { const s = A[i]; if (s && s[0] === id) { const k = Math.min(n - got, s[1]); s[1] -= k; got += k; if (!s[1]) A[i] = null; } } return got; }
   const slotsCount = (A, id) => A.reduce((a, s) => a + (s && s[0] === id ? s[1] : 0), 0);
-  const slotsFix = (A, size) => { const out = []; for (let i = 0; i < size; i++) { const s = A && A[i]; out.push(s && IT[s[0]] && s[1] > 0 ? [s[0], Math.min(s[1] | 0, IT[s[0]].st)] : null); } return out; };
+  const slotsFix = (A, size) => { const out = []; for (let i = 0; i < size; i++) { const s = A && A[i]; out.push(s && IT[s[0]] && s[1] > 0 ? [s[0], Math.min(s[1] | 0, stackOf(s[0]))] : null); } return out; };
   F.slotsCount = slotsCount; F.slotsAdd = slotsAdd; F.slotsTake = slotsTake; F.slotsFix = slotsFix;
 
   // ================================================================ your character: yours in every game
@@ -90,6 +93,7 @@
   // weapons of any kind within the weight limit; the silenced Hush is always issued and weighs nothing), your six
   // saved loadouts, and the rumors you have heard about guns.
   const CK = 'greyline-forgotten-character';
+  F.ARMOR = [0, 120, 200, 300];                                   // (0.23) how much light, medium and heavy armor soaks up before it is worn through
   F.STARTERS = ['kr74', 'mr4', 'hornet5', 'marsh870', 'longbow700', 'drakon', 'kestrel17', 'hush'];
   F.chrFix = function (c) {
     c = c && typeof c === 'object' ? c : {};
@@ -120,6 +124,11 @@
       if (k && Array.isArray(k.w)) for (const s of k.w) { const p = String(s).split('+'); if (G.WEAPON_BY_ID[p[0]] && p[0] !== 'hush' && w.length < G.CARRY_SLOTS && !w.some(q => q.split('+')[0] === p[0])) w.push([p[0]].concat(p.slice(1).filter(a => G.ATTACH_BY_ID[a])).join('+')); }
       o.kits.push(w.length ? { n: String(k.n || 'Loadout ' + (i + 1)).slice(0, 20), w } : null);
     }
+    // (0.23) what the workbench has made of your guns and gear: up to three picks a gun (0 or 1), the level of each piece
+    // of gear, how much the armor has left in it, and the rare parts you hold
+    o.gl = {}; for (const id in c.gl || {}) if (o.guns[id] && Array.isArray(c.gl[id]) && c.gl[id].length) o.gl[id] = c.gl[id].slice(0, 3).map(v => (v ? 1 : 0));
+    const g = c.gear || {}, lv = v => Math.max(0, Math.min(3, v | 0)); o.gear = { ar: lv(g.ar), bp: lv(g.bp), bl: lv(g.bl) };
+    o.arc = Math.max(0, Math.min(F.ARMOR[o.gear.ar], +c.arc || 0)); o.rp = Math.max(0, Math.min(999, c.rp | 0)); if (c.un) o.un = 1;
     // XP and perks (f-perks.js puts them right once it is there)
     if (F.perks) F.perks.fix(c, o); else { o.xp = c.xp; o.pk = c.pk || {}; o.rs = c.rs; }
     return o;
@@ -133,17 +142,28 @@
   F.attFree = function (a, gun) { let used = 0; for (const id in F.chr.fit) if (id !== gun && F.chr.fit[id].indexOf(a) >= 0) used++; return (F.chr.atts[a] | 0) - used; };
   // A gun as the weapons code wants it written: its name, then "+attachment" for each thing fitted.
   F.entry = id => [id].concat(F.chr.fit[id] || []).join('+');
-  F.loadout = () => F.chr.carry.concat('hush').filter(id => id && G.WEAPON_BY_ID[id]).map(F.entry);
+  // (0.23: its upgrades are added here and not in F.entry, which is also how a saved loadout is written)
+  F.gunUps = id => (F.chr.gl[id] || []).map((v, i) => 'u' + (i + 1) + 'ab'[v]);
+  F.loadout = () => F.chr.carry.concat('hush').filter(id => id && G.WEAPON_BY_ID[id]).map(id => [F.entry(id)].concat(F.gunUps(id)).join('+'));
   // A gun of yours with whatever is fitted to it, and what the guns you carry weigh together.
-  F.fitted = id => G.fitWeapon(G.WEAPON_BY_ID[id], F.chr.fit[id] || []);
+  F.fitted = id => G.fitWeapon(G.WEAPON_BY_ID[id], (F.chr.fit[id] || []).concat(F.gunUps(id)));
   F.loadWeight = () => F.chr.carry.reduce((s, id) => s + F.fitted(id).kg, 0);
+  // (0.23) What slows you down: the guns, and medium or heavy armor on top (the limit on guns does not count the armor).
+  F.carryKg = () => F.loadWeight() + [0, 0, 2.5, 6][F.chr.gear.ar];
+  // The belt: bandages, and grenades in pouches of their own. Both are filled again by resting.
+  F.beltMax = () => 3 + F.chr.gear.bl; F.nadeMax = () => F.chr.gear.bl; F.nades = 0;
+  F.armorLeft = () => (F.chr.arc > 0 ? F.chr.arc / F.ARMOR[F.chr.gear.ar] * 100 : F.rec ? F.rec.ar : 0);
+  let chrT = 0; F.chrSoon = () => { chrT = chrT || 3; };           // (kept a moment later: armor wears a little with every hit)
+  addEventListener('pagehide', () => { if (chrT > 0) F.saveChr(); });
   F.gunWord = d => ({ 'Pistols': 'a pistol', 'Submachine guns': 'a submachine gun', 'Assault rifles': 'a rifle', 'Shotguns': 'a shotgun', 'Marksman rifles': 'a marksman rifle', 'Sniper rifles': 'a sniper rifle', 'Machine guns': 'a machine gun', 'Crossbows': 'a crossbow' }[d.group] || 'a gun');
 
   // ================================================================ your pack, on this island
-  const freshRec = () => ({ pack: new Array(F.PACK).fill(null), crates: {}, deals: {}, ar: 0, can: 0 });          // (0.17: can = fuel left in a part-poured can, 0 to 45)
+  const freshRec = () => ({ pack: new Array(F.PACK).fill(null), pouch: {}, crates: {}, deals: {}, ar: 0, can: 0 });          // (0.17: can = fuel left in a part-poured can, 0 to 45)
   F.recFix = function (r) {
     if (!r || typeof r !== 'object') return null;
     const o = freshRec(); o.pack = slotsFix(r.pack, F.PACKMAX); o.ar = Math.max(0, Math.min(100, +r.ar || 0)); o.can = Math.max(0, Math.min(45, +r.can || 0));
+    // (0.23) the pouch, and into it any materials an older save still has in the pack's slots
+    for (const id of F.MATS) { const n = Math.min(9999, ((r.pouch || {})[id] | 0) + slotsTake(o.pack, id, 1e6)); if (n > 0) o.pouch[id] = n; }
     for (const k in r.crates || {}) { const v = r.crates[k]; if (Array.isArray(v)) o.crates[k] = [+v[0] || 0, v[1] | 0]; }
     for (const k in r.deals || {}) { const v = r.deals[k]; if (v && typeof v === 'object') o.deals[k] = { day: v.day | 0, got: Object.assign({}, v.got), news: v.news | 0, xp: v.xp | 0 }; }
     return o;
@@ -155,11 +175,13 @@
   };
   let recDirty = false, recT = 0;
   F.recChanged = function () { recDirty = true; if (F.ui && F.ui.refresh) F.ui.refresh(); };
-  F.packCount = id => (F.rec ? slotsCount(F.rec.pack, id) : 0);
+  F.packCount = id => (!F.rec ? 0 : IT[id] && IT[id].mat ? F.rec.pouch[id] | 0 : slotsCount(F.rec.pack, id));
+  F.pouchList = () => (F.rec ? F.MATS.filter(id => F.rec.pouch[id] > 0).map(id => [id, F.rec.pouch[id]]) : []);
   F.packAdd = function (id, n) { if (!F.rec || !IT[id] || n <= 0) return n;
     if (IT[id].att) { const C = F.chr; if (C) { C.atts = C.atts || {}; C.atts[IT[id].att] = Math.min(9, (C.atts[IT[id].att] | 0) + n); if (F.saveChr) F.saveChr(); } return 0; }
+    if (IT[id].mat) { F.rec.pouch[id] = (F.rec.pouch[id] | 0) + n; F.recChanged(); return 0; }
     const left = slotsAdd(F.rec.pack, F.PACK, id, n); if (left !== n) F.recChanged(); return left; };
-  F.packTake = function (id, n) { if (!F.rec || n <= 0) return 0; const got = slotsTake(F.rec.pack, id, n); if (got) F.recChanged(); return got; };
+  F.packTake = function (id, n) { if (!F.rec || n <= 0) return 0; const P = F.rec.pouch, mat = IT[id] && IT[id].mat, got = mat ? Math.min(n, P[id] | 0) : slotsTake(F.rec.pack, id, n); if (mat && got && !(P[id] -= got)) delete P[id]; if (got) F.recChanged(); return got; };
   F.packFree = () => (F.rec ? F.rec.pack.filter(s => !s).length : 0);
   // Things handed to you (out of a crate, the stash, a bag, a friend's hands). What will not fit goes in a bag at your feet.
   F.got = function (items, text, secs) {
@@ -172,8 +194,15 @@
   F.dropBag = function (items, lost) { const me = F.me; if (!me || !items.length) return; F.op(['drop', Math.round((me.x + Math.sin(me.yaw) * (lost ? 0 : 0.8)) * 10) / 10, Math.round(me.y * 10) / 10, Math.round((me.z - Math.cos(me.yaw) * (lost ? 0 : 0.8)) * 10) / 10, items, lost ? 1 : 0]); };
   // Bleeding out: the pack stays where you fell (the smugglers take it if that is inside one of their places).
   F.losePack = function () {
-    if (!F.rec || F.dev) return; const items = F.rec.pack.filter(Boolean); if (!items.length) return;
-    F.rec.pack = new Array(F.PACK).fill(null); F.recChanged(); F.dropBag(items, true);           // (the host says where it ended up)
+    if (!F.rec || F.dev) return; const items = F.rec.pack.filter(Boolean).concat(F.pouchList()); if (!items.length) return;
+    F.rec.pack = new Array(F.PACK).fill(null); F.rec.pouch = {}; F.recChanged(); F.dropBag(items, true);           // (the host says where it ended up)
+  };
+  // (0.23) At a safehouse box the pouch empties itself into the stash, all but what you took out by hand to carry (F.keep).
+  F.keep = {};
+  F.pouchIn = function () {
+    if (!F.rec) return; const L = [];
+    for (const [id, n] of F.pouchList()) { const k = F.keep[id] = Math.min(F.keep[id] | 0, n); if (n > k) { F.packTake(id, n - k); L.push([id, n - k]); } }
+    if (L.length) F.op(['pin', L]);
   };
   // The belt runs dry: fill it from the pack, a magazine's worth at a time.
   F.beltTick = function () {
@@ -196,18 +225,18 @@
   }
 
   // ================================================================ the island's shared things
-  const freshIsl = () => ({ stash: [], bags: [], clues: [], shut: [0, 0, 0], players: {}, bagN: 1, jb: F.jobFresh ? F.jobFresh() : null, rd: F.rideFresh ? F.rideFresh() : null, st: F.storyFresh ? F.storyFresh() : null });
+  const freshIsl = () => ({ stash: [], bags: [], clues: [], shut: [0, 0, 0], players: {}, bagN: 1, rm: { o: 0, k: 0 }, jb: F.jobFresh ? F.jobFresh() : null, rd: F.rideFresh ? F.rideFresh() : null, st: F.storyFresh ? F.storyFresh() : null });
   F.isl = freshIsl(); F.rec = null;
   let islDirty = false, islT = 0;
   F.stashSize = () => { let n = 0; for (let i = 0; i < 6; i++) if (F.safeMask & (1 << i)) n++; return n * 10; };
-  F.islShared = () => ({ stash: F.isl.stash, bags: F.isl.bags, clues: F.isl.clues, shut: F.isl.shut, fac: F.isl.fac, jb: F.isl.jb, rd: F.isl.rd, st: F.isl.st });
+  F.islShared = () => ({ stash: F.isl.stash, bags: F.isl.bags, clues: F.isl.clues, shut: F.isl.shut, rm: F.isl.rm, fac: F.isl.fac, jb: F.isl.jb, rd: F.isl.rd, st: F.isl.st });
   F.islChanged = function () { islDirty = true; if (F.mapDirty) F.mapDirty(); if (F.ui && F.ui.refresh) F.ui.refresh(); if (F.saveSoon) F.saveSoon(); };
   // A new island (alone, or as the host): nothing in the stash, and your starting kit on your back.
   F.islNew = function () { F.isl = freshIsl(); F.rec = F.startKit(); F.isl.players[F.chr.key] = F.rec; F.bolts.length = 0; };
   // An island that was saved: the host's own pack is in it under their character.
   F.islFromSave = function (s) {
     const o = freshIsl(), i = s || {};
-    o.stash = slotsFix(i.stash, 60); o.clues = (i.clues || []).filter(c => F.CLUES[c]).map(c => c | 0); o.shut = [0, 1, 2].map(k => +(i.shut || [])[k] || 0); o.bagN = (i.bagN | 0) || 1; if (F.facFix) o.fac = F.facFix(i.fac); if (F.jobFix) o.jb = F.jobFix(i.jb); if (F.rideFix) o.rd = F.rideFix(i.rd); if (F.storyFix) o.st = F.storyFix(i.st);
+    o.stash = slotsFix(i.stash, 60); o.clues = (i.clues || []).filter(c => F.CLUES[c]).map(c => c | 0); o.shut = [0, 1, 2].map(k => +(i.shut || [])[k] || 0); o.bagN = (i.bagN | 0) || 1; if (i.rm) o.rm = { o: i.rm.o & 255, k: i.rm.k & 255 }; if (F.facFix) o.fac = F.facFix(i.fac); if (F.jobFix) o.jb = F.jobFix(i.jb); if (F.rideFix) o.rd = F.rideFix(i.rd); if (F.storyFix) o.st = F.storyFix(i.st);
     for (const b of i.bags || []) if (b && Array.isArray(b.it)) o.bags.push({ id: b.id | 0, x: +b.x, y: +b.y, z: +b.z, it: b.it.filter(q => q && IT[q[0]]), own: String(b.own || ''), pk: b.pk ? 1 : 0, stock: b.stock === undefined ? -1 : b.stock | 0 });
     for (const k in i.players || {}) { const r = F.recFix(i.players[k]); if (r) o.players[k] = r; }
     // (0.16.1) a character brought in from another computer has another key: the host's pack is still the one saved as theirs
@@ -241,12 +270,17 @@
         if (!IT[m[1]]) return; const left = slotsAdd(I.stash, F.stashSize(), m[1], Math.max(0, m[2] | 0));
         if (left) give(from, [[m[1], left]], 'The stash is full.'); break;
       }
+      case 'pin': {                                                 // (0.23) a pouch emptied into the stash: what does not fit goes back
+        const back = [], L = Array.isArray(m[1]) ? m[1].filter(q => q && IT[q[0]] && IT[q[0]].mat && q[1] > 0).slice(0, F.MATS.length) : []; if (!L.length) return;
+        for (const q of L) { const l = slotsAdd(I.stash, F.stashSize(), q[0], q[1] | 0); if (l) back.push([q[0], l]); }
+        give(from, back, back.length ? 'The stash is full. Still in your pouch: ' + F.itemsText(back) + '.' : 'Your pouch went into the stash: ' + F.itemsText(L) + '.'); break;
+      }
       case 'sout': {                                                // out of the stash
         const s = I.stash[m[1] | 0]; if (!s || s[0] !== m[2]) return; const n = Math.min(Math.max(1, m[3] | 0), s[1]);
         s[1] -= n; if (!s[1]) I.stash[m[1] | 0] = null; give(from, [[s[0], n]]); break;
       }
       case 'drop': {                                                // a bag put down, or a pack lost by bleeding out
-        const it = (m[4] || []).filter(q => q && IT[q[0]] && q[1] > 0).slice(0, F.PACKMAX); if (!it.length) return;
+        const it = (m[4] || []).filter(q => q && IT[q[0]] && q[1] > 0).slice(0, F.PACKMAX + F.MATS.length); if (!it.length) return;
         const b = { id: I.bagN++, x: +m[1], y: +m[2], z: +m[3], it, own: who, pk: m[5] ? 1 : 0, stock: -1 };
         b.y = w.floorAt(b.x, b.z, b.y + 1.2);
         if (b.pk) {
@@ -303,7 +337,7 @@
   // ================================================================ once a frame
   F.itemsTick = function (dt) {
     if (!F.rec || !F.me) return;
-    F.beltTick(); boltsTick();
+    F.beltTick(); boltsTick(); if (chrT > 0 && (chrT -= dt) <= 0) { chrT = 0; F.saveChr(); }
     if (auth()) { if (islDirty && (islT -= dt) <= 0) { islDirty = false; islT = 0.25; if (N.peers.size) N.send('ist', F.islShared()); } }
     else if (recDirty && (recT -= dt) <= 0) { recDirty = false; recT = 1.2; N.send('irc', F.rec); }
     if (auth() && recDirty) { recDirty = false; if (F.saveSoon) F.saveSoon(); }

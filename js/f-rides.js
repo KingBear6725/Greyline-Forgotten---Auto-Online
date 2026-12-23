@@ -355,12 +355,13 @@
 
   // ---------------------------------------------------------------- the truck's back, as a screen
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  R.html = function (vi, grid) {
+  R.html = function (vi, grid, pouch) {
     const V = V_(vi), A = V ? R.load(V) : [];
-    return '<div class="cols"><div><h2>YOUR PACK</h2>' + grid(F.rec.pack, F.PACK, 'cput') + '<div class="note">Click to load a stack. Shift-click loads half.</div></div><div><h2>IN THE TRUCK  (' + A.filter(Boolean).length + ' of ' + R.CARGO + ' slots)</h2>' + grid(A, R.CARGO, 'cget') + '<div class="note">Click to take a stack. Shift-click takes half. The load stays with this ' + esc(V ? F.carName(V) : 'truck') + ' and belongs to the whole squad. If the truck burns, most of it can be saved from beside it.</div></div></div>';
+    return '<div class="cols"><div><h2>YOUR PACK</h2>' + grid(F.rec.pack, F.PACK, 'cput') + '<div class="note">Click to load a stack. Shift-click loads half.</div>' + pouch('kput', 'Click to load it.') + '</div><div><h2>IN THE TRUCK  (' + A.filter(Boolean).length + ' of ' + R.CARGO + ' slots)</h2>' + grid(A, R.CARGO, 'cget') + '<div class="note">Click to take a stack. Shift-click takes half. The load stays with this ' + esc(V ? F.carName(V) : 'truck') + ' and belongs to the whole squad. If the truck burns, most of it can be saved from beside it.</div></div></div>';
   };
   R.act = function (a, v, ev, vi) {
     if (a === 'cput') { const s = F.rec.pack[+v]; if (!s) return true; const n = ev.shiftKey ? Math.ceil(s[1] / 2) : s[1], id = s[0]; s[1] -= n; if (!s[1]) F.rec.pack[+v] = null; F.recChanged(); F.op(['cgi', vi, id, n]); return true; }
+    if (a === 'kput') { const n = F.packCount(v); if (n && F.packTake(v, n)) F.op(['cgi', vi, v, n]); return true; }
     if (a === 'cget') { const V = V_(vi), s = V && R.load(V)[+v]; if (s) F.op(['cgo', vi, +v, s[0], ev.shiftKey ? Math.ceil(s[1] / 2) : s[1]]); return true; }
     return false;
   };

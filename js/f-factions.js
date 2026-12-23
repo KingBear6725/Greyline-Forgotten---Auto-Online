@@ -549,7 +549,7 @@
     if (!F.world || !F.foes || !F.live()) return;
     if (auth()) hostTick(dt);
     trapMe(dt); folkTalk(dt); X.gunTick();
-    if (dragT > 0 && (dragT -= dt) <= 0) { F.ctl.load = F.loadWeight(); }
+    if (dragT > 0 && (dragT -= dt) <= 0) { F.ctl.load = F.carryKg(); }
     const so = X.sirenOn, A = G.Audio;
     if (so && F.clock < so.until && A && A.ok && A.loop) { const f = H()[so.k]; A.loop('fsiren', 'siren', f.x, F.world.heightAt(f.x, f.z) + 8, f.z, 0.9, 1, false); sirenWas = true; } else if (sirenWas) { sirenWas = false; X.sirenOn = null; }
   };

@@ -532,7 +532,7 @@
   };
   // You wake: mended and restocked.
   F.rested = function (which) {
-    const me = F.me; F.vote = null; me.hp = 100; F.bandages = 3;
+    const me = F.me; F.vote = null; me.hp = 100; F.bandages = F.beltMax(); F.nades = F.nadeMax();
     if (F.ars) for (const s of F.ars.slots) { s.mag = s.def.mag; s.reserve = s.def.mag * s.def.mags; }
     if (F.initWild) F.initWild();                                 // the sheep and the deer are back where they graze
     if (auth() && F.saveIsland) F.saveIsland();

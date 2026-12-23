@@ -317,10 +317,10 @@
   N.on('blx', m => { if (N.mode === 'guest' && m) P.blast(m[0] / 10, m[1] / 10, m[2] / 10, m[3], m[4], false); });
   // ---- locked doors: a wooden one gives way after a few loud kicks; a steel one (the garrison's, or underground) needs a breach charge
   const STEEL = { camp: 1, depot: 1, checkpoint: 1, compound: 1, airfield: 1 };
-  P.steel = d => !!(d.site && (STEEL[d.site.type] || d.y < (d.site.y || 0) - 1.2));
+  P.steel = d => !!d.room || !!(d.site && (STEEL[d.site.type] || d.y < (d.site.y || 0) - 1.2));
   let kickT = 0, charges = [];
   const unlock = (w, d, by) => { d.locked = false; G.setDoor(w, d, true, { by, kick: true, time: 0.15 }); };
-  const askOpen = d => { const w = F.world, i = w.doors.indexOf(d); if (F.auth()) { unlock(w, d, F.me); N.send('dkx', [i]); } else N.send('dkq', [i]); };
+  const askOpen = d => { if (d.room) { F.op(['rmo', d.room, 2]); return; } const w = F.world, i = w.doors.indexOf(d); if (F.auth()) { unlock(w, d, F.me); N.send('dkx', [i]); } else N.send('dkq', [i]); };
   N.on('dkq', (m, from) => { if (!N.isHost() || !m) return; const w = F.world, d = w.doors[m[0] | 0], e = F.byId(from); if (!d || d.sealed) return; if (d.locked) unlock(w, d, e || F.me); N.send('dkx', [m[0]]); });
   N.on('dkx', m => { if (N.mode !== 'guest' || !m || !F.world) return; const d = F.world.doors[m[0] | 0]; if (d) d.locked = false; });
   P.kickDoor = function (d) {
@@ -336,8 +336,8 @@
   };
   // setting a charge: held F at a steel door with one in your pack; it goes off five seconds later
   P.breach = function (d, dt, held) {
-    if (!P.steel(d) || !d.locked || d.sealed || F.packCount('breach') <= 0) return false;
-    F.prompt = 'Hold <b>F</b> to set a breach charge on the steel door' + (F.packCount('lockpick') > 0 ? ' · crouch to pick the lock instead' : '');
+    if (!P.steel(d) || !d.locked || (d.sealed && !d.room) || F.packCount('breach') <= 0) return false;
+    F.prompt = 'Hold <b>F</b> to set a breach charge on the steel door' + (F.packCount('lockpick') > 0 && !d.room ? ' · crouch to pick the lock instead' : '');
     if (held) { P.brT = (P.brT || 0) + dt; F.progress = Math.min(1, P.brT / 3); F.handsBusy = true; if (P.brT >= 3) { P.brT = 0; if (F.packTake('breach', 1)) { charges.push({ d, t: F.clock + 5 }); toast('Charge set. Get back!', 3); P.act('tie', 0.5); } } }
     else P.brT = 0;
     return true;
@@ -430,8 +430,8 @@
   let nadeCd = 0;
   P.throwNade = function () {
     const me = F.me, c = F.ctl; if (!me || me.out || me.downed || F.clock < nadeCd) return;
-    if (F.packCount('frag') <= 0) { toast('No grenades. They turn up in garrison crates, and a workbench can make them.', 2.5); return; }
-    F.packTake('frag', 1); nadeCd = F.clock + 1.1;
+    if (F.nades <= 0 && F.packCount('frag') <= 0) { toast('No grenades. They turn up in garrison crates, and a workbench can make them.', 2.5); return; }
+    if (F.nades > 0) F.nades--; else F.packTake('frag', 1); nadeCd = F.clock + 1.1;
     const cp = Math.cos(c.pitch), sp = Math.sin(c.pitch + 0.18), ey = me.veh >= 0 ? (F.veh.list[me.veh].y + F.veh.list[me.veh].def.eye) : c.eyeY();
     const fx = Math.sin(c.yaw), fz = -Math.cos(c.yaw), v = 15 + Math.max(0, c.pitch) * 4;
     const n = [me.x + fx * 0.4, ey - 0.15, me.z + fz * 0.4, fx * cp * v + c.vx * 0.5, sp * v + 1.5, fz * cp * v + c.vz * 0.5];

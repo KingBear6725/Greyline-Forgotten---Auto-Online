@@ -13,9 +13,9 @@
   // ---------------------------------------------------------------- what can be built
   const UP = B.UP = {
     wb: { n: 'Workbench', f: 0, need: 'the miners\' tool chest', at: 'somewhere about The Mine', L: [
-      ['Make ammunition and car parts out of scrap, and break things down into scrap.', [['part', 3]]],
-      ['Make bandages, medkits and revive shots out of medicine.', [['part', 5], ['meds', 4]]],
-      ['Make tripwire alarms, snares and noise-makers to set out.', [['part', 6], ['radio', 3], ['silver', 2]]]] },
+      ['Make ammunition and car parts out of scrap. Better guns and gear, level 1.', [['part', 3]]],
+      ['Make bandages, medkits and revive shots out of medicine. Better guns and gear, level 2.', [['part', 5], ['meds', 4]]],
+      ['Make tripwire alarms, snares and noise-makers to set out. The best guns and gear, level 3.', [['part', 6], ['radio', 3], ['silver', 2]]]] },
     rd: { n: 'Radio room', f: 1, need: 'a field radio set', at: 'somewhere on Gannet Head', L: [
       ['Hear of landings, stuck trucks and bad weather as they happen, with the place marked on the map.', [['radio', 3], ['part', 1]]],
       ['The map shows who holds every place, and patrols on the move within a kilometer and a half of a safehouse you have found.', [['radio', 5], ['instr', 1]]],
@@ -63,6 +63,36 @@
     [1, [['scrap', 2]], [['lockpick', 2]]], [1, [['scrap', 2]], [['flare', 2]]], [2, [['scrap', 4], ['part', 1]], [['grapple', 1]]], [3, [['radio', 2], ['scrap', 2]], [['scanner', 1]]],
     [1, [['radio', 1]], [['scrap', 4]], 1], [1, [['part', 1]], [['scrap', 3]], 1], [1, [['instr', 1]], [['scrap', 8]], 1], [1, [['silver', 1]], [['scrap', 3]], 1]
   ];
+  // (0.23) What the bench does for one player: their guns and their gear, kept with the character and so good in every game.
+  // Paid out of the stash; the last level of each also takes rare parts, which are the player's own (the supply rooms have them).
+  // What costs what: [materials, rare parts], for levels 1 to 3. The level is also the workbench level it needs.
+  const GUNCOST = [[[['scrap', 8], ['part', 2]], 0], [[['scrap', 14], ['part', 2], ['docs', 1]], 0], [[['scrap', 20], ['part', 3], ['instr', 1]], 1]];
+  const GEAR = B.GEAR = {
+    ar: { n: 'Body armor', L: [['Light', 'takes 40% of what hits you'], ['Medium', 'takes half of what hits you, and lasts longer; a little heavy'], ['Heavy', 'takes 60% and lasts longest; it slows you, and you are heard from further off']],
+      cost: [[[['scrap', 12], ['silver', 1]], 0], [[['scrap', 22], ['part', 3], ['silver', 2]], 0], [[['scrap', 35], ['part', 5], ['instr', 1]], 2]] },
+    bp: { n: 'Backpack', L: [['Bigger', 'two more slots'], ['Large', 'four more slots'], ['Expedition', 'six more slots']],
+      cost: [[[['scrap', 6], ['silver', 1]], 0], [[['scrap', 12], ['silver', 2], ['radio', 1]], 0], [[['scrap', 16], ['silver', 4], ['instr', 1]], 2]] },
+    bl: { n: 'Belt pouches', L: [['Two pouches', '4 bandages and a grenade on your belt'], ['Three pouches', '5 bandages and 2 grenades'], ['Full belt', '6 bandages and 3 grenades']],
+      cost: [[[['scrap', 5], ['meds', 1]], 0], [[['scrap', 10], ['meds', 3], ['silver', 1]], 0], [[['scrap', 14], ['meds', 5], ['silver', 2]], 1]] }
+  };
+  const mendCost = () => [['scrap', Math.max(1, Math.ceil((F.ARMOR[F.chr.gear.ar] - F.chr.arc) / 20))]];
+  // The price of a thing asked for: 'gun', 'ar', 'bp' or 'bl' with its level, or 'mend' with how much scrap.
+  const priceOf = (what, l) => { if (what === 'mend') return [[['scrap', clamp(l, 1, 15)]], 0]; const T = what === 'gun' ? GUNCOST : GEAR[what] && GEAR[what].cost; return (T && T[l - 1]) || null; };
+  // Your side: ask once and wait for the answer; the host takes the materials, then your own machine makes the change.
+  let asked = null;
+  B.ask = function (what, l, id, pick) {
+    if (asked && F.clock - asked.t < 6) return; const p = priceOf(what, l), free = what === 'gun' && F.chr.un; if (!p || (!free && F.chr.rp < p[1])) return;
+    asked = { what, l, id, pick, t: F.clock, free }; if (free) answered([what, l, 1]); else F.op(['upg', what, l]);
+  };
+  function answered(m) {
+    const q = asked, C = F.chr; asked = null; if (!q || !m || m[0] !== q.what || m[1] !== q.l) return; if (!m[2]) { toast('The stash does not hold enough for that.', 3); if (F.ui) F.ui.refresh(); return; }
+    if (!q.free) C.rp = Math.max(0, C.rp - priceOf(q.what, q.l)[1]);
+    if (q.what === 'gun') { const L = C.gl[q.id] || (C.gl[q.id] = []); L[q.l - 1] = q.pick; toast(G.WEAPON_BY_ID[q.id].name + ': ' + G.GUNUP[q.l - 1][q.pick][0].toLowerCase() + ' fitted. It is ready when you close this.', 4); if (F.ui && F.uiOpen) F.ui.rearm = true; else F.rearm(); }
+    else if (q.what === 'mend') { C.arc = F.ARMOR[C.gear.ar]; toast('Your armor is as good as new.', 3); }
+    else { C.gear[q.what] = q.l; if (q.what === 'ar') C.arc = F.ARMOR[q.l]; if (q.what === 'bl') { F.bandages++; F.nades++; } F.perks.packFit(); F.perks.apply(); F.ctl.load = F.carryKg(); toast(GEAR[q.what].n + ': ' + GEAR[q.what].L[q.l - 1][0].toLowerCase() + '. Yours in every game.', 4); }
+    F.saveChr(); if (G.Audio.ok) G.Audio.clink(F.me.x, F.me.y + 1, F.me.z); if (F.ui) F.ui.refresh();
+  }
+  N.on('upk', m => { if (N.mode === 'guest' && F.live()) answered(m); });
   const have = L => L.every(q => F.slotsCount(F.isl.stash, q[0]) >= q[1]), spend = L => { if (!have(L)) return false; for (const q of L) F.slotsTake(F.isl.stash, q[0], q[1]); return true; };
   B.papers = () => F.isl.clues.length; B.wall = () => { const n = B.papers(); return n >= 8 ? 3 : n >= 4 ? 2 : n >= 1 ? 1 : 0; };
   const car = i => { const V = F.veh && F.veh.list[i | 0]; return V && !V.burnt ? V : null; };
@@ -83,6 +113,10 @@
         if (!k) { F.give(from, [], 'The stash does not hold enough for that.'); return false; }
         const out = R[2].map(q => [q[0], q[1] * k]); if (R[3]) { for (const q of out) { const left = F.slotsAdd(F.isl.stash, F.stashSize(), q[0], q[1]); if (left) F.give(from, [[q[0], left]], 'The stash is full.'); } } else { F.give(from, out, 'Made: ' + F.itemsText(out) + '.' + (free ? ' ' + (free > 1 ? free + ' of them' : 'One') + ' used nothing up.' : '')); F.perks.give(4 * k, 'Made something', from); }
         return true;
+      }
+      case 'upg': {                                                 // (0.23) someone's own gun or gear made better: the stash pays, their machine does the rest
+        const l = m[2] | 0, p = priceOf(m[1], l), ok = !!p && s.up.wb >= (m[1] === 'mend' ? 1 : l) && spend(p[0]), r = [m[1], l, ok ? 1 : 0];
+        if (ok && m[1] !== 'mend') F.perks.give(10 * l, 'Workbench', from); if (from === N.me) answered(r); else N.sendTo(from, 'upk', r); return ok;
       }
       case 'btk': {                                                 // fuel cans into the store (already out of the pack), or out
         const n = m[1] | 0; if (s.up.gr < 2 || !n) { if (n > 0) F.give(from, [['fuel', n]]); return false; }
@@ -288,6 +322,34 @@
 
   // ---------------------------------------------------------------- the screens
   const cost = L => L.map(q => { const n = F.slotsCount(F.isl.stash, q[0]); return '<span style="color:var(--' + (n >= q[1] ? 'green' : 'red') + ')">' + esc(IT[q[0]].n.toLowerCase() + ' x' + q[1]) + ' (' + n + ')</span>'; }).join(', ');
+  // (0.23) the bench's two other pages. lv = the level being looked at, what it costs, and what stands in the way of it
+  let sub = 'guns';
+  const price = p => cost(p[0]) + (p[1] ? ', <span style="color:var(--' + (F.chr.rp >= p[1] ? 'green' : 'red') + ')">rare parts x' + p[1] + ' (' + F.chr.rp + ')</span>' : '');
+  const can = (p, l) => S().up.wb >= l && have(p[0]) && F.chr.rp >= p[1];
+  const rare = () => '<div class="note">Rare parts: <span style="color:var(--ink)">' + F.chr.rp + '</span>. They are yours, not the stash\'s. Each of the eight locked supply rooms holds two for every player, once in each world.</div>';
+  function gunsHtml() {
+    const C = F.chr;
+    return '<div class="note">Three levels to a gun, one of two at each. What you pick stays on that gun for good, in every game, along with whatever is fitted at the ARMORY. These are the guns you carry; swap them at the ARMORY to work on another.</div><div class="upg">' + C.carry.map(id => {
+      const b = G.WEAPON_BY_ID[id], L = C.gl[id] || [], n = L.length;
+      let h = '<div class="job"><div class="jt"><b>' + esc(b.name) + '</b><i>' + (n ? 'level ' + n + ' of 3' : 'as it came') + '</i></div>';
+      G.GUNUP.forEach((q, i) => {
+        if (i < n) { const u = q[L[i]]; h += '<p style="color:var(--green)">' + (i + 1) + '.  ' + u[0] + ': ' + u[1](b) + '</p>'; return; }
+        h += '<p' + (i > n ? ' style="opacity:.55"' : '') + '>' + (i + 1) + '.  ' + q.map(u => u[0] + ' (' + u[1](b) + ')').join('  or  ') + '</p>';
+        if (i === n) { const p = GUNCOST[i], ok = C.un || can(p, i + 1); h += '<small>' + (C.un ? 'Free: you used the catch-up code.' : (S().up.wb < i + 1 ? 'Needs a level ' + (i + 1) + ' workbench. ' : '') + 'Takes: ' + price(p)) + '</small><div class="jb">' + q.map((u, k) => '<button data-a="b-gun" data-v="' + id + ':' + (i + 1) + ':' + k + '"' + (ok ? '' : ' disabled') + '>' + u[0].toUpperCase() + '</button>').join('') + '</div>'; }
+      });
+      return h + '</div>';
+    }).join('') + '</div>' + rare();
+  }
+  function gearHtml() {
+    const C = F.chr; let h = '<div class="note">What you wear is yours in every game. The materials come out of the squad\'s stash.</div><div class="upg">';
+    for (const k in GEAR) {
+      const T = GEAR[k], n = C.gear[k]; h += '<div class="job"><div class="jt"><b>' + T.n + '</b><i>' + (n ? T.L[n - 1][0].toLowerCase() : 'none') + '</i></div>' + T.L.map((q, i) => '<p style="' + (i === n - 1 ? 'color:var(--green)' : i > n ? 'opacity:.55' : '') + '">' + (i + 1) + '.  ' + q[0] + ': ' + q[1] + '</p>').join('');
+      if (n < 3) { const p = T.cost[n]; h += '<small>' + (S().up.wb < n + 1 ? 'Needs a level ' + (n + 1) + ' workbench. ' : '') + 'Level ' + (n + 1) + ' takes: ' + price(p) + '</small><div class="jb"><button data-a="b-gear" data-v="' + k + ':' + (n + 1) + '"' + (can(p, n + 1) ? '' : ' disabled') + '>' + (n ? 'IMPROVE IT' : 'MAKE IT') + '</button></div>'; }
+      if (k === 'ar' && n) { const full = F.ARMOR[n], worn = C.arc < full - 0.5, m = mendCost(); h += '<small>' + Math.ceil(C.arc / full * 100) + '% left in it.' + (worn ? ' To mend it takes: ' + cost(m) : '') + '</small>' + (worn ? '<div class="jb"><button data-a="b-mend" data-v="' + m[0][1] + '"' + (have(m) ? '' : ' disabled') + '>MEND IT</button></div>' : ''); }
+      h += '</div>';
+    }
+    return h + '</div>' + rare();
+  }
   B.html = function (tab) {
     const s = S();
     if (tab === 'up') {
@@ -304,7 +366,9 @@
     }
     if (tab === 'wb') {
       const row = (R, i) => { const ok = have(R[1]), no = s.up.wb < R[0]; return '<div class="trow"' + (no ? ' style="opacity:.5"' : '') + '><span>' + esc(F.itemsText(R[2])) + '</span><small>' + (no ? 'needs a level ' + R[0] + ' workbench' : cost(R[1])) + '</small><button data-a="b-mk" data-v="' + i + ':1"' + (ok && !no ? '' : ' disabled') + '>' + (R[3] ? 'BREAK' : 'MAKE') + '</button><button data-a="b-mk" data-v="' + i + ':5"' + (ok && !no ? '' : ' disabled') + '>x5</button></div>'; };
-      return '<div class="cols"><div><h2>MAKE</h2>' + MAKE.map((R, i) => (R[3] ? '' : row(R, i))).join('') + '</div><div><h2>BREAK DOWN INTO SCRAP</h2>' + MAKE.map((R, i) => (R[3] ? row(R, i) : '')).join('') + '<div class="note">Everything comes out of the squad\'s stash. What you make goes into your pack; scrap goes back into the stash. x5 makes up to five.</div><div class="note">Traps and tools are set out from your pack (Tab): click one and press SET IT OUT. Attachments are fitted at the ARMORY as before.</div></div></div>';
+      const T = '<div class="tabs">' + [['guns', 'YOUR GUNS'], ['gear', 'YOUR GEAR'], ['make', 'MAKE THINGS']].map(q => '<button data-a="b-sub" data-v="' + q[0] + '" class="' + (sub === q[0] ? 'on' : '') + '">' + q[1] + '</button>').join('') + '</div>';
+      if (sub === 'guns') return T + gunsHtml(); if (sub === 'gear') return T + gearHtml();
+      return T + '<div class="cols"><div><h2>MAKE</h2>' + MAKE.map((R, i) => (R[3] ? '' : row(R, i))).join('') + '</div><div><h2>BREAK DOWN INTO SCRAP</h2>' + MAKE.map((R, i) => (R[3] ? row(R, i) : '')).join('') + '<div class="note">Everything comes out of the squad\'s stash. What you make goes into your pack; scrap goes back into the stash. x5 makes up to five.</div><div class="note">Traps and tools are set out from your pack (Tab): click one and press SET IT OUT. Attachments are fitted at the ARMORY as before.</div></div></div>';
     }
     const ups = V => (shop(V) >= 3 ? carUps(V).map(U => '<p>' + (V.up & U[0] ? '<span style="color:var(--green)">' + U[1].toLowerCase() + ': fitted</span>' : '<button data-a="b-cr" data-v="' + V.id + ':' + U[0] + '"' + (have(U[3]) ? '' : ' disabled') + '>' + U[1] + '</button> <small>' + U[2] + '. Takes ' + cost(U[3]) + '</small>') + '</p>').join('') : '');
     const here = V => '<div class="job"><div class="jt"><b>' + F.carName(V, true) + '</b><i>fuel ' + Math.round(V.fuel) + '%' + (V.nflat ? ', ' + V.nflat + ' flat' : '') + ', ' + Math.round(clamp(V.hp / V.def.hp, 0, 1) * 100) + '% sound</i></div>' + (shop(V) >= 2 ? '<p>Fill up from the store: hold <b>F</b> at the ' + (V.def.boat ? 'side of the boat' : 'back of the ' + F.carName(V)) + '.</p>' : '') + ups(V) + '</div>';
@@ -345,6 +409,10 @@
   }
   B.act = function (a, v) {
     if (a === 'b-up') { F.op(['bup', v]); return true; }
+    if (a === 'b-sub') { sub = v; return true; }
+    if (a === 'b-gun') { const q = v.split(':'), L = F.chr.gl[q[0]] || []; if (L.length === q[1] - 1) B.ask('gun', +q[1], q[0], +q[2]); return true; }
+    if (a === 'b-gear') { const q = v.split(':'); if (F.chr.gear[q[0]] === q[1] - 1) B.ask(q[0], +q[1]); return true; }
+    if (a === 'b-mend') { B.ask('mend', +v); return true; }
     if (a === 'b-mk') { const q = v.split(':'); F.op(['bmk', +q[0], +q[1]]); return true; }
     if (a === 'b-tk') { if (+v > 0) { if (F.packTake('fuel', 1)) F.op(['btk', 1]); } else F.op(['btk', -1]); return true; }
     if (a === 'b-jk') { if (+v > 0) { if (F.packTake('fuel', 1)) F.op(['bjk', 1]); } else F.op(['bjk', -1]); return true; } if (a === 'b-bk') { const q = v.split(':'); F.op(['bbk', +q[0], +q[1]]); return true; }

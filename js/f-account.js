@@ -11,7 +11,7 @@
   const LIVE = 'https://greyline-saves.greyline-saves.workers.dev';                     // cloud/README.md
   // (another address can be given for testing, but only on this computer: a link must never be able to send saves elsewhere)
   const URL_ = here ? new URLSearchParams(location.search).get('saves') || '' : /example/.test(LIVE) ? '' : location.hostname === 'kingbear6725.github.io' || (location.protocol === 'file:' && /Electron/.test(navigator.userAgent)) ? LIVE : '';
-  const A = F.acct = { on: !!URL_, busy: null, ask: null, older: null, text: '' };
+  const A = F.acct = { on: !!URL_, busy: null, ask: null, older: null, text: '', net: null };          // (net: the last call got an answer 1, got none 0, none made yet null)
   const playing = () => F.state !== 'title';
   if (!URL_) return;
   const AK = 'greyline-forgotten-account', K = F.saveKeys, KEYS = [['ch', K.chr], ['i1', K.isl(0)], ['i2', K.isl(1)], ['i3', K.isl(2)], ['nm', K.names], ['mt', K.meta]], OWN = { slot: 1, gfx: 1, sharp: 1, fps: 1, mouse2: 1 };          // (OWN: settings that belong to one computer)
@@ -48,12 +48,21 @@
 
   // ---- talking to it
   async function call(o, body, ms) {
-    const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 12000); let r, x;
+    const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 12000); let r, x; called = performance.now();
     try { r = await fetch(URL_, { method: 'POST', body: JSON.stringify(o) + (body === undefined ? '' : '\n' + body), signal: c.signal, cache: 'no-store', credentials: 'omit' }); x = await r.text(); }
-    catch (e) { const q = new Error('No connection to the online saves. The game goes on from this computer and sends its saves when you are back.'); q.off = 1; throw q; } finally { clearTimeout(t); }
-    const n = x.indexOf('\n'), h = J(n < 0 ? x : x.slice(0, n)) || { err: 'broken' }; if (n >= 0) h.body = x.slice(n + 1);
+    catch (e) { net(0); const q = new Error('No connection to the online saves. The game goes on from this computer and sends its saves when you are back.'); q.off = 1; throw q; } finally { clearTimeout(t); }
+    const n = x.indexOf('\n'), h = J(n < 0 ? x : x.slice(0, n)) || { err: 'broken' }; if (n >= 0) h.body = x.slice(n + 1); net(h.err === 'broken' ? 0 : 1);
     if (!h.err || h.err === 'newer') return h;
     const q = new Error({ none: 'There is no account with that name. Check the spelling and the number at the end.', slow: 'Too many tries. Wait a minute, then try again.', big: 'Your saves are too big to keep online. Use a save file instead.', name: 'A name is 2 to 14 letters or numbers and starts with a letter.' }[h.err] || 'The online saves are not answering properly. Your saves on this computer are fine.'); q.err = h.err; throw q;
+  }
+  // The Online / Offline sign. It has its own small element: drawing the whole box again would take the typing out of the name field.
+  let called = -1e9;
+  function net(v) { A.net = v; sign(); }
+  function sign() { const el = $('acnet'), s = navigator.onLine === false ? 0 : A.net; if (el) { el.textContent = s === null ? 'Checking...' : s ? 'Online' : 'Offline'; el.style.color = s === null ? '' : s ? 'var(--green)' : 'var(--red)'; } }
+  // Asked again every half minute, but only while somebody can see it. (without a name the answer is "none", which is an answer)
+  async function look() {
+    if (playing() || document.hidden || A.busy || A.gone || navigator.onLine === false || performance.now() - called < 30000 || !$('acct').offsetParent) return;
+    const was = A.net, a = acc(); try { await call({ do: 'look', name: a ? a.name : '' }); } catch (e) { } if (was === 0 && A.net && acc()) sync(true);
   }
   async function send(a, base, keep) {
     const p = pack(), s = sum(p); a.sent = s; setAcc(a);                          // (written down first: if the answer is lost, the next look knows its own work)
@@ -100,7 +109,7 @@
   let show = false, typed = '';
   function draw() {
     const el = $('acct'); if (!el) return; const a = acc(), w = A.busy ? ' disabled' : '', on = navigator.onLine !== false; if ($('acname')) typed = $('acname').value;
-    let h = '<div class="slh">ONLINE SAVES</div>';
+    let h = '<div class="slh">ONLINE SAVES <span id="acnet" style="float:right; letter-spacing:1px"></span></div>';
     if (!a) {
       h += '<div class="row"><input id="acname" type="text" maxlength="19" autocomplete="off" spellcheck="false" aria-label="Account name" placeholder="Bear-4821" value="' + esc(typed) + '"><button data-a="in" style="flex:1"' + (on ? w : ' disabled') + '>LOG IN</button><button data-a="new" style="flex:1"' + (on ? w : ' disabled') + '>MAKE AN ACCOUNT</button></div>';
       h += '<div class="note">' + (on ? 'Only if you want the same saves on every device. There is no password: anyone who types your name gets your saves, so keep it to yourself.' : 'You need a connection to log in. Without one, use the save files and save codes below.') + '</div>';
@@ -111,7 +120,7 @@
     h += '<div class="' + (A.bad ? 'err' : 'note') + '" role="status">' + esc(A.text) + '</div>';
     if (a) h += '<div class="row"><button class="link" data-a="older"' + w + '>' + (A.older ? 'Hide older copies' : 'Older copies') + '</button><button class="link" data-a="out"' + w + '>Log out</button></div>';
     if (a && A.older) h += A.older.length ? A.older.map(q => '<div class="acold"><p><b>' + at(q.at) + '</b> ' + (q.kind === 'day' ? 'nightly copy' : 'put aside') + '<br>' + esc(q.info).replace(/\n/g, '<br>') + '</p><button data-a="back" data-v="' + (q.id | 0) + '"' + w + '>' + (A.sure === q.id ? 'YES, BRING IT BACK' : 'BRING BACK') + '</button></div>').join('') : '<div class="note">None yet. A copy is made every night you have played.</div>';
-    el.innerHTML = h; if (A.ask && !A.shown) { A.shown = 1; el.scrollIntoView({ block: 'nearest' }); }
+    el.innerHTML = h; sign(); if (A.ask && !A.shown) { A.shown = 1; el.scrollIntoView({ block: 'nearest' }); }
   }
   const DO = {
     in: () => { const name = $('acname').value.trim(); if (!name) { A.text = 'Type your account name first.'; draw(); return; } doing(async () => { const h = await call({ do: 'look', name }); setAcc({ name: h.name, v: -1, sum: '' }); await round(true); }, 'Logging in...'); },
@@ -133,7 +142,7 @@
     if (!$('acct')) return; const say = sessionStorage.getItem('gf-acct'); if (say) { sessionStorage.removeItem('gf-acct'); A.text = say; }
     $('acct').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b && DO[b.dataset.a]) DO[b.dataset.a](+b.dataset.v || 0); });
     $('acct').addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter' && ev.target.id === 'acname') DO.in(); });
-    addEventListener('online', () => { draw(); if (F.state) sync(!playing()); }); addEventListener('offline', draw);
+    addEventListener('online', () => { A.net = null; called = -1e9; draw(); if (F.state) sync(!playing()); }); addEventListener('offline', draw);
     // a game waits a moment for what is going on here, and not at all while there is a choice to make
     const wrap = () => { for (const k of ['playSlot', 'startJoin', 'startInvite']) {
       const go = F[k];
@@ -145,6 +154,7 @@
     } };
     const begin = () => { if (!F.ready || !F.playSlot) { setTimeout(begin, 50); return; } wrap(); F.ready.then(() => sync(true)); };
     draw(); begin();
+    setInterval(look, 1000);
     // on the first screen soon after a change, in a game every three minutes; leaving a game comes back through here
     setInterval(() => { const a = acc(); if (!a || !F.state || A.busy || A.ask || A.gone || navigator.onLine === false) return; const t = performance.now() - (A.last || 0); if (t < (playing() ? 180000 : 15000)) return; if (sum(pack()) !== a.sum) sync(!playing()); else A.last = performance.now(); }, 5000);
   });

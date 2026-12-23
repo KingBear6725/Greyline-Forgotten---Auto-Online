@@ -1,9 +1,9 @@
 {
- "version": "0.22.2",
+ "version": "0.22.3",
  "minShell": 1,
  "files": {
-  "index.html": "789bab65b93e18bdb5760440087c9a59f7daaafa4be59ca5730aa4d08e5e53a2",
-  "HOW TO PLAY.txt": "b8b81c614c68931cbb335ad09f2f15fa661fa652938dee7f71854a96524977be",
+  "index.html": "8966f6c6f0e6668d95263bc517ca604c1f2d9ed955a342a46d84ccf545396aa4",
+  "HOW TO PLAY.txt": "a4e003ca3958c300dafdda3019a6d40b05ac64f0a543188c2f22bc90891cd8c2",
   "SOUNDS.txt": "0f1de7c9810b0ae21519161ef655d3794a4c31bdf319cce510b1c8408778e391",
   "app.webmanifest": "c923c163a8906d2cd7c0bf4ed47616a5af6ff2a3675e299d9102022317cadd52",
   "icon-192.png": "f2bf7900543b081e2404b90688207ce79e70649ed5b0c1c77892dbc1b0b45b2a",
@@ -43,8 +43,8 @@
   "js/f-phys.js": "aa22cd8dd9c5f12d7a99a89da68344071bccadfb45425d5d8dc22d840772c719",
   "js/f-rides.js": "3dcb26bd3cb465275c0165b81c5d917fa7b4d174ab2c3205ea7c367c9723abde",
   "js/f-roads.js": "6655a9384d7ea1da294ff8b7c5af322d21b74e2d8de4d3fdf311504641666b0c",
-  "js/f-save.js": "c5df11dff871180eef8049a42a0c2ce573a683d2398c6c1a99c6cce96a572d8b",
-  "js/f-squad.js": "ef7d3ee1bde07ce2604dfeba61bb133cd584d72cf48789f787389379bbaff0da",
+  "js/f-save.js": "b0c1f451105715d4a22dc9bef89298d2a267612b2f8840866b0f5a64ae137d00",
+  "js/f-squad.js": "bba6325d1739941cde407e959ab88ca103aa7b14be13462d2eee687fa5eea0a3",
   "js/f-story.js": "963dd9926a25b381a9990b2b4528bee21932b33c4c35c7a2813c7144c3dfb618",
   "js/f-testisle.js": "65a173d6c2328b314e68bb678d3d061f18caa33a0065cb265feca6b139cab127",
   "js/f-tools.js": "29de5fb5b4ec12a268ceebd8a2da887f9c4d5363d47ef6b782cf9ae0a3fa15ac",

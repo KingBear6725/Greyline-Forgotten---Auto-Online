@@ -85,6 +85,11 @@
   const list = v => v === undefined || Array.isArray(v), obj = v => v == null || (typeof v === 'object' && !Array.isArray(v));
   const islOK = o => obj(o.isl) && !!o.isl && isFinite(+o.absH) && list(o.seen) && list(o.known) && list(o.cars) && list(o.isl.stash) && list(o.isl.bags) && list(o.isl.clues) && list(o.isl.shut) && obj(o.isl.players) && obj(o.isl.fac) && obj(o.isl.st) && obj(o.isl.jb) && obj(o.isl.rd);
   F.importCode = function (text, slot, sure) {
+    // (0.22.3) the catch-up code: everything a character can own. It only adds; perks picked and worlds stay as they are.
+    if (/^\s*unlock[\s-]*everything\s*$/i.test(text || '')) {
+      const C = F.chr; for (const d of G.WEAPONS) C.guns[d.id] = 1; for (const a of G.ATTACH) C.atts[a.id] = 9; C.hints = {}; C.xp = F.perks.FULL; F.saveChr();
+      return { done: 'Unlocked: every gun (' + G.WEAPONS.length + '), nine of every attachment and all ' + F.perks.MAX + ' perk points. Choose your perks in a game: Tab, then PERKS.', chr: true };
+    }
     const [tag, o] = dec(text);
     if (tag === 'GFI1') {
       if (!o || o.fmt !== 1 || !islOK(o)) throw new Error('That island save cannot be read.');

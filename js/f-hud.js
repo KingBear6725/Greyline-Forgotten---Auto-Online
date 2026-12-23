@@ -218,7 +218,7 @@
   // ---- the title screen and the squad menu
   H.error = function (text) { $('titleerr').textContent = text || ''; $('menuerr').textContent = ''; };
   H.loading = function (k, text) { $('bar').style.width = Math.round(Math.max(0, Math.min(1, k)) * 100) + '%'; if (text) $('loadtext').textContent = text; };
-  H.screen = function (name) { for (const s of ['title', 'loading', 'menu']) show(s, s === name, 'flex'); show('hud', name === null || name === 'menu'); show('version', name === 'title'); if (name !== 'title') $('updates').classList.remove('open'); };
+  H.screen = function (name) { for (const s of ['title', 'loading', 'menu']) show(s, s === name, s === 'title' ? 'grid' : 'flex'); show('hud', name === null || name === 'menu'); show('version', name === 'title'); if (name !== 'title') $('updates').classList.remove('open'); };
   // every setting's box shows what is saved
   const SETS = ['sens', 'curs', 'fov', 'vol', 'sfx', 'amb', 'voice', 'gfx', 'sharp', 'invert', 'raw', 'crouchT', 'sprintT', 'aimT', 'txt', 'cb', 'strong', 'fps'];
   H.fillSet = function () { for (const id of SETS) $(id).value = id === 'gfx' ? S.gfx : String(+S[id]); $('fovn').textContent = (+S.fov | 0) + '°'; H.drawBinds(); };
@@ -247,7 +247,7 @@
     // tabs: a row of buttons (data-<key>) that shows one of a set of pages (id prefix + name)
     const tabs = (row, key, pre, on) => { const pick = v => { for (const b of row.querySelectorAll('button')) b.classList.toggle('on', b.dataset[key] === v); for (const b of row.querySelectorAll('button')) { const d = $(pre + b.dataset[key]); if (d) d.style.display = b.dataset[key] === v ? 'block' : 'none'; } if (on) on(v); }; for (const b of row.querySelectorAll('button')) b.onclick = () => pick(b.dataset[key]); return pick; };
     let charTab = 'look';
-    const kitWide = () => { const w = $('p-char').style.display === 'block' && charTab === 'load'; $('tcard').classList.toggle('wide', w); $('tcard').classList.toggle('play', $('p-play').style.display === 'block'); if (w && F.kit) F.kit.mount($('kitpage')); };
+    const kitWide = () => { const w = $('p-char').style.display === 'block' && charTab === 'load'; $('tcard').classList.toggle('play', $('p-play').style.display === 'block'); if (w && F.kit) F.kit.mount($('kitpage')); };
     const page = p => { take(); for (const b of document.querySelectorAll('#tnav button')) b.className = b.dataset.p === p ? 'on' : ''; for (const d of document.querySelectorAll('#tcard .page')) d.style.display = d.id === 'p-' + p ? 'block' : 'none';
       if (p === 'set') $('p-set').appendChild($('setblock')); kitWide(); };
     for (const b of document.querySelectorAll('#tnav button')) b.onclick = () => page(b.dataset.p);

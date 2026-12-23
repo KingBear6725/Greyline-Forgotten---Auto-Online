@@ -28,11 +28,16 @@
     f_burst: { on: [0.04, 0.2, 0.36, 0.53, 0.69, 0.85, 1.01, 1.18], norm: 'hit' },
     h_pistolload: {}, h_rifleload: {}, h_magout: { st: 0.07 }, h_dry: { st: 0.035 }, h_bolt: { st: 0.2 }, h_pump: { st: 0.06 }, h_casing: { st: 0.22 },
     v_car_start: {}, v_truck_start: { st: 0.35 }, v_bike_start: { st: 0.42 }, v_bike_stop: {}, v_door: { st: 0.14 }, v_crash: { st: 0.03 }, v_clank: {}, v_crashglass: {},
-    v_horn: { st: 0.02 }, v_hornbig: { st: 0.1 }, v_skid: { st: 0.06 },
-    v_car_idle: { loop: 1, xf: 0.4, sr: 24000, norm: 'rms' }, v_car_rev: { loop: 1, xf: 0.4, sr: 24000, norm: 'rms' }, v_truck: { loop: 1, xf: 0.4, sr: 24000, norm: 'rms' },
-    v_bike_idle: { loop: 1, xf: 0.4, sr: 24000, norm: 'rms' }, v_bike_rev: { loop: 1, xf: 0.4, sr: 24000, norm: 'rms' }, v_quad: { loop: 1, xf: 0.4, sr: 24000, norm: 'rms' },
-    v_outidle: { loop: 1, xf: 0.5, sr: 24000, norm: 'rms' }, v_outrun: { loop: 1, xf: 0.6, sr: 24000, norm: 'rms' }, v_diesel: { loop: 1, xf: 0.5, sr: 24000, norm: 'rms' },
-    v_jetski: { loop: 1, xf: 0.3, sr: 24000, norm: 'rms' },
+    v_horn: { st: 0.02 }, v_hornbig: { st: 0.1 },
+    // engines and tires: evened out by how loud they sound, not by the deep rumble; hp = the rumble below it cut off,
+    // drift = how much the note climbs in the recording, taken back out so the loop does not wobble
+    v_mini: { loop: 1, xf: 0.4, sr: 24000, norm: 'ear' }, v_escort: { loop: 1, xf: 0.4, sr: 24000, norm: 'ear', hp: 90, drift: 1.073 }, v_jeep: { loop: 1, xf: 0.4, sr: 24000, norm: 'ear' },
+    v_cj5i: { loop: 1, xf: 0.3, sr: 24000, norm: 'ear' }, v_cj5: { loop: 1, xf: 0.3, sr: 24000, norm: 'ear' }, v_caprice: { loop: 1, xf: 0.4, sr: 24000, norm: 'ear' }, v_duster: { loop: 1, xf: 0.4, sr: 24000, norm: 'ear' },
+    v_dragi: { loop: 1, xf: 0.4, sr: 24000, norm: 'ear' }, v_drag: { loop: 1, xf: 0.3, sr: 24000, norm: 'ear' }, v_van: { loop: 1, xf: 0.4, sr: 24000, norm: 'ear' }, v_tractor: { loop: 1, xf: 0.4, sr: 24000, norm: 'ear', hp: 40 },
+    v_truck: { loop: 1, xf: 0.4, sr: 24000, norm: 'ear' }, v_bike_idle: { loop: 1, xf: 0.4, sr: 24000, norm: 'ear' }, v_bike_rev: { loop: 1, xf: 0.4, sr: 24000, norm: 'ear' }, v_quad: { loop: 1, xf: 0.4, sr: 24000, norm: 'ear' },
+    v_outidle: { loop: 1, xf: 0.5, sr: 24000, norm: 'ear' }, v_outrun: { loop: 1, xf: 0.6, sr: 24000, norm: 'ear' }, v_diesel: { loop: 1, xf: 0.5, sr: 24000, norm: 'ear' }, v_jetski: { loop: 1, xf: 0.3, sr: 24000, norm: 'ear' },
+    v_gravel: { loop: 1, xf: 0.5, sr: 24000, norm: 'ear', hp: 120 }, v_screech: { loop: 1, xf: 0.3, norm: 'ear', hp: 600 }, v_scrape: { loop: 1, xf: 0.25, norm: 'ear', hp: 450 },
+    v_bump: { hp: 70 }, v_rattle: { hp: 500 },
     s_grass: { on: [0.13, 0.83, 1.52, 2.3, 3.08, 3.83] }, s_gravel: { on: [0.23, 1.05, 2.16, 3.35, 4.27, 6.37, 7.39, 8.42, 9.43] },
     s_dirt: { on: [0.21, 0.74, 1.26, 2.37, 3.42, 4.11, 4.74, 5.36, 5.98, 6.61, 7.19, 7.8] }, s_wood: { on: [0.04, 0.47, 0.97, 1.5, 2.67, 3.09, 3.6, 4.13, 5.52, 5.98, 6.35, 6.87, 8.46, 8.9] },
     s_stone: { on: [0.12, 0.72, 1.28, 1.83, 2.42, 3.04] }, s_sand: { on: [0.12, 0.45, 0.83, 1.18, 1.51, 1.87, 2.21, 2.54, 3.0, 3.33, 3.72, 4.05, 4.38, 4.7, 5.09] },
@@ -65,7 +70,7 @@
         const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
         const buf = await ctx.decodeAudioData(u.buffer);
         const dot = k.indexOf('.');
-        B[k] = await prep(k, buf, M[k] || (dot > 0 ? { trim: 1 } : {}));
+        B[k] = await prep(k, buf, M[k] || (dot > 0 ? M[k.slice(0, dot)] || { trim: 1 } : {}));
         if (dot > 0) (GR[k.slice(0, dot)] = GR[k.slice(0, dot)] || []).push(k);
       } catch (e) { /* this one stays made in code */ }
     }
@@ -85,8 +90,11 @@
       if (ch === 2) o.set(buf.getChannelData(c).subarray(from));
       else { const nc = buf.numberOfChannels; for (let j = 0; j < nc; j++) { const d = buf.getChannelData(j); for (let i = 0; i < n; i++) o[i] += d[from + i] / nc; } }
     }
-    if (rate !== buf.sampleRate && window.OfflineAudioContext) {
-      const oc = new OfflineAudioContext(ch, Math.ceil(n * rate / buf.sampleRate), rate), s = oc.createBufferSource(); s.buffer = out; s.connect(oc.destination); s.start();
+    if ((rate !== buf.sampleRate || m.hp) && window.OfflineAudioContext) {
+      const oc = new OfflineAudioContext(ch, Math.ceil(n * rate / buf.sampleRate), rate), s = oc.createBufferSource(); s.buffer = out; let to = s;
+      if (m.drift) { s.playbackRate.setValueAtTime(1, 0); s.playbackRate.linearRampToValueAtTime(1 / m.drift, n / buf.sampleRate); }
+      if (m.hp) { for (let i = 0; i < 2; i++) { const f = oc.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = m.hp; to.connect(f); to = f; } if (!m.loop) { const g = oc.createGain(); g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(1, 0.02); g.gain.setValueAtTime(1, n / buf.sampleRate - 0.12); g.gain.linearRampToValueAtTime(0, n / buf.sampleRate); to.connect(g); to = g; } }
+      to.connect(oc.destination); s.start();
       out = await oc.startRendering();
     }
     if (m.loop) out = loopify(out, m.xf || 0.5);
@@ -95,7 +103,12 @@
     for (let c = 0; c < ch; c++) { const d = out.getChannelData(c); for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > pk) pk = v; if (m.norm !== 'hit' || i < hitN) { ss += d[i] * d[i]; cnt++; } } }
     const rms = Math.sqrt(ss / Math.max(1, cnt)) || 1e-4;
     let g = m.norm === 'rms' ? 0.2 / rms : m.norm === 'hit' ? Math.min(1.6 / pk, 0.32 / rms) : 0.95 / (pk || 1);
-    g = Math.min(g, 40);
+    if (m.norm === 'ear') {                        // what is left above 150 Hz sets the level, held back if the deep part would swamp it
+      const d = out.getChannelData(0), al = 1 / (1 + 2 * Math.PI * 150 / out.sampleRate); let x1 = 0, y1 = 0, y2 = 0, z = 0;
+      for (let i = 0; i < d.length; i++) { const y = al * (y1 + d[i] - x1), w = al * (y2 + y - y1); x1 = d[i]; y1 = y; y2 = w; z += w * w; }
+      g = Math.min(0.2 / (Math.sqrt(z / d.length) || 1e-4), 0.45 / rms);
+    }
+    g = Math.min(g, 60);
     for (let c = 0; c < ch; c++) { const d = out.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] *= g; }
     out.on = m.on;
     return out;
@@ -197,30 +210,50 @@
   };
 
   // ---- engines: returns a function the engine loop in audio.js calls with the revs every frame
+  // [idle recording, revving recording, pitch, how much higher the revving one's note is than the idle one's, how much a
+  // harsh one is turned down at high revs]. The two follow one note, so they stay in tune while one fades into the other:
+  // the fourth number is measured from the overtones of the two recordings, and if it is wrong the note drops halfway up the revs. src = what to stop when the loop ends.
   const EN = {
-    eng_car: ['v_car_idle', 'v_car_rev', 1], eng_scout: ['v_car_idle', 'v_car_rev', 1.06], eng_buggy: ['v_car_idle', 'v_bike_rev', 1.2], eng_pickup: ['v_car_idle', 'v_car_rev', 0.88], eng_wagon: ['v_car_idle', 'v_car_rev', 0.92], eng_muscle: ['v_car_idle', 'v_car_rev', 0.8], eng_mudder: ['v_car_idle', 'v_car_rev', 0.72],
-    eng_camper: ['v_truck', null, 1.06], eng_duck: ['v_truck', null, 0.96],
-    eng_truck: ['v_truck', null, 1], eng_armour: ['v_truck', null, 0.95], eng_apc: ['v_truck', null, 0.9], eng_tractor: ['v_truck', null, 0.78],
-    eng_bike: ['v_bike_idle', 'v_bike_rev', 1], eng_quad: ['v_quad', null, 1],
-    eng_rib: ['v_outidle', 'v_outrun', 1], eng_skiff: ['v_diesel', null, 1], eng_boat: ['v_diesel', null, 1], eng_speedboat: ['v_outrun', null, 1.12], eng_jetski: ['v_jetski', null, 1]
+    eng_car: ['v_mini', 'v_escort', 1, 1.53], eng_buggy: ['v_mini', 'v_bike_rev', 1.1, 1.66], eng_scout: ['v_cj5i', 'v_cj5', 1.05, 1.36], eng_wagon: ['v_jeep', 'v_cj5', 0.95, 1.46],
+    eng_pickup: ['v_caprice', 'v_duster', 1, 1.85], eng_muscle: ['v_dragi', 'v_drag', 0.95, 1.57, 0.2], eng_mudder: ['v_duster', 'v_drag', 0.78, 1.73, 0.15],
+    eng_camper: ['v_van', null, 0.9], eng_duck: ['v_truck', 'v_van', 0.92, 1.42], eng_tractor: ['v_tractor', null, 0.85],
+    eng_truck: ['v_truck', null, 1], eng_armour: ['v_truck', null, 0.95], eng_apc: ['v_truck', null, 0.9],
+    eng_bike: ['v_bike_idle', 'v_bike_rev', 1, 1.08, 0.25], eng_quad: ['v_quad', null, 1],
+    eng_rib: ['v_outidle', 'v_outrun', 1, 2.87], eng_skiff: ['v_diesel', null, 1], eng_boat: ['v_diesel', null, 1], eng_speedboat: ['v_outrun', null, 1.12], eng_jetski: ['v_jetski', null, 1]
   };
-  R.engine = function (type, out) {
+  // a gentle overdrive: most of an engine is below what small speakers can play, and this gives it overtones they can
+  const WARM = new Float32Array(1024); for (let i = 0; i < 1024; i++) WARM[i] = Math.tanh((i / 511.5 - 1) * 2.6);
+  const strand = (key, to, src) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = B[key]; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(to); s.start(0, Math.random() * B[key].duration); src.push(s); return { s, g }; };
+  R.engine = function (type, out, src) {
     const e = EN[type]; if (!e || !B[e[0]] || (e[1] && !B[e[1]])) return null;
-    const lay = key => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = B[key]; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(out); s.start(0, Math.random() * B[key].duration); return { s, g }; };
-    const a = lay(e[0]), b = e[1] ? lay(e[1]) : null, r = e[2];
+    const pre = ctx.createGain(), ws = ctx.createWaveShaper(), lp = ctx.createBiquadFilter(), post = ctx.createGain(); ws.curve = WARM; lp.type = 'lowpass'; lp.Q.value = 0.4; pre.gain.value = post.gain.value = 0;
+    pre.connect(ws); ws.connect(lp); lp.connect(post); post.connect(out);
+    const a = strand(e[0], pre, src), b = e[1] ? strand(e[1], pre, src) : null, r = e[2], q = e[3], less = 0.35 + (e[4] || 0);
+    // (how far the note climbs: never so far that the revving recording plays at more than 1.7 times its own speed)
+    const span = b ? Math.min(1.95, 1.7 * q - 0.92) : 1, base = b ? 0.92 : 0.85, x0 = Math.max(1.1, 0.62 * q), x1 = Math.max(1.5, 0.9 * q);
     return function (r01, ld, dop) {
-      const t = ctx.currentTime;
-      if (b) {
-        const x = sstep(0.15, 0.6, r01);
-        a.s.playbackRate.setTargetAtTime(r * (0.92 + r01 * 1.0) * dop, t, 0.05); a.g.gain.setTargetAtTime((1 - x) * (0.7 + 0.3 * ld) * 1.1, t, 0.06);
-        b.s.playbackRate.setTargetAtTime(r * (0.72 + r01 * 0.6) * dop, t, 0.05); b.g.gain.setTargetAtTime(x * (0.6 + 0.4 * ld) * 1.1, t, 0.06);
-      } else {
-        a.s.playbackRate.setTargetAtTime(r * (0.85 + r01 * 0.95) * dop, t, 0.05); a.g.gain.setTargetAtTime((0.6 + 0.3 * ld + r01 * 0.15) * 1.1, t, 0.06);
-      }
+      const t = ctx.currentTime, up = base + r01 * span, note = r * dop * up, x = b ? sstep(x0, x1, up) : 0;
+      a.s.playbackRate.setTargetAtTime(note, t, 0.05); a.g.gain.setTargetAtTime(Math.sqrt(1 - x), t, 0.06);
+      if (b) { b.s.playbackRate.setTargetAtTime(note / q, t, 0.05); b.g.gain.setTargetAtTime(Math.sqrt(x), t, 0.06); }
+      // foot down: harder and brighter; off the gas it falls back. High revs are turned down a little: they carry by themselves, and shots must still cut through
+      pre.gain.setTargetAtTime(0.7 + 0.7 * ld + 0.4 * r01, t, 0.06); lp.frequency.setTargetAtTime(1300 + r01 * 2600 + ld * 3200, t, 0.06); post.gain.setTargetAtTime(0.85 + 0.1 * ld - less * r01, t, 0.06);
     };
   };
+  // Tires letting go: one steady sound that swells and fades. k = { k: how much 0..1, loose: 0 a hard road .. 1 dirt }
+  R.slide = function (out, src) {
+    if (!B.v_screech || !B.v_scrape || !B.v_gravel) return null;
+    const road = strand('v_screech', out, src), grit = strand('v_scrape', out, src), dirt = strand('v_gravel', out, src);
+    return k => {
+      const t = ctx.currentTime, q = c01(k.k), l = c01(k.loose);
+      road.g.gain.setTargetAtTime(q * (1 - l) * 0.8, t, 0.07); road.s.playbackRate.setTargetAtTime(0.9 + q * 0.16, t, 0.15);
+      grit.g.gain.setTargetAtTime(q * l * 0.45, t, 0.07); grit.s.playbackRate.setTargetAtTime(0.85 + q * 0.2, t, 0.15); dirt.g.gain.setTargetAtTime(q * l * 0.9, t, 0.07); dirt.s.playbackRate.setTargetAtTime(1 + q * 0.3, t, 0.15);
+    };
+  };
+  // A jolt over rough ground, and the loose parts of a battered car. pos null = the one you are in.
+  A.bump = (pos, k) => R.play('v_bump', pos, (pos ? 0.8 : 0.5) * k, { ref: 8, max: 70, rate: rnd(0.8, 1.05) });
+  A.rattle = (pos, k) => R.play('v_rattle', pos, (pos ? 0.7 : 0.4) * k, { ref: 6, max: 50, rate: rnd(0.85, 1.3) });
   const oldStarter = A.starter, oldOff = A.engineOff;
-  const START = { wagon: 'v_car_start', car: 'v_car_start', scout: 'v_car_start', pickup: 'v_car_start', buggy: 'v_car_start', truck: 'v_truck_start', armour: 'v_truck_start', apc: 'v_truck_start', tractor: 'v_truck_start', bike: 'v_bike_start', quad: 'v_bike_start' };
+  const START = { muscle: 'v_car_start', mudder: 'v_car_start', camper: 'v_truck_start', duck: 'v_truck_start', wagon: 'v_car_start', car: 'v_car_start', scout: 'v_car_start', pickup: 'v_car_start', buggy: 'v_car_start', truck: 'v_truck_start', armour: 'v_truck_start', apc: 'v_truck_start', tractor: 'v_truck_start', bike: 'v_bike_start', quad: 'v_bike_start' };
   A.starter = function (id, pos) {
     const k = START[id]; if (!A.ok || !k || !B[k]) return oldStarter.call(A, id, pos);
     const o = place(pos, 14, 1); if (o.d > 300) return; play(k, o.dest, o.t, { g: pos ? 0.9 : 0.5, rate: id === 'quad' ? 1.1 : id === 'tractor' ? 0.85 : 1, dur: 1.2 });
@@ -229,12 +262,11 @@
     if (!A.ok || !(id === 'bike' || id === 'quad') || !B.v_bike_stop) return oldOff.call(A, id, pos);
     const o = place(pos, 14, 1); if (o.d > 200) return; play('v_bike_stop', o.dest, o.t, { g: pos ? 0.8 : 0.45, rate: id === 'quad' ? 1.1 : 1 });
   };
-  const oldHorn = A.horn, oldSkid = A.skid, oldSlam = A.slam;
+  const oldHorn = A.horn, oldSlam = A.slam;
   A.horn = function (x, y, z, mine, big) {
     const k = big ? 'v_hornbig' : 'v_horn'; if (!A.ok || !B[k]) return oldHorn.call(A, x, y, z, mine, big);
     const o = mine ? here() : K.at(x, y, z, 70, 1.5); if (o.d > 800) return; play(k, o.dest, o.t, { g: mine ? 0.35 : 0.9 });
   };
-  A.skid = function (x, y, z) { if (!A.ok || !B.v_skid) return oldSkid.call(A, x, y, z); const o = K.at(x, y, z, 12, 0.9); play('v_skid', o.dest, o.t, { g: 0.7, rate: rnd(0.9, 1.1) }); };
   A.slam = function (pos) { if (!A.ok || !B.v_door) return oldSlam.call(A, pos); const o = place(pos, 10, 0.8); if (o.d > 100) return; play('v_door', o.dest, o.t, { g: pos ? 0.8 : 0.5, rate: rnd(0.95, 1.05) }); };
   // a vehicle hitting something hard; big = a proper crash, not a knock
   A.crash = function (x, y, z, big) {

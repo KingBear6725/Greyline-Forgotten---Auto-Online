@@ -522,7 +522,7 @@
     T.drone = st.fl & FL.drone && !(st.fl & FL.droneDown) && st.s >= 3 && st.s < 9 ? droneAt() : null;
     const A = G.Audio; if (A.ok && A.loop) {
       if (T.drone && me && Math.hypot(T.drone[0] - me.x, T.drone[2] - me.z) < 260) A.loop('sydrone', 'drone', T.drone[0], T.drone[1], T.drone[2], 0.7, 1, false);
-      for (const c of T.car) if (me && Math.hypot(c.x - me.x, c.z - me.z) < (c.k === 0 ? 1600 : 500)) A.loop('sycar' + c.id, c.k === 0 ? 'heli' : c.k === 1 ? 'eng_truck' : 'eng_speedboat', c.x, c.y + 1, c.z, c.k === 0 ? 1.1 : 0.8, c.k === 0 ? 1 : c.w > 0 ? 0.3 : 0.8, false);
+      for (const c of T.car) if (me && Math.hypot(c.x - me.x, c.z - me.z) < (c.k === 0 ? 1600 : 500)) A.loop('sycar' + c.id, c.k === 0 ? 'heli' : c.k === 1 ? 'eng_truck' : 'eng_speedboat', c.x, c.y + 1, c.z, c.k === 0 ? 1.1 : 0.45, c.k === 0 ? 1 : c.w > 0 ? 0.3 : 0.8, false);
     }
     if (airWas !== (st.fl & FL.air)) { airWas = st.fl & FL.air; if (F.mapDirty) F.mapDirty(); }
   };

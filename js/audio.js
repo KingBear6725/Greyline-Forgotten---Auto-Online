@@ -3,7 +3,7 @@
 // they are loaded, and these made-in-code ones are the backup if a recording fails to load.
 (function (G) {
   const A = G.Audio = { ok: false, ctx: null };
-  let ctx = null, master, sfx, amb, mus, vox = null, revIn, white, brown, meter, meterBuf, frame = 0, duckG = null, gunBus = null, hrtf = [], cabF = null, cabA = null, surf = 'grass';
+  let ctx = null, master, sfx, amb, mus, vox = null, revIn, white, brown, meter, meterBuf, frame = 0, duckG = null, gunBus = null, hrtf = [], cabA = null, cabG = null, surf = 'grass';
   const Ls = { x: 0, y: 0, z: 0, yaw: 0 }, loops = new Map(), vol = { master: 0.8, sfx: 1, music: 0.7, amb: 1, voice: 1 }, demo = {};
   const AMB = 0.6;                                  // how loud the background is next to effects
   const amp = v => { const g = ctx.createGain(); g.gain.value = isFinite(v) ? v : 0; return g; };          // (a sound from nowhere is simply silent, never an error)
@@ -40,9 +40,9 @@
     meter = ctx.createAnalyser(); meter.fftSize = 2048; meterBuf = new Float32Array(2048); master.connect(meter);
     // The background and the music pass through one gain that dips for an instant under each of your own shots.
     duckG = amp(1); duckG.connect(master);
-    // In the cab of a car, a truck or an armoured car the world outside comes through muffled (cabF, cabA).
-    cabF = filt('lowpass', 20000, 0.5); cabA = filt('lowpass', 20000, 0.5);
-    sfx = amp(vol.sfx); amb = amp(vol.amb * AMB); mus = amp(vol.music); vox = amp(vol.voice); vox.connect(sfx); sfx.connect(cabF); cabF.connect(master); amb.connect(cabA); cabA.connect(duckG); mus.connect(duckG);
+    // Inside a closed car the wind, the rain and the sea come through muffled (cabA, cabG).
+    cabA = filt('lowpass', 20000, 0.5); cabG = amp(1); cabA.connect(cabG);
+    sfx = amp(vol.sfx); amb = amp(vol.amb * AMB); mus = amp(vol.music); vox = amp(vol.voice); vox.connect(sfx); sfx.connect(master); amb.connect(cabA); cabG.connect(duckG); mus.connect(duckG);
     // Your own gun goes through gentle overdrive: denser and louder to the ear without higher peaks.
     const ws = ctx.createWaveShaper(), cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; cv[i] = Math.tanh(x * 2.4) / Math.tanh(2.4); } ws.curve = cv; ws.oversample = '2x';
     // (evened out: your own gun a little lower against everything else)
@@ -126,8 +126,9 @@
   const ENV = { slaps: [[0.22, 0.4], [0.6, 0.25]], open: 0.6, forest: 0, indoor: 0 };
   A.prof = d => prof(d);
   A.setEnv = function (e) { Object.assign(ENV, e); };
-  // k = 1 shut in a cab, 0 in the open. Also what is underfoot, for where spent cases land.
-  A.setCab = function (k) { if (!A.ok) return; const t = ctx.currentTime, f = k > 0.5 ? 1100 : 20000; cabF.frequency.setTargetAtTime(f, t, 0.15); cabA.frequency.setTargetAtTime(k > 0.5 ? 700 : 20000, t, 0.15); };
+  // k = how shut in you are: 0 in the open, 1 in a closed car. Only the weather and the sea, never your engine, guns or voices.
+  A.setCab = function (k) { if (!A.ok) return; const t = ctx.currentTime; cabA.frequency.setTargetAtTime(20000 * Math.pow(0.045, k), t, 0.15); cabG.gain.setTargetAtTime(1 - 0.5 * k, t, 0.15); };
+  // What is underfoot, for where spent cases land.
   A.setSurface = function (s) { surf = s || 'grass'; };
   // The supersonic crack: an instant, hard, bright click.
   function crack(t, dest, k) { nz(t, 0.004, dest, { type: 'highpass', f: 2600, peak: k, a: 0.0002 }); tn(t, 0.006, dest, { type: 'square', f: 1900, f1: 800, peak: k * 0.3, a: 0.0002 }); }
@@ -321,8 +322,6 @@
   // A pane going, and a door on its hinges.
   A.glass = function (x, y, z) { if (!A.ok) return; const o = at(x, y, z, 14, 1.2); nz(o.t, 0.05, o.dest, { type: 'highpass', f: 3800, peak: 0.7 }); for (let i = 0; i < 5; i++) tn(o.t + 0.02 + i * 0.035 + Math.random() * 0.02, 0.12, o.dest, { type: 'triangle', f: 2600 + Math.random() * 3200, f1: 1800 + Math.random() * 1500, peak: 0.12 }); nz(o.t + 0.08, 0.3, o.dest, { type: 'bandpass', f: 5200, q: 2, peak: 0.16, a: 0.03 }); };
   A.door = function (x, y, z) { if (!A.ok) return; const o = at(x, y, z, 8, 1); tn(o.t, 0.22, o.dest, { type: 'sawtooth', f: 210, f1: 150, peak: 0.07, a: 0.04 }); nz(o.t + 0.2, 0.06, o.dest, { type: 'lowpass', f: 900, peak: 0.4 }); tn(o.t + 0.2, 0.08, o.dest, { f: 120, f1: 70, peak: 0.3 }); };
-  // Tyres sliding over loose ground.
-  A.skid = function (x, y, z) { if (!A.ok) return; const o = at(x, y, z, 12, 0.9); nz(o.t, 0.3, o.dest, { type: 'bandpass', f: 1100, f1: 500, q: 0.7, peak: 0.4, a: 0.04 }); nz(o.t, 0.25, o.dest, { type: 'highpass', f: 2800, peak: 0.12, a: 0.05 }); };
   A.thud = function (x, y, z, level) { if (!A.ok) return; const o = at(x, y, z, 10, level || 1); nz(o.t, 0.2, o.dest, { type: 'lowpass', f: 600, f1: 150, peak: 0.8 }); tn(o.t, 0.15, o.dest, { f: 110, f1: 45, peak: 0.7 }); nz(o.t, 0.08, o.dest, { type: 'highpass', f: 2500, peak: 0.25 }); };
 
   // ---- voices: wordless shouts, grunts and cries. A buzz like vocal cords, shaped by three mouth resonances
@@ -451,11 +450,12 @@
         g.gain.setTargetAtTime(0.04 + 0.1 * s * (0.4 + 0.6 * Math.min(1, q.load)), t, 0.05); g2.gain.setTargetAtTime(0.03 * s, t, 0.05);
         const sf = q.surf === 'gravel' ? [2600, 0.8, 0.32] : q.surf === 'mud' ? [380, 1.1, 0.3] : [950, 0.5, 0.12]; tf.frequency.setTargetAtTime(sf[0], t, 0.1); tg.gain.setTargetAtTime(Math.max(0, Math.min(1, q.tyre || 0)) * sf[2], t, 0.08);
       };
-    } else if (type === 'squeal') {
-      // tyres losing grip on hard ground: a tight, wavering screech
+    } else if (type === 'slide') {
+      // tires letting go: the recordings (audio-rec.js), or until they are in, a tight, wavering screech
+      const rec = A.rec && A.rec.slide && A.rec.slide(out, v.src); if (rec) { v.rate = rec; return v; }
       const f = filt('bandpass', 1900, 7), g = amp(0); nsrc(white).connect(f); f.connect(g); g.connect(out);
       const o = osc('sine', 1650), og = amp(0), lfo = osc('sine', 6.5), lg = amp(60); lfo.connect(lg); lg.connect(o.frequency); o.connect(og); og.connect(out);
-      v.rate = k => { const t = ctx.currentTime, q = Math.max(0, Math.min(1, +k || 0)); g.gain.setTargetAtTime(q * 0.5, t, 0.05); og.gain.setTargetAtTime(q * 0.06, t, 0.05); f.frequency.setTargetAtTime(1700 + q * 500, t, 0.1); };
+      v.rate = k => { const t = ctx.currentTime, q = Math.max(0, Math.min(1, k.k || 0)) * (1 - 0.6 * k.loose); g.gain.setTargetAtTime(q * 0.5, t, 0.05); og.gain.setTargetAtTime(q * 0.06, t, 0.05); f.frequency.setTargetAtTime(1700 + q * 500, t, 0.1); };
     } else if (type === 'wind') {
       // the wind in your ears on a bike or a quad at speed
       const f = filt('highpass', 700, 0.5), g = amp(0), f2 = filt('lowpass', 260), g2 = amp(0); nsrc(white).connect(f); f.connect(g); g.connect(out); nsrc(brown).connect(f2); f2.connect(g2); g2.connect(out);
@@ -498,7 +498,7 @@
       // k: a number (old style, 0..1 speed) or { rpm 0..1, load 0..1, tyre 0..1, surf: road | gravel | mud | water, dop: doppler }
       v.rate = k => {
         const t = ctx.currentTime, o = typeof k === 'number' ? { rpm: k, load: 0.5, tyre: k, surf: 'road' } : k, dop = o.dop || 1;
-        if (!rec && A.rec && A.rec.ready) { rec = A.rec.engine(type, out); if (rec) { syn.gain.value = 0.1; rk = 0.25; } }
+        if (!rec && A.rec && A.rec.ready) { rec = A.rec.engine(type, out, v.src); if (rec) { syn.gain.value = 0.05; rk = 0.25; } }
         const r01 = Math.max(0, Math.min(1.1, o.rpm)), rpm = S.idle + (S.red - S.idle) * r01, fq = rpm / 60 * S.fire * dop, ld = Math.max(0, Math.min(1, o.load));
         o1.frequency.setTargetAtTime(fq, t, 0.04); o2.frequency.setTargetAtTime(fq * 0.5, t, 0.04); o3.frequency.setTargetAtTime(fq * 2, t, 0.04); o4.frequency.setTargetAtTime(fq * 3.02, t, 0.04);
         f.frequency.setTargetAtTime(220 + fq * 3 + ld * 2400 * S.bright, t, 0.05);

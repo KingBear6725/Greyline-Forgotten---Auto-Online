@@ -717,11 +717,14 @@
     world.weightsAt(ctl.x, ctl.z, w3); let b = 0; for (let k = 1; k < world.nb; k++) if (w3[k] > w3[b]) b = k;
     return world.chain[b] === 'coast' && ctl.y < 3.5 ? 'sand' : 'grass';
   }
+  // The seats with a roof and windows round them, by vehicle (seats from this number on are outside). Not listed: all open.
+  const CAB = { car: 9, wagon: 9, muscle: 9, camper: 9, armour: 9, apc: 9, pickup: 2, truck: 2, mudder: 2 };
   function gearbox(V, dt) {
     const d = V.def, n = 4, s = Math.abs(V.v), top = d.vmax * 1.02;
     if (V.gear === undefined) { V.gear = 1; V.rpm = 0; V.shiftT = 0; V.thr0 = 0; V.blip = 0; }
     const span = top / n * 1.3, lo = (V.gear - 1) / n * top * 0.82, want = s < 0.3 ? 0 : clamp((s - lo) / span, 0, 1.05);
-    if (want > 0.92 && V.gear < n) { V.gear++; V.shiftT = 0.16; V.shifted = 1; } else if (want < 0.28 && V.gear > 1) { V.gear--; V.shifted = -1; }
+    // (a moment in each gear, and well slowed down before the one below: it must not hunt between two)
+    V.gearT = (V.gearT || 0) + dt; if (V.gearT > 0.6 && want > 0.92 && V.gear < n) { V.gear++; V.gearT = 0; V.shiftT = 0.24; V.shifted = 1; } else if (V.gearT > 0.6 && want < 0.14 && V.gear > 1) { V.gear--; V.gearT = 0; V.shifted = -1; }
     if (V.shiftT > 0) V.shiftT -= dt;
     const thr = Math.abs(V.thr || 0); if (thr > 0.6 && V.thr0 < 0.25 && !(V.blipCd > 0)) { V.blip = 0.22; V.blipCd = 1.5; }
     if (V.blipCd > 0) V.blipCd -= dt; V.thr0 = thr; if (V.blip > 0) V.blip -= dt;
@@ -735,7 +738,7 @@
     for (const e of ars.ev) if (e.t === 'whiz' && H.shotAt) H.shotAt(e.a);
     if (!A.ok) { ars.ev.length = 0; foes.ev.length = 0; veh.ev.length = 0; world.events.length = 0; return; }
     A.listener(pose.x, pose.y, pose.z, pose.yaw);
-    const inCar = me.veh >= 0; A.setCab(0); if (!inCar) A.setSurface(surface()); F.phys.radioCheck();
+    const inCar = me.veh >= 0, myV = inCar ? veh.list[me.veh] : null, shut = myV && me.seat < (CAB[myV.def.id] || 0) ? (myV.glassOff ? 0.35 : 1) : 0; A.setCab(shut); if (!inCar) A.setSurface(surface()); F.phys.radioCheck();
     const def = ars.slot.def; let hits = 0;
     for (const e of ars.ev) {
       if (e.t === 'shot') A.gun(def, e.sup); else if (e.t === 'hit') { if (hits++ < 5) { A.impact(e.kind, e.x, e.y, e.z, e.m); if (e.kind === 2 && Math.random() < 0.28) A.ricochet(e.x, e.y, e.z); } } else if (e.t === 'whiz') A.passBy(e.v, e.dmg, e.side); else if (e.t !== 'knife' && e.t !== 'xbolt') A.weapon(e);
@@ -755,7 +758,7 @@
     }
     world.events.length = 0;
     const VDMG = { 'front tire': 'A front tire is shot out.', 'back tire': 'A back tire is shot out.', engine: 'The engine is hit. It is losing power.', fire: 'The engine is on fire! Get out before the fuel goes up.', wheel: 'A wheel is torn off! It drags and pulls to one side.' };
-    for (const e of veh.ev) { if (e.t === 'vdmg') { if (VDMG[e.what]) H.toast(VDMG[e.what], 3); if (e.what === 'front tire' || e.what === 'back tire') A.hiss(F.me.x, F.me.y, F.me.z); continue; } if (e.t === 'glass') { A.glass(e.x, e.y, e.z); continue; } if (e.t === 'horn') { if (A.horn) A.horn(e.x, e.y, e.z, e.v); continue; } if (e.t === 'blow') A.explosion(e.x, e.y, e.z, true); else if (e.t === 'skid') A.skid(e.x, e.y, e.z); else if ((e.t === 'crash' || e.t === 'land') && A.crash) A.crash(e.x, e.y, e.z, e.t === 'crash'); else if (e.x !== undefined) A.thud(e.x, e.y, e.z, e.t === 'land' ? 0.5 : 1); }
+    for (const e of veh.ev) { if (e.t === 'vdmg') { if (VDMG[e.what]) H.toast(VDMG[e.what], 3); if (e.what === 'front tire' || e.what === 'back tire') A.hiss(F.me.x, F.me.y, F.me.z); continue; } if (e.t === 'glass') { A.glass(e.x, e.y, e.z); continue; } if (e.t === 'horn') { if (A.horn) A.horn(e.x, e.y, e.z, e.v); continue; } if (e.t === 'blow') A.explosion(e.x, e.y, e.z, true); else if ((e.t === 'crash' || e.t === 'land') && A.crash) A.crash(e.x, e.y, e.z, e.t === 'crash'); else if (e.x !== undefined) A.thud(e.x, e.y, e.z, e.t === 'land' ? 0.5 : 1); }
     veh.ev.length = 0;
     // your own feet
     const sp = Math.hypot(ctl.vx, ctl.vz);
@@ -778,12 +781,21 @@
       else if (run && !V.engOn) { V.engOn = true; V.startT = 0.85; if (dist < 300) A.starter(id, pos); }
       else if (!run && V.engOn) { V.engOn = false; if (dist < 200 && V.hp > 0) A.engineOff(id, pos); }
       if (!run || (!mine && dist > 480)) return;
-      const rpm = gearbox(V, dt), RV = V.snd || (V.snd = {}); RV.rpm = rpm; RV.load = Math.abs(V.thr || 0) > 0.1 ? 1 : 0.1; RV.tyre = Math.abs(V.v) / d.vmax;
+      const rpm = gearbox(V, dt), RV = V.snd || (V.snd = {}); RV.rpm = rpm; RV.load = Math.abs(V.thr || 0) > 0.1 && !(V.shiftT > 0) ? 1 : 0.1; RV.tyre = Math.abs(V.v) / d.vmax;
       RV.surf = world.waterAt(V.x, V.z) > world.heightAt(V.x, V.z) + 0.15 ? 'water' : V.onRoad ? 'road' : weather.wet > 0.4 ? 'mud' : 'gravel';
       RV.spin = RV.surf !== 'road' && Math.abs(V.thr || 0) > 0.7 && Math.abs(V.v) < d.vmax * 0.35 ? 1 : 0;
-      let lvl = mine ? 0.4 : 1.1;
+      let lvl = mine ? 0.55 : 0.45;
       if (V.startT > 0) { V.startT -= dt; const caught = V.startT < 0.35; lvl *= caught ? 1 : 0.02; RV.rpm = caught ? 0.25 + V.startT : 0; }
       if (mine) A.loop('mine', type, 0, 0, 0, lvl, RV, true); else A.loop('v' + i, type, V.x, V.y + 0.8, V.z, lvl, RV, false);
+      if (!d.boat) {
+        // tires letting go: one steady sound for as long as it lasts. Only a turn with the brake on that asks for about twice
+        // the grip there is, or really going sideways at speed: a plain turn held all the way over stays quiet, wet or dry.
+        const av = Math.abs(V.v), side = V.air > 0 ? 0 : clamp(Math.max(V.braking && Math.abs(V.steer) > 0.3 ? ((V.over || 0) - 1.9) / 0.5 : 0, (Math.abs(V.slip || 0) - 3.5) / 2.5), 0, 1) * clamp((av - 5) / 5, 0, 1); V.sld = Math.max(side, (V.sld || 0) - dt * 2.2);
+        if (V.sld > 0.02 && (mine || dist < 160)) { const S = V.sldR || (V.sldR = {}); S.k = V.sld; S.loose = RV.surf === 'road' ? 0 : 1; if (mine) A.loop('mslide', 'slide', 0, 0, 0, 0.7, S, true); else A.loop('s' + i, 'slide', V.x, V.y + 0.3, V.z, 0.6, S, false); }
+        // jolts over rough ground (0.01 is a dip in a field, 0.05 and up a ditch or a landing), never two at once; a battered car rattles with them
+        const jolt = Math.abs(V.svy || 0); V.bmpT = (V.bmpT || 0) - dt;
+        if (jolt > (V.onRoad ? 0.05 : 0.011) && av > 4 && V.bmpT <= 0 && (mine || dist < 60) && A.bump) { V.bmpT = 0.5 + Math.random() * 0.9; A.bump(pos, clamp(0.3 + jolt * 14, 0.35, 1)); if (V.hp < d.hp * 0.6) A.rattle(pos, 1 - V.hp / d.hp); }
+      }
       if (V.shifted) { if ((mine || dist < 120) && V.shifted > 0) A.shift(pos, false); V.shifted = 0; }
     });
     // wind, sea, birds, rain
@@ -791,7 +803,7 @@
       const nt = 1 - sm(-0.05, 0.14, env.sunH), day = 1 - nt, w = { forest: 0, coast: 0, moor: 0 };
       world.weightsAt(pose.x, pose.z, w3); for (let k = 0; k < world.nb; k++) w[world.chain[k]] = w3[k];
       const alt = pose.y - world.heightAt(pose.x, pose.z), dry = 1 - Math.max(weather.rain, weather.snow);
-      amb.wind = clamp(0.25 + 0.5 * (w.moor * 0.8 + w.coast * 0.7) - w.forest * 0.15 + alt / 220 + sp / 28 + weather.wind * 0.7, 0, 2);
+      amb.wind = clamp(0.25 + 0.5 * (w.moor * 0.8 + w.coast * 0.7) - w.forest * 0.15 + alt / 220 + sp / 28 * (1 - 0.6 * shut) + weather.wind * 0.7, 0, 2);
       amb.water = F.waterFx ? F.waterFx(dt, pose.x, pose.z) : 0; amb.forest = w.forest; amb.crickets = nt * dry * (1 - w.coast * 0.6) * (alt < 40 ? 1 : 0.4); amb.cicadas = 0; amb.frogs = 0; amb.fire = 0;
       amb.surf = clamp(w.coast * 1.3, 0, 1); amb.rain = weather.rain; amb.grit = weather.snow * 0.6; amb.shelter = weather.shelter;
       amb.birds = dry * day * (w.forest + w.moor * 0.4 + w.coast * 0.3) * (alt < 40 ? 1 : 0.3); amb.gulls = day * amb.surf * dry;

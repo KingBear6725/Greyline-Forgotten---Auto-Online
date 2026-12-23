@@ -361,7 +361,7 @@
   function tick(dt) {
     const L = R.L, me = F.me; if (!L || over) return;
     if (R.ph >= 2) R.t = Math.max(0, R.t - dt); R.boat += ((R.ph === 3 ? 1 : R.ph === 2 ? 1 - Math.min(1, R.t / 25) : 0) - R.boat) * Math.min(1, dt * 2);
-    const A = G.Audio; if (A.ok && A.loop) { if (F.clock < sirenT) A.loop('fsiren', 'siren', L.base[0], L.S[0].y + 8, L.base[1], 0.9, 1, false); if (R.ph >= 2) { const b = boatAt(); A.loop('rdboat', 'eng_truck', b[0], 1, b[1], 0.8, 0.8, false); } }
+    const A = G.Audio; if (A.ok && A.loop) { if (F.clock < sirenT) A.loop('fsiren', 'siren', L.base[0], L.S[0].y + 8, L.base[1], 0.9, 1, false); if (R.ph >= 2) { const b = boatAt(); A.loop('rdboat', 'eng_truck', b[0], 1, b[1], 0.5, 0.8, false); } }
     if (!auth() || (slowT -= dt) > 0) return; slowT = 0.25;
     const up = F.squad.filter(e => e.here && !e.downed && !e.out);
     // the men sent after you make for the beach at a run until they see somebody

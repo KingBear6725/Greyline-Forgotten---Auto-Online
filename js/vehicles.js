@@ -672,7 +672,6 @@
             // spray thrown up from the wheels through standing water after rain
             const pud = this.mil.weather ? this.mil.weather.puddle || 0 : 0;
             if (pud > 0.25 && av > 5 && (V.sprT = (V.sprT || 0) - dt) <= 0) { V.sprT = 0.07 / pud; for (const s of d.two ? [0] : [-1, 1]) this.fx.puff(V.x - sy * d.wb * 0.45 + cy * s * d.wid * 0.45, V.y + 0.2, V.z + cy * d.wb * 0.45 + sy * s * d.wid * 0.45, 1, 0.6 + av / 14); }
-            if (sliding && av > 7 && (V.skT -= dt) <= 0) { V.skT = 0.3; this.ev.push({ t: 'skid', x: V.x, y: V.y + 0.2, z: V.z }); }
             // a puff from the exhaust pulling away
             const e = d.model.ex;
             if (e && V.thr > 0.2 && av < 7 && V.hp > 0 && (V.driver || V === driven) && (V.exT -= dt) <= 0) { V.exT = 0.2; this.basis(V); this.fx.puff(V.x + V.r[0] * e[0] + V.u[0] * e[1] + V.f[0] * e[2], V.y + V.r[1] * e[0] + V.u[1] * e[1] + V.f[1] * e[2], V.z + V.r[2] * e[0] + V.u[2] * e[1] + V.f[2] * e[2], 3, 0.3); }

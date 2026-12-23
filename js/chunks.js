@@ -388,7 +388,8 @@
         R.draw(s.mesh);
       }
     }
-    draw(planes) {
+    // under: draws what is part way under water, before the water goes over it (people swimming)
+    draw(planes, under) {
       const R = this.R, q = this.q, w = this.world, vis = [];
       for (const ch of this.map.values()) {
         const x0 = ch.cx * CHM, z0 = ch.cz * CHM, y0 = w.cMin[ch.key] - 12, y1 = w.cMax[ch.key] + 50;
@@ -435,6 +436,7 @@
       R.fade(sr ? sr * 0.8 : -1, sr ? sr * 0.97 : 0, G.settings.shadows ? q.nearR * 0.7 : -3, G.settings.shadows ? q.nearR * 0.95 : -2, 0);
       for (const ch of vis) if (ch.ps && ch.ps !== 1) R.draw(ch.ps);
       R.shadowEnd();
+      if (under) { R.objBegin(); under(); R.objEnd(); }
       R.waterBegin();
       R.fade(-1, 0, q.view * 0.9, q.view, 0);
       for (const ch of vis) { const m = ch.w[ch.lod] || ch.w[0] || ch.w[1] || ch.w[2]; if (m && m !== 1) R.draw(m); }

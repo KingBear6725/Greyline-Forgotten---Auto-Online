@@ -93,8 +93,9 @@
     const env = F.R && F.R.env, night = env ? 1 - Math.min(1, Math.max(0, (env.sunH + 0.05) / 0.19)) : 0, wx = F.weather, dry = !wx || (wx.rain < 0.1 && wx.snow < 0.1);
     w.weightsAt(me.x, me.z, w3); const iF = w.chain.indexOf('forest'), wood = iF >= 0 ? w3[iF] : 0, gh = w.surfAt(me.x, me.z), n = fx();
     const wantB = night > 0.6 && dry && me.y - gh < 30 ? [10, 26, 44][n] * (0.4 + wood * 0.8) : 0, wantL = dry || !wx ? [4, 12, 22][n] * Math.max(0, wood - 0.25) : 0;
-    while (L.bugs.length < wantB) { const a = Math.random() * TAU, d = 3 + Math.random() * 22, x = me.x + Math.cos(a) * d, z = me.z + Math.sin(a) * d, h = w.surfAt(x, z);
-      if (w.waterAt(x, z) > h) { if (L.bugs.length > wantB - 1) break; continue; } L.bugs.push({ x, z, y: h + 0.4 + Math.random() * 1.6, h, ph: Math.random() * 9, sp: 0.4 + Math.random() * 0.5, yaw: a }); }
+    // (a set number of tries: out at sea there is no dry land in reach, and looking until one was found froze the game)
+    for (let i = 0; i < 40 && L.bugs.length < wantB; i++) { const a = Math.random() * TAU, d = 3 + Math.random() * 22, x = me.x + Math.cos(a) * d, z = me.z + Math.sin(a) * d, h = w.surfAt(x, z);
+      if (w.waterAt(x, z) > h) continue; L.bugs.push({ x, z, y: h + 0.4 + Math.random() * 1.6, h, ph: Math.random() * 9, sp: 0.4 + Math.random() * 0.5, yaw: a }); }
     for (let i = L.bugs.length - 1; i >= 0; i--) { const b = L.bugs[i]; b.yaw += (Math.random() - 0.5) * dt * 3; b.x += Math.sin(b.yaw) * b.sp * dt; b.z -= Math.cos(b.yaw) * b.sp * dt; b.y += Math.sin(tNow * 0.9 + b.ph) * dt * 0.25;
       if (L.bugs.length > wantB || Math.hypot(b.x - me.x, b.z - me.z) > 30) L.bugs.splice(i, 1); }
     while (L.leaves.length < wantL) { const a = Math.random() * TAU, d = 2 + Math.random() * 16, x = me.x + Math.cos(a) * d, z = me.z + Math.sin(a) * d, h = w.surfAt(x, z);

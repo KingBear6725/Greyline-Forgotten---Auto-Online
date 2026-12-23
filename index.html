@@ -187,7 +187,7 @@
   body.strong #hitmark { transform: scale(1.7); } body.strong #seenbar { height: 8px; } body.strong #seentext { font-weight: bold; }
   #binoc { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 1; }
   #binoc::before { content: ''; position: absolute; inset: 0; background: #050505; -webkit-mask: radial-gradient(circle at calc(50% - 15vh) 50%, transparent 30vh, #000 30.5vh) , radial-gradient(circle at calc(50% + 15vh) 50%, transparent 30vh, #000 30.5vh); -webkit-mask-composite: source-in; mask: radial-gradient(circle at calc(50% - 15vh) 50%, transparent 30vh, #000 30.5vh), radial-gradient(circle at calc(50% + 15vh) 50%, transparent 30vh, #000 30.5vh); mask-composite: intersect; }
-  #uwater { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.25s; background: radial-gradient(ellipse at 50% 40%, rgba(30,80,90,0.45), rgba(8,30,40,0.85)); z-index: 1; }
+  #uwater { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.25s; background: radial-gradient(ellipse at 50% 40%, rgba(30,80,90,0.12), rgba(6,24,32,0.7)); z-index: 1; }
   #carinfo.dash { display: flex; align-items: center; gap: 16px; padding: 9px 18px; background: rgba(12,13,10,0.62); border: 1px solid rgba(220,214,190,0.18); border-radius: 3px; bottom: 14px; }
   @media (max-width: 1100px) { #carinfo.dash { bottom: 150px; } }
   #carinfo .cspd { display: flex; align-items: baseline; justify-content: flex-end; gap: 6px; min-width: 112px; color: var(--ink); }
@@ -484,7 +484,16 @@
 
 <div id="version"></div>
 <div id="updates"><div id="uphead">UPDATES<button id="upclose" title="Close">✕</button></div><div id="upbody">
-      <h2>WHAT'S NEW IN 0.25.0: HOW DRIVING SOUNDS</h2>
+      <h2>WHAT'S NEW IN 0.25.1: SWIMMING</h2>
+      <ul>
+        <li>Your arms really swim now: a proper stroke when you move, treading water when you stop. They were frozen stiff before.</li>
+        <li>You can see your friends swim. They used to vanish in the water. When they wade, their legs are under it.</li>
+        <li>You ride up and down with the waves, looking down or climbing out shows water and not the bare sea floor, and your gun is put away.</li>
+        <li>Diving is murky and dim, darker the deeper you go, and it no longer rains under water.</li>
+        <li>Fixed: the game could freeze on a clear night far out at sea, swimming or in a boat.</li>
+        <li>Your saves carry on. Everyone in a game needs 0.25.1.</li>
+      </ul>
+      <h2>AND IN 0.25.0: HOW DRIVING SOUNDS</h2>
       <ul>
         <li>You can hear your engine now, over the wind and the tires, on small speakers too. The old car, the 4x4, the pickup, the muscle car, the mud truck, the camper, the amphibious truck and the tractor each have an engine of their own.</li>
         <li>Gear changes you can hear: the engine climbs, drops as it shifts, and climbs again.</li>
@@ -492,7 +501,6 @@
         <li>Closed cars keep out the wind and the rain. Bikes, quads, boats, open cars and the bed of a truck do not.</li>
         <li>Rough ground thumps under you, and a battered car rattles.</li>
         <li>Boat engines are easier to hear as well.</li>
-        <li>Your saves carry on. Everyone in a game needs 0.25.0.</li>
       </ul>
       <h2>AND IN 0.24.2</h2>
       <ul>

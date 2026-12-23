@@ -210,6 +210,7 @@
         this.vx = this.vy = this.vz = 0; this.sprinting = false; this.swimming = false;
         this.dip = Math.sin(Math.min(1, m.t) * Math.PI) * 0.25; this.bobY = 0;
         this.eye += (EYE[1] - this.eye) * Math.min(1, dt * 8);
+        if (this.surfY !== undefined) this.eye = Math.max(this.eye, Math.min(EYE[0], this.surfY + 0.15 - this.y));          // (climbing out of the water: your head stays above it)
         this.roll = 0;
         this.diveT = 0; this.slideT = 0;
         if (m.t >= 1) { this.mantle = null; this.onGround = true; this.stance = m.st || 0; this.vy = 0; }
@@ -219,9 +220,10 @@
       if (this._ladder(dt, inp)) { this.diveT = 0; this.slideT = 0; return; }
 
       // Water only counts if the feet are actually in it (not when crossing above it on a bridge or dock).
-      const ground = w.heightAt(this.x, this.z), wl = w.waterAt(this.x, this.z), depth = this.depth = this.y < wl - 0.2 ? Math.max(0, wl - ground) : 0;
+      const ground = w.heightAt(this.x, this.z), wl = w.waterAt(this.x, this.z), depth = this.depth = this.y < (this.surfY === undefined ? wl : Math.max(wl, this.surfY)) - 0.2 ? Math.max(0, wl - ground) : 0;
       const swim = this.swimming = depth > 1.35;
       if (!swim && depth < 0.5) this.under = 0;                 // (out of the water: the next swim starts at the surface)
+      if (!swim) this.surfY = undefined;
       if (swim) this.stance = 0;
       else if (!G.settings.crouchToggle && this.stance !== 2 && !(this.slideT > 0)) this.stance = inp.crouchHeld || !this.canStand(0) ? 1 : 0;
       if (this.stance === 2 && depth > 0.3) this.stance = 1;
@@ -345,7 +347,10 @@
         const room = Math.max(0, wl2 - g2 - 1.75);
         if (inp.crouchHeld && room > 0.3) this.under = Math.min(room, (this.under || 0) + dt * 1.7);
         else this.under = Math.max(0, (this.under || 0) - dt * (inp.jump ? 2.6 : 0.9));
-        const target = wl2 - 1.5 - Math.min(this.under || 0, room);
+        // you ride the swell, as the boats do: surfY is the water's height right where you are
+        const s0 = swim ? this.surfY : undefined; this.surfY = G.Sea ? G.Sea.at(this.x, this.z, wl2, wl2 - g2) : wl2;
+        if (s0 !== undefined && Math.abs(this.surfY - s0) < 0.5) this.y += this.surfY - s0;          // (straight up and down with it: any lag and a fast wave goes over your head)
+        const target = this.surfY - 1.5 - Math.min(this.under || 0, room);
         this.y += (target - this.y) * Math.min(1, dt * 6); if (this.y < g2) this.y = g2;
         this.vy = 0; this.onGround = false;
       } else if (this.devFly) {
@@ -374,7 +379,12 @@
       this.kick += ((this.sprinting ? 1 : 0) - this.kick) * Math.min(1, dt * 5);
       const sp = Math.hypot(this.vx, this.vz);
       let sway = 0;
-      if (this.onGround && sp > 0.4 && (moving || swim) && !(this.slideT > 0)) {                            // only your own steps bob the view, not sliding down a slope
+      this.strokeK = (this.strokeK || 0) + ((swim && sp > 0.4 ? 1 : 0) - (this.strokeK || 0)) * Math.min(1, dt * 4);
+      if (swim) {
+        // swimming: a stroke every two seconds or so; you rise on the pull and settle in the glide (the arms: f-phys.js)
+        if (sp > 0.4) this.bob += dt * (4.5 + sp * 1.25);
+        this.bobY += (Math.cos(this.bob * 0.5 - 3) * 0.05 * this.strokeK - this.bobY) * Math.min(1, dt * 10);
+      } else if (this.onGround && sp > 0.4 && moving && !(this.slideT > 0)) {                            // only your own steps bob the view, not sliding down a slope
         this.bob += dt * (4.5 + sp * 1.25);
         const amp = (this.sprinting ? 0.07 : 0.042) * Math.min(1, sp / 3) * (this.stance === 2 ? 0.4 : 1) * (1 - 0.5 * sm(0.3, 1, Math.hypot(this.gx, this.gz)));      // shorter, softer steps on a hillside
         this.bobY = Math.sin(this.bob * 2) * amp; sway = Math.sin(this.bob) * amp * 0.25;

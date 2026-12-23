@@ -7,7 +7,7 @@
 (function (G) {
   const N = G.Net, { clamp, lerp } = G, Fg = G.Figure;
   const F = G.F = {
-    VERSION: '0.25.0', squad: [], me: null, ctl: null, ars: null, state: 'title', cfg: { ff: 0, diff: 1 }, fill: { p: 1, n: 0, diff: 1, gen: 1 }, absH: 9, clock: 0, dev: false,
+    VERSION: '0.25.1', squad: [], me: null, ctl: null, ars: null, state: 'title', cfg: { ff: 0, diff: 1 }, fill: { p: 1, n: 0, diff: 1, gen: 1 }, absH: 9, clock: 0, dev: false,
     pings: [], bubbles: [], myShots: [], foeShots: [], REMOTE: { remote: true }, bandages: 3
   };
   const WIDS = F.WIDS = G.WEAPONS.map(d => d.id);
@@ -78,15 +78,18 @@
     if (F.phys) F.phys.actPose(e, P);
     return P;
   };
-  F.writeOthers = function (mb, cam) {
+  // Someone swimming or wading. swim: draw only them (on their own, before the water, so it covers what is under it), or only the rest.
+  F.inWater = e => e.veh < 0 && (e.swimming || e.y < F.world.waterAt(e.x, e.z) - 0.1);
+  F.writeOthers = function (mb, cam, swim) {
     const veh = F.veh;
     for (const e of F.squad) {
       if (!e.here || e.local || e.out || !e.buf.length) continue;
+      if (F.inWater(e) !== !!swim) continue;
       const d = Math.hypot(e.x - cam.x, e.z - cam.z), lo = d > 60;
       if (e.veh >= 0 && veh && veh.list[e.veh]) { const V = veh.list[e.veh], seats = V.def.model.seats || [V.def.seat]; veh.basis(V); if (F.standSeat(V, e.seat)) { const p = F.seatPos(V, e.seat, 0), P = F.pose(e, F.clock); P.walk = P.run = 0; P.crouch = 0; P.lie = 0; Fg.write(mb, e.kit, p[0], p[1], p[2], e.yaw, P, lo); continue; } let st = seats[e.seat] || seats[0]; const a = e.act; if (a && a.k === 'getin' && !V.def.two && !V.def.boat) { const u = clamp((F.clock - a.t) / a.dur, 0, 1); st = [st[0] + (st[0] >= 0 ? 1 : -1) * (1 - u) * 0.85, st[1]]; } veh.sit(mb, V, st, e.kit, e.seat === 0, e.seat === 0 ? null : e.gun, lo, false); continue; }
-      if (e.swimming) continue;
-      const P = F.pose(e, F.clock), back = 1.45 * P.lie;
-      Fg.write(mb, e.kit, e.x - Math.sin(e.yaw) * back, e.y, e.z + Math.cos(e.yaw) * back, e.yaw, P, lo);
+      const P = F.pose(e, F.clock), up = e.swimming ? F.phys.swimPose(e, P) : 0, back = 1.45 * P.lie;
+      if (e.swimming && lo === false && e._swK > 0.5 && e.y + 1.5 > F.world.waterAt(e.x, e.z) - 0.6) F.phys.spray(mb, e.x, e.y + 1.52, e.z, e.yaw, e.ph * 0.5 / (Math.PI * 2) % 1, 0);
+      Fg.write(mb, e.kit, e.x - Math.sin(e.yaw) * back, e.y + up, e.z + Math.cos(e.yaw) * back, e.yaw, P, lo);
     }
   };
 

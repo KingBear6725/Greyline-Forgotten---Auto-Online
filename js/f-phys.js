@@ -3,7 +3,7 @@
 // height (and a limp after), being thrown out in a crash. F.phys is called from f-main (tick, cam, stunned, limp)
 // and from player.js when you land (onLand).
 (function (G) {
-  const F = G.F, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const F = G.F, lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const P = F.phys = { tumble: 0, tumbleDur: 1, spin: 0, limpT: 0, limpK: 0 };
   const toast = (t, s) => F.hud && F.hud.toast(t, s);
 
@@ -198,8 +198,53 @@
     return mb;
   };
 
-  // ---- your own arms in first person: gripping a ledge as you climb, and the strokes when you swim
   const armP = new G.Parts(), ID = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  // ---- swimming. A breaststroke as points round one stroke [when 0..1, across, up, forward], joined by a smooth curve:
+  // glide with the arms out in front, sweep out and round, gather the hands under the chest, reach out again.
+  const FP_STROKE = [[0, 0.07, -0.25, 0.6], [0.14, 0.09, -0.25, 0.61], [0.32, 0.34, -0.25, 0.5], [0.48, 0.42, -0.3, 0.33], [0.62, 0.17, -0.36, 0.27], [0.78, 0.07, -0.31, 0.4]];
+  const TP_STROKE = [[0, 0.09, 0.98, 0.1], [0.14, 0.12, 0.98, 0.12], [0.32, 0.42, 0.8, 0.16], [0.48, 0.46, 0.5, 0.2], [0.62, 0.16, 0.42, 0.24], [0.78, 0.09, 0.66, 0.18]];
+  const stroke = (t, K) => {
+    const n = K.length; let i = n - 1; while (i > 0 && K[i][0] > t) i--;
+    const p = j => K[(j + n) % n], t0 = K[i][0], t1 = i + 1 < n ? K[i + 1][0] : 1, x = (t - t0) / (t1 - t0);
+    return [1, 2, 3].map(c => { const a = p(i - 1)[c], b = p(i)[c], d = p(i + 1)[c], e = p(i + 2)[c]; return b + 0.5 * x * (d - a + x * (2 * a - 5 * b + 4 * d - e + x * (3 * (b - d) + e - a))); });
+  };
+  // What is under the surface takes the water's colour, more the deeper it is (the water is drawn before the people are).
+  const SEA = [50, 72, 88];
+  P.wetTint = function (mb, i0, surf) {
+    const f = mb.f, u = mb.u;
+    for (let i = i0; i < mb.n; i++) { const d = surf - f[i * 4 + 1]; if (d <= 0) continue; const k = Math.min(0.93, 0.35 + d * 2.2), o = i * 16 + 12; for (let c = 0; c < 3; c++) u[o + c] += (SEA[c] - u[o + c]) * k; }
+  };
+  // A friend in the water: laid out flat and stroking along, or upright and treading water. Returns how far to lift them.
+  P.swimPose = function (e, Q) {
+    const dt = clamp(F.clock - (e._swT || 0), 0, 0.1), sp = e._swV = (e._swV || 0) + (Math.hypot(e.vx, e.vz) - (e._swV || 0)) * Math.min(1, dt * 2.5); e._swT = F.clock;          // (evened out: over the net it comes in bursts)
+    const k = e._swK = (e._swK || 0) + ((sp > 0.4 || e.downed ? 1 : 0) - (e._swK || 0)) * Math.min(1, dt * 3), a = F.clock * 2.1 + e.id, q = stroke(e.ph * 0.5 / (Math.PI * 2) % 1, TP_STROKE);
+    Q.aim = Q.alert = Q.run = Q.tuck = Q.crouch = 0; Q.carry = 2; Q.lie = 0.1 + 0.78 * k; Q.headPitch = -0.1 + 0.35 * k;
+    if (!e.downed) {
+      if (sp <= 0.4) Q.ph = F.clock * 3; Q.walk = 0.55 + 0.3 * k;
+      for (const s of [-1, 1]) { const b = a + s * 0.3; Q[s > 0 ? 'armR' : 'armL'] = [s * lerp(0.42 + 0.1 * Math.cos(b), q[0], k), lerp(0.36, q[1], k), lerp(0.3 + 0.08 * Math.sin(b), q[2], k)]; }
+      Q.armKR = Q.armKL = 1;
+    }
+    return 1.37 * (1 - Math.cos(Q.lie * Math.PI / 2));          // (chest at the surface however far they lean)
+  };
+  // Under water: a dim green-blue that closes in after a dozen meters, darker the deeper you go. Returns how thick it is.
+  P.murk = function (env, deep) {
+    const k = Math.exp(-Math.max(0, deep) * 0.05), c = [env.fog[0] * 0.3 * k, env.fog[1] * 0.56 * k, env.fog[2] * 0.62 * k], dim = a => [a[0] * 0.5 * k, a[1] * 0.8 * k, a[2] * 0.9 * k];
+    env.fog = c; env.zenith = c.map(v => v * 1.5); env.glow = [0, 0, 0]; env.sunDisc = [0, 0, 0]; env.light = dim(env.light); env.ambSky = dim(env.ambSky); env.ambGround = dim(env.ambGround);
+    return 1 / 11;
+  };
+  // Droplets thrown up where a swimmer's hands sweep round and their feet kick (t: when in the stroke, far: hands this much further out).
+  const DROP = [228, 236, 240], hsh = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+  P.spray = function (mb, x, y, z, yaw, t, far) {
+    const sy = Math.sin(yaw), cy = Math.cos(yaw), q = stroke(t, FP_STROKE), T = F.clock * 3; armP.p.length = armP.c.length = armP.n = 0;
+    for (let i = 0; i < 18; i++) {
+      const n = Math.floor(T + i / 18) * 18 + i, u = (T + i / 18) % 1, foot = i >= 12; if (!foot && (t < 0.2 || t > 0.62) || foot && far) continue;
+      const a = foot ? (hsh(n) - 0.5) * 0.4 : (i & 1 ? 1 : -1) * (q[0] + 0.1 + hsh(n) * 0.22), f = foot ? -1.25 - hsh(n + 0.3) * 0.4 : q[2] + far + (hsh(n + 0.3) - 0.5) * 0.3, r = (0.003 + 0.005 * hsh(n + 0.7)) * (far ? 0.6 : 1.5);
+      armP.box(x + cy * a + sy * f, y - 0.01 + 4 * u * (1 - u) * (0.04 + 0.08 * hsh(n + 0.5)), z + sy * a - cy * f, r, r, r, DROP);
+    }
+    armP.emit(mb, 0, 0, 0, ID[0], ID[1], ID[2]);
+  };
+
+  // ---- your own arms in first person: gripping a ledge as you climb, and the strokes when you swim
   P.arms = function (mb, c, kit) {
     const o = (kit && kit.o) || {}, skin = o.skin || [150, 116, 90], sl = o.sleeves === 'short' || o.sleeves === 'rolled' ? skin : (o.shirt || [70, 74, 54]), hand = o.gloves || skin;
     const ex = c.x, ey = c.eyeY(), ez = c.z, yw = c.yaw, pt = c.pitch, cy = Math.cos(yw), sy = Math.sin(yw), cp = Math.cos(pt), sp = Math.sin(pt);
@@ -210,9 +255,11 @@
     const at = (h, d, a, b) => [h[0] + d[0] * a - r[0] * b, h[1] + d[1] * a - r[1] * b, h[2] + d[2] * a - r[2] * b];
     const arm = (e, h, d, s) => {
       armP.seg(e[0], e[1], e[2], h[0], h[1], h[2], 0.05, 0.046, sl);
-      const p = at(h, d, 0.11, 0), q = at(h, d, 0.2, 0), t0 = at(h, d, 0.03, s * 0.045), t1 = at(h, d, 0.1, s * 0.07);
-      armP.seg(h[0], h[1], h[2], p[0], p[1], p[2], 0.05, 0.02, hand);
-      armP.seg(p[0], p[1], p[2], q[0], q[1], q[2], 0.046, 0.015, hand);
+      const p = at(h, d, 0.1, 0), t0 = at(h, d, 0.02, s * 0.04), t1 = at(h, d, 0.085, s * 0.068), cuff = [e[0] + (h[0] - e[0]) * 0.86, e[1] + (h[1] - e[1]) * 0.86, e[2] + (h[2] - e[2]) * 0.86];
+      armP.seg(cuff[0], cuff[1], cuff[2], h[0], h[1], h[2], 0.054, 0.05, sl.map(v => v * 0.8));
+      armP.seg(h[0], h[1], h[2], p[0], p[1], p[2], 0.042, 0.018, hand);
+      // four fingers side by side, the two in the middle longest
+      for (let i = 0; i < 4; i++) { const b = (i - 1.5) * 0.0225, a = at(h, d, 0.095, b), q = at(h, d, i % 3 ? 0.195 : 0.175, b * 1.12); armP.seg(a[0], a[1], a[2], q[0], q[1], q[2], 0.0092, 0.011, hand); }
       armP.seg(t0[0], t0[1], t0[2], t1[0], t1[1], t1[2], 0.016, 0.016, hand);
     };
     const m = c.mantle;
@@ -226,17 +273,20 @@
         arm(e, h, [hx, 0, hz], s);
       }
     } else if (c.swimming) {
-      // breaststroke: reach forward together, sweep out wide, pull back in. Slow treading water when you are still.
-      const moving = Math.hypot(c.vx, c.vz) > 0.4, ph = ((c.bob * (moving ? 0.5 : 0.3)) % (Math.PI * 2)) / (Math.PI * 2);
+      // each arm bends at the elbow like a real one: shoulder and hand known, the elbow out to the side and below
+      const k = c.strokeK || 0, ph = (c.bob * 0.5 / (Math.PI * 2)) % 1, tr = F.clock * 2.1, surf = c.surfY === undefined ? ey - 0.2 : c.surfY, sunk = ey < surf - 0.05;
+      const tp = sunk ? pt : clamp(pt, -0.5, 0.4) * 0.35, c2 = Math.cos(tp), s2 = Math.sin(tp), f3 = [sy * c2, s2, -cy * c2], u3 = [-sy * s2, c2, cy * s2];
+      const Q = (x, y, z) => [ex + r[0] * x + u3[0] * y + f3[0] * z, ey + u3[1] * y + f3[1] * z, ez + r[2] * x + u3[2] * y + f3[2] * z];
       for (const s of [-1, 1]) {
-        let x, z;
-        if (!moving) { const a = ph * Math.PI * 2; x = s * (0.3 + 0.08 * Math.cos(a)); z = 0.38 + 0.08 * Math.sin(a); }
-        else if (ph < 0.4) { const q = ph / 0.4; x = s * 0.09; z = 0.28 + 0.4 * q; }
-        else if (ph < 0.8) { const q = (ph - 0.4) / 0.4; x = s * (0.09 + 0.48 * q); z = 0.68 - 0.4 * q; }
-        else { const q = (ph - 0.8) / 0.2; x = s * (0.57 - 0.48 * q); z = 0.28; }
-        const h = L(x * 1.25, -0.16, z + 0.32), e = L(s * 0.34 + (x * 1.25 - s * 0.34) * 0.4, -0.42, (z + 0.32) * 0.45), d = [f[0], f[1] * 0.2, f[2]];
-        arm(e, h, d, s);
+        const q = stroke(ph, FP_STROKE), a = tr + (s > 0 ? 0.5 : 0);
+        const hx = s * lerp(0.27 + 0.1 * Math.cos(a), q[0], k), hy = lerp(-0.31 + 0.02 * Math.sin(a * 2), q[1], k), hz = lerp(0.4 + 0.06 * Math.sin(a), q[2], k);
+        const S = [s * 0.21, -0.36, 0.0], d = [hx - S[0], hy - S[1], hz - S[2]], D = Math.min(0.655, Math.hypot(d[0], d[1], d[2])), h2 = Math.sqrt(Math.max(0, 0.33 * 0.33 - D * D / 4));
+        const e = Q(S[0] + d[0] * 0.5 + s * h2 * 0.8, S[1] + d[1] * 0.5 - h2 * 0.6, S[2] + d[2] * 0.5), h = Q(hx, hy, hz), l = Math.hypot(h[0] - e[0], h[1] - e[1], h[2] - e[2]) || 1;
+        const g = [0, 1, 2].map(i => (h[i] - e[i]) / l * 0.6 + f3[i] * 0.55), gl = Math.hypot(g[0], g[1], g[2]) || 1;
+        const S3 = Q(S[0] * 1.1, S[1], S[2] - 0.08); armP.seg(S3[0], S3[1], S3[2], e[0], e[1], e[2], 0.058, 0.056, sl);
+        arm(e, h, g.map(v => v / gl), s);
       }
+      const i0 = mb.n; armP.emit(mb, 0, 0, 0, ID[0], ID[1], ID[2]); if (!sunk) { P.wetTint(mb, i0, surf); if (k > 0.5) P.spray(mb, ex, surf, ez, yw, ph, 0.12); } return;
     } else return;
     armP.emit(mb, 0, 0, 0, ID[0], ID[1], ID[2]);
   };
@@ -670,7 +720,7 @@
     const me = F.me, w = F.world;
     // under water: your breath runs out, then it starts to hurt
     if (me && !me.out && me.veh < 0) {
-      const wl = w.waterAt(c.x, c.z), under = c.swimming && c.y + c.eye < wl - 0.05;
+      const wl = w.waterAt(c.x, c.z), under = c.swimming && c.y + c.eye < (c.surfY === undefined ? wl : c.surfY) - 0.12;
       if (P.breath === undefined) P.breath = 1;
       if (under) { P.breath = Math.max(0, P.breath - dt / 32); if (P.breath <= 0 && (P.drownT = (P.drownT || 0) - dt) <= 0) { P.drownT = 1; if (!F.dev) F.hurt(9, c.x, c.z, 'drown', null); } }
       else { P.breath = Math.min(1, P.breath + dt / 4); P.drownT = 0; }

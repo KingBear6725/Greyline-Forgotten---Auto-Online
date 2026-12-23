@@ -16,7 +16,7 @@
   let R = null, world = null, chunks = null, weather = null, fx = null, ctl = null, ars = null, me = null, env = null, LB = null, quality = 'med';
   const pose = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, fov: FOV }, keys = F.keys = {}, inp = { fwd: 0, side: 0, sprint: false, jump: false, jumpPressed: false, crouchHeld: false, fire: false, ads: false };
   const w3 = [0, 0, 0], haze = [0, 0, 0], amb = {}, eyeTmp = [0, 0, 0], WXV = [0, 0, 0], WXC = [0, 0, 0, 0];
-  let trackMb, beamMb, selfMb, selfSh, shMb, squadMb, folkMb, wildMb, clothMb, lootMb, extraLights = 0, fogK = 1, fovNow = FOV;
+  let trackMb, beamMb, selfMb, selfSh, shMb, squadMb, swimMb, folkMb, wildMb, clothMb, lootMb, extraLights = 0, fogK = 1, fovNow = FOV;
   let fireHeld = false, adsHeld = false, aimOn = false, sprintOn = false, adsForce = false, pressF = false, jumpPressed = false, bandT = 0, bandDur = 5, bandKit = false, revT = 0, stepN = 0, lastDip = 0, swimT = 0, wasSwim = false, shelterT = 0, edgeT = 0, netT = 0, started = false, last = 0, coldT = 0, coldHurt = 0, coldSaid = false, spaceT = 0, dryT = 0;
   const SP = {};
 
@@ -26,7 +26,7 @@
     try { R = F.R = new G.Renderer($('view')); } catch (err) { H.init(); H.error(err.message + ' The game needs a browser with WebGL2 (a recent Chrome, Edge or Firefox).'); return; }
     R.lines = 270; R.levels = 26; R.dither = 1; R.sat = 0.86; R.gamma = 1; R.resize(); addEventListener('resize', () => R.resize());
     env = G.makeEnv(); LB = G.makeLightBuf();
-    trackMb = new G.MeshBuf(4096); beamMb = new G.MeshBuf(512); selfMb = new G.MeshBuf(4096); selfSh = new G.MeshBuf(1024); shMb = new G.MeshBuf(4096); squadMb = new G.MeshBuf(8192); folkMb = new G.MeshBuf(8192); wildMb = new G.MeshBuf(8192); clothMb = new G.MeshBuf(1024); lootMb = new G.MeshBuf(8192);
+    trackMb = new G.MeshBuf(4096); beamMb = new G.MeshBuf(512); selfMb = new G.MeshBuf(4096); selfSh = new G.MeshBuf(1024); shMb = new G.MeshBuf(4096); squadMb = new G.MeshBuf(8192); swimMb = new G.MeshBuf(4096); folkMb = new G.MeshBuf(8192); wildMb = new G.MeshBuf(8192); clothMb = new G.MeshBuf(1024); lootMb = new G.MeshBuf(8192);
     H.init(); bindInput();
     // A page that is not on show gets no frames from the browser. This keeps the game (and the room, if you host) running.
     try {
@@ -395,7 +395,7 @@
       if (bandKit) { if (F.packTake('medkit', 1)) { me.hp = 100; H.toast('Patched up.', 1.5); } }
       else if (F.bandages > 0 || F.packTake('band', 1)) { if (F.bandages > 0) F.bandages--; me.hp = Math.min(100, me.hp + (F.perks.me('dress') ? 69 : 60)); H.toast('Bandaged.', 1.5); }
     } }
-    ars.busy = bandT > 0 || revT > 0 || driver || me.out || !!F.handsBusy; ars.away += ((bandT > 0 || revT > 0 ? 1 : 0) - ars.away) * Math.min(1, dt * 8);
+    ars.busy = bandT > 0 || revT > 0 || driver || me.out || !!F.handsBusy; ars.away += ((bandT > 0 || revT > 0 || ctl.swimming ? 1 : 0) - ars.away) * Math.min(1, dt * 8);
     if (V) {
       // In the car. At the wheel: W S drive, A D steer, Space brakes. In any other seat you ride, and can shoot.
       if (driver) {
@@ -407,7 +407,7 @@
       }
       const s = F.seatPos(V, me.seat, 0);
       ctl.x = s[0]; ctl.z = s[2]; ctl.y = V.y; ctl.eye = V.def.eye; if (F.standSeat(V, me.seat)) { ctl.y = V.y + (V.def.standY || 1); ctl.eye = F.gunSeat(V, me.seat) ? 1.6 : 1.65; } ctl.vx = Math.sin(V.yaw) * V.v; ctl.vz = -Math.cos(V.yaw) * V.v; ctl.vy = 0;
-      ctl.onGround = true; ctl.stance = 0; ctl.swimming = false; ctl.sprinting = false; ctl.slideT = 0; ctl.depth = 0; ctl.bobY = 0; ctl.roll = 0; ctl.viewOff = 0; ctl.dip = 0;
+      ctl.onGround = true; ctl.stance = 0; ctl.swimming = false; ctl.sprinting = false; ctl.slideT = 0; ctl.depth = 0; ctl.surfY = undefined; ctl.bobY = 0; ctl.roll = 0; ctl.viewOff = 0; ctl.dip = 0;
       ctl.kick *= 1 - Math.min(1, dt * 5); ctl.stamina = Math.min(100, ctl.stamina + 12 * dt);
     } else if (F.pinned(ctl, dt)) { ctl.slideT = 0; /* at a mounted gun, or caught in a trap */ } else { guard('player', () => ctl.update(dt, inp, chunks)); F.lootPush(ctl); }
     jumpPressed = false; F.phys.tick(dt); if (F.ai) F.ai.tick(dt); if (F.morrowTick) F.morrowTick(); if (F.roads) F.roads.tick(dt); if (F.cover) F.cover.tick(dt);
@@ -523,6 +523,7 @@
     env.cover = coverAt(hr);
     fogK = weather.apply(env, fk / (q.view * 0.6)) * G.settings.haze; env.dim = 1;
     if (F.envMore && hour === undefined) fogK *= F.envMore(env, pose);
+    if (F.phys.under && hour === undefined) fogK = F.phys.murk(env, ctl.surfY - pose.y);
   }
   function envNowIfHidden() { if (unseen) envNow(); }
   function addLight(x, y, z, rad, r, g, b) {
@@ -564,6 +565,7 @@
     // through a scope or binoculars the picture is drawn finer, so a far man is more than a few pixels (4x and up: twice the lines)
     const zm = Math.tan(FOV * Math.PI / 360) / Math.tan(pose.fov * Math.PI / 360), b0 = F.lines0 || 270, ln = zm > 2.05 ? Math.min(1080, Math.round(b0 * Math.min(2, zm / 2) / 30) * 30) : b0;
     if (R.lines !== ln) { R.lines = ln; R.resize(); }
+    R.cam.near = ctl.depth > 0.5 && me.veh < 0 ? 0.08 : 0.25;          // your eyes are a hand's width off the water: any further and it is cut away in front of you
     R.setCamera(pose.x, pose.y, pose.z, pose.yaw, pose.pitch, q.view * 1.15, pose.roll, pose.fov);
     drawRest(q, foes, veh, night);
     mirror(q, veh);
@@ -670,7 +672,8 @@
       if (sr && R.smBegin(env, cx, pose.y, cz, sr, n)) { R.smR = sr * 0.9; chunks.drawShadow(cx, cz, sr * 1.5); if (vm.n) R.dyn(vm); R.smEnd(); }
     }
     R.begin(env, F.clock, fogK);
-    chunks.draw(R.cam.planes);
+    // friends in the water go in before its surface is drawn, so it covers what is under it
+    chunks.draw(R.cam.planes, F.squad.some(e => !e.local && F.inWater(e)) ? () => { swimMb.n = 0; F.writeOthers(swimMb, R.cam, true); if (swimMb.n) { if (R.therm) { G.warm(swimMb, 0, 1); R.heat(true); } R.dyn(swimMb); } } : null);
     R.objBegin();
     if (!R.therm) { F.phys.trackWrite(trackMb, R.cam); F.phys.looseWrite(trackMb, R.cam); F.phys.nadeWrite(trackMb); if (trackMb.n) R.dyn(trackMb); }
     const th = R.therm; if (th) R.heat(true);
@@ -695,7 +698,7 @@
       if (shMb.n) { R.shadowBegin(); R.shadowOnce(); R.fade(-1, 0, 60, 75, 0); R.dyn(shMb); R.shadowEnd(); }
     }
     R.points(LB.smoke, true); R.points(LB.glow, false); if (!R.therm) R.beams(beamMb);
-    if (weather.rain > 0.02 || weather.snow > 0.02) {
+    if ((weather.rain > 0.02 || weather.snow > 0.02) && !F.phys.under) {
       const C = weather.cover(chunks, pose.x, pose.z); if (C) R.setCover(C);
       const br = clamp(env.sunH * 3 + 0.35, 0.16, 1) + weather.flash * 0.6, wx = G.wind.x * G.wind.s, wz = G.wind.z * G.wind.s, pk = [0.55, 1, 1.2][G.settings.fx] || 1;
       const col = (r, g, b, a) => { WXC[0] = r * br; WXC[1] = g * br; WXC[2] = b * br; WXC[3] = a; return WXC; }, vel = (x, y, z) => { WXV[0] = x; WXV[1] = y; WXV[2] = z; return WXV; };

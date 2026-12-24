@@ -7,7 +7,7 @@
 (function (G) {
   const N = G.Net, { clamp, lerp } = G, Fg = G.Figure;
   const F = G.F = {
-    VERSION: '0.25.2', squad: [], me: null, ctl: null, ars: null, state: 'title', cfg: { ff: 0, diff: 1 }, fill: { p: 1, n: 0, diff: 1, gen: 1 }, absH: 9, clock: 0, dev: false,
+    VERSION: '0.25.3', squad: [], me: null, ctl: null, ars: null, state: 'title', cfg: { ff: 0, diff: 1 }, fill: { p: 1, n: 0, diff: 1, gen: 1 }, absH: 9, clock: 0, dev: false, half: false, get godly() { return this.dev && !this.half; },
     pings: [], bubbles: [], myShots: [], foeShots: [], REMOTE: { remote: true }, bandages: 3
   };
   const WIDS = F.WIDS = G.WEAPONS.map(d => d.id);
@@ -140,7 +140,8 @@
 
   // ---- being hit, going down, bleeding out, being helped up
   F.hurt = function (dmg, fromX, fromZ, cause, b) {
-    const me = F.me; if (!me || me.downed || me.out || F.state !== 'play' || F.dev) return;
+    const me = F.me; if (!me || me.downed || me.out || F.state !== 'play' || F.godly) return;
+    if (F.half) dmg = Math.min(dmg * 0.5, me.hp - 1);                  // (half power: half the harm, and never down)
     if (b && b.ff !== undefined) dmg *= b.ff;
     if (dmg <= 0) return;
     me.hp -= dmg; if (G.Audio.ok) G.Audio.hurt(); if (F.hud) F.hud.hit(fromX, fromZ);

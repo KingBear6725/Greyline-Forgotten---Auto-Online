@@ -554,7 +554,7 @@
   // ================================================================ armor and gas masks
   const hurt0 = F.hurt;
   F.hurt = function (dmg, x, z, cause, b) {
-    const r = F.rec, C = F.chr, own = C.arc > 0; if (r && (own || r.ar > 0) && cause !== 'gas' && cause !== 'fall' && cause !== 'trap' && cause !== 'cold' && dmg > 0 && F.me && !F.me.downed && !F.dev) {
+    const r = F.rec, C = F.chr, own = C.arc > 0; if (r && (own || r.ar > 0) && cause !== 'gas' && cause !== 'fall' && cause !== 'trap' && cause !== 'cold' && dmg > 0 && F.me && !F.me.downed && !F.godly) {
       const k = b && b.ff !== undefined ? b.ff : 1, took = Math.min(own ? C.arc : r.ar, dmg * k * (own ? [0, 0.4, 0.5, 0.6][C.gear.ar] : 0.5)); dmg -= took / k;
       // (0.23) your own armor goes first; it can be mended at a workbench. What was taken from the cleaners is worn under it.
       if (own) { C.arc -= took; F.chrSoon(); if (C.arc <= 0.5) { C.arc = 0; if (F.hud) F.hud.toast('Your body armor is worn through. Mend it at a workbench.', 4); } } else { r.ar -= took; F.recChanged(); }

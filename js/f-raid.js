@@ -228,7 +228,7 @@
     if (R.on && auth()) await back(m); else if (!R.on) { if (auth()) { F.isl.rz.n = m.n; F.refill(F.mkFill(F.fill.p, F.fill.diff, m.gen)); } play(); } toast(why, 8);
   }
   // Host: why the squad cannot go, or ''. (f-world.js has checked that everyone is in the same safehouse and nobody is near.)
-  R.block = () => (F.dev ? 'Raids are for a normal game, not dev mode.' : R.on ? 'The squad is on a raid already.' : '');
+  R.block = () => (F.godly ? 'Raids work in a normal game or in dev mode at half power, not at full power.' : R.on ? 'The squad is on a raid already.' : '');
   R.depart = function (which) {
     const k = clamp(which - R.WHICH, 0, 2), here = F.squad.filter(e => e.here), p = clamp(here.length, 1, 4), c = R.car();
     F.saveIsland();

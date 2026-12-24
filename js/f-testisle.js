@@ -118,15 +118,15 @@
   // ---------------------------------------------------------------- starting there
   const load0 = F.load;
   F.load = async function () {
-    const w = F.world; if (F.dev) make(w); else unmake(w);
-    if (!F.dev) return load0.apply(this, arguments);
+    const w = F.world; if (F.godly) make(w); else unmake(w);                // (half power starts on Haldrey: raids need this stretch of sea)
+    if (!F.godly) return load0.apply(this, arguments);
     const sp = w.spots, sh = sp.safehouse, s = T.spawn; sp.safehouse = { x: s.x, z: s.z, face: s.yaw, spawns: [{ x: s.x, z: s.z, yaw: s.yaw }] };
     try { return await load0.apply(this, arguments); } finally { sp.safehouse = sh; }
   };
 
   // No room from the Test Island: friends joining would get Haldrey without it, and the vehicles would not match.
   const open0 = F.openRoom;
-  F.openRoom = async function () { if (T.made) throw new Error('No room from the Test Island. Leave, then start a normal game to open one.'); return open0.apply(this, arguments); };
+  F.openRoom = async function () { if (F.half) throw new Error('No room from dev mode at half power. Leave, then start a normal game to open one.'); if (T.made) throw new Error('No room from the Test Island. Leave, then start a normal game to open one.'); return open0.apply(this, arguments); };
 
   // ---------------------------------------------------------------- the vehicles
   const fv0 = F.facVehicles;

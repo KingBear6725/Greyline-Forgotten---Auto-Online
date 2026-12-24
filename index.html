@@ -308,7 +308,7 @@
       <button data-p="char">CHARACTER</button>
       <button data-p="set">SETTINGS</button>
     </div>
-    <div id="devnote">DEV MODE IS ARMED<br>It works in worlds played ALONE only: you cannot be hurt, ammunition never runs out, the whole map is shown. Double-tap Space to fly. [ and ] change the hour, O the weather. M, then click the map, takes you there.<br>Click the title five times again to switch it off.</div>
+    <div id="devnote">DEV MODE IS ARMED<br><button id="bpower" style="width:100%; margin:6px 0">POWER: FULL</button><br><span id="powertxt"></span><br>Both: worlds played ALONE only, your saved worlds are not touched, the whole map is shown. [ and ] change the hour, O the weather. M, then click the map, takes you there.<br>Click the title five times again to switch it off.</div>
   </div>
   <div class="card" id="tcard">
     <div class="page" id="p-play" style="display:block">
@@ -484,7 +484,11 @@
 
 <div id="version"></div>
 <div id="updates"><div id="uphead">UPDATES<button id="upclose" title="Close">✕</button></div><div id="upbody">
-      <h2>WHAT'S NEW IN 0.25.2: WHAT YOU SEE IS SOLID</h2>
+      <h2>WHAT'S NEW IN 0.25.3: DEV MODE AT HALF POWER</h2>
+      <ul>
+        <li>For trying things out: with dev mode armed, a button on the title screen switches between full and half power. Half power has no flying, you feel falls, crashes and cold water, and raids work. Nothing you do there is saved.</li>
+      </ul>
+      <h2>AND IN 0.25.2: WHAT YOU SEE IS SOLID</h2>
       <ul>
         <li>Every rock, boulder and fallen log is solid now, in exactly the shape it is drawn. You cannot walk or drive through one. Climb it, stand on it, hide behind it: a bullet passes just over the top and stops on the stone.</li>
         <li>So are the things you used to pass through in and around buildings: roofs, tanks, chimneys, posts, signs, gravestones, machines and furniture. Crops and bushes still let you through, and a car pushes past a thin fence post.</li>
@@ -492,7 +496,7 @@
         <li>A small stone goes under the wheels, a big one stops you. Scraping along a wall costs a little speed; only a real crash does damage.</li>
         <li>Soldiers walk around rocks and cars, cannot see or shoot through a rock, and drivers steer around what is in their way.</li>
         <li>Fixed: the ladders on the harbor cranes dropped you at the top, and a car parked inside something could not drive away.</li>
-        <li>Your saves carry on. Everyone in a game needs 0.25.2.</li>
+        <li>Your saves carry on. Everyone in a game needs the same version.</li>
       </ul>
       <h2>AND IN 0.25.1: SWIMMING</h2>
       <ul>

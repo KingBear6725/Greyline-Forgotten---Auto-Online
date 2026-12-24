@@ -7,7 +7,7 @@
   const KEY = 'greyline-forgotten-settings';
 
   // ---- what you chose last time
-  const S = F.opts = Object.assign({ name: '', uniform: 'olive', hat: 'beanie', primary: 'kr74', sens: 1, curs: 1, fov: 62, crouchT: 1, sprintT: 0, aimT: 0, vol: 0.8, sfx: 1, amb: 1, voice: 1, gfx: 'med', sharp: 0, invert: 0, raw: 0, ff: 0, diff: 1, slot: 0, txt: 1, cb: 0, strong: 0, fps: 1 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
+  const S = F.opts = Object.assign({ name: '', uniform: 'olive', hat: 'beanie', primary: 'kr74', sens: 1, curs: 1, fov: 62, crouchT: 1, sprintT: 0, aimT: 0, vol: 0.8, sfx: 1, amb: 1, voice: 1, gfx: 'med', sharp: 0, invert: 0, raw: 0, ff: 0, diff: 1, slot: 0, devHalf: 0, txt: 1, cb: 0, strong: 0, fps: 1 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
   if (!S.mouse2) { S.raw = 0; S.mouse2 = 1; }                     // 0.9.3: steady mouse starts off (it gives touchpads no movement)
   F.loadBinds();
   H.save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private window: nothing kept */ } };
@@ -184,7 +184,7 @@
     $('fpsn').textContent = +S.fps && F.fps ? F.fps + ' FPS' : '';
     $('net').textContent = N.mode === 'guest' ? 'LINK ' + Math.round(N.rtt) + ' ms' : '';
     $('keys').textContent = me.veh >= 0 ? '' : 'Esc menu   ' + F.keyOf('map') + ' map   ' + F.keyOf('pack') + ' pack   ' + F.keyOf('chat') + ' chat   ' + F.keyOf('calls') + ' radio calls   ' + F.keyOf('ping') + ' ping';
-    const dv = $('devtag'); show('devtag', F.dev); if (F.dev && !dv.textContent) dv.textContent = 'DEV MODE    Space twice: fly    [ ]: hour    O: weather    M + click: go there    T: Test Island';
+    const dv = $('devtag'); show('devtag', F.dev); if (F.dev && !dv.textContent) dv.textContent = F.half ? 'DEV MODE, HALF POWER    [ ]: hour    O: weather    M + click: go there' : 'DEV MODE    Space twice: fly    [ ]: hour    O: weather    M + click: go there    T: Test Island';
     if (H.mapOpen) F.drawMap($('map'));
   };
 
@@ -276,6 +276,11 @@
     // dev mode: five quick clicks on the big title arm it (and five more switch it off)
     let clicks = 0, clickT = 0;
     $('bigtitle').onclick = () => { const t = performance.now(); clicks = t - clickT < 1500 ? clicks + 1 : 1; clickT = t; if (clicks >= 5) { clicks = 0; F.devArmed = !F.devArmed; show('devnote', F.devArmed); } };
+    const power = () => {
+      $('bpower').textContent = 'POWER: ' + (+S.devHalf ? 'HALF' : 'FULL');
+      $('powertxt').textContent = +S.devHalf ? 'No flying. You take half damage and never go down, and you reload, but spare ammunition and fuel never run out. Falls, crashes and cold water are real, and raids work. You start on Haldrey, and nothing you do is saved.' : 'You cannot be hurt, ammunition never runs out, and double-tap Space flies. You start on the Test Island. No raids.';
+    };
+    $('bpower').onclick = () => { S.devHalf = +S.devHalf ? 0 : 1; H.save(); power(); }; power();
     // A click on the map catches the mouse if it is not caught yet (the map can be opened before the first click);
     // a click beside the map closes it.
     const catchMouse = () => { if (F.relock && F.state === 'play' && document.pointerLockElement !== $('view')) F.relock(true); };

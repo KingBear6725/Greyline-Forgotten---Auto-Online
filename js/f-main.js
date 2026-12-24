@@ -110,7 +110,7 @@
     F.state = 'play'; H.screen(null); H.roster(); A.resume(); F.applyOpts();
     H.line(null, N.mode === 'host' ? (N.code ? 'Room ' + F.codeText(N.code) + ' is open. Give the code to your friends.' : 'No lobby service could be reached, so the room has no code. Esc, then MAKE AN INVITE, lets a friend in by text.') : N.mode === 'guest' ? 'You joined ' + F.nameOf(0) + '’s game.' : 'You are playing alone. Esc opens the menu, where you can open a room.');
     H.toast(N.mode === 'guest' ? 'You are with the squad on Haldrey. M opens the map, Tab your pack.' : F.continued ? 'Day ' + (Math.floor(F.absH / 24) + 1) + ' on Haldrey. The island is as you left it; M opens the map.' : 'Haldrey. The Jetty Hut behind you is your safehouse. Hesk is along the shore; smugglers hold a camp up the track, and the old garrison still mans its posts inland. M opens the map, Tab your pack.', 8);
-    if (F.dev) H.line(null, 'Dev mode is on: you cannot be hurt and your ammunition never runs out. Double-tap Space to fly.');
+    if (F.dev) H.line(null, F.half ? 'Dev mode at half power: no flying. You take half damage and never go down, spare ammunition and fuel never run out, and raids work. Nothing here is saved.' : 'Dev mode is on: you cannot be hurt and your ammunition never runs out. Double-tap Space to fly.');
     if (!started) { started = true; last = performance.now(); requestAnimationFrame(frame); }
     F.relock();
   }
@@ -180,7 +180,7 @@
     const code = N.mode === 'host' ? await N.lobby() : await N.host(via());
     H.roster(); return code;
   };
-  F.startSolo = async function () { await F.ready; N.name = F.opts.name; F.dev = !!F.devArmed; if (!F.dev) await F.slotHold(F.slot); rules(); await F.load(0); await begin(); enter(); };
+  F.startSolo = async function () { await F.ready; N.name = F.opts.name; F.dev = !!F.devArmed; F.half = F.dev && !!F.opts.devHalf; if (!F.dev) await F.slotHold(F.slot); rules(); await F.load(0); await begin(); enter(); };
   F.startHost = async function () {
     await F.ready; N.name = F.opts.name; F.dev = false; await F.slotHold(F.slot); rules(); await F.load(0); await begin();
     H.loading(1, 'Opening a room...'); let why = '';
@@ -278,7 +278,7 @@
       else if (a === 'ping') doPing();
       else if (a === 'jump') {
         jumpPressed = true;
-        if (F.dev && me.veh < 0 && !me.downed) { const t = performance.now(); if (t - spaceT < 320) { spaceT = 0; ctl.devFly = !ctl.devFly; H.toast(ctl.devFly ? 'Flying. ' + F.keyOf('jump') + ' climbs, ' + F.keyOf('crouch') + ' sinks, ' + F.keyOf('sprint') + ' is fast. Double-tap ' + F.keyOf('jump') + ' to walk again.' : 'On foot again.', 3); } else spaceT = t; }
+        if (F.godly && me.veh < 0 && !me.downed) { const t = performance.now(); if (t - spaceT < 320) { spaceT = 0; ctl.devFly = !ctl.devFly; H.toast(ctl.devFly ? 'Flying. ' + F.keyOf('jump') + ' climbs, ' + F.keyOf('crouch') + ' sinks, ' + F.keyOf('sprint') + ' is fast. Double-tap ' + F.keyOf('jump') + ' to walk again.' : 'On foot again.', 3); } else spaceT = t; }
       }
       else if (me.downed) return;
       else if (a === 'aim') { if (+F.opts.aimT) aimOn = !aimOn; }
@@ -389,8 +389,8 @@
     inp.fire = playing && (hd('fire') || fireHeld); inp.ads = playing && (adsForce || adsHeld || (+F.opts.aimT ? aimOn : hd('aim')));
     if (F.phys.binoOn) { inp.fire = inp.ads = false; inp.sprint = false; }
     if (me.out || F.phys.stunned()) { inp.fwd = inp.side = 0; inp.fire = inp.ads = inp.jump = inp.jumpPressed = inp.sprint = false; }
-    // dev mode: never hurt, never short of anything
-    if (F.dev) { me.hp = 100; F.bandages = F.beltMax(); F.nades = F.nadeMax(); for (const Vx of F.veh.list) if (Vx.occ[0] === me.id) Vx.fuel = 100; for (const s of ars.slots) if (s.def.mag) { s.reserve = s.def.mag * (s.def.mags || 1); } if (ars.slot && ars.slot.def.mag) ars.slot.mag = ars.slot.def.mag; }
+    // dev mode: never short of anything; at full power never hurt and never reloading either
+    if (F.dev) { if (F.godly) me.hp = 100; F.bandages = F.beltMax(); F.nades = F.nadeMax(); for (const Vx of F.veh.list) if (Vx.occ[0] === me.id) Vx.fuel = 100; for (const s of ars.slots) if (s.def.mag) { s.reserve = s.def.mag * (s.def.mags || 1); } if (F.godly && ars.slot && ars.slot.def.mag) ars.slot.mag = ars.slot.def.mag; }
     if (me.downed) { ctl.stance = 2; if (ars.slot && !ars.slot.def.model.pistol) { const i = ars.slots.findIndex(s => s.def.model.pistol); if (i >= 0) ars.select(i); } }
     // a bandage takes five seconds of your hands
     if (bandT > 0) { const b0 = bandT; bandT -= dt; if (Math.floor(b0 * 1.4) !== Math.floor(bandT * 1.4) && A.ok) A.rip(); if (me.downed || me.out) bandT = 0; else if (bandT <= 0) {
@@ -416,7 +416,7 @@
     // the edge of the world: open sea all round
     { const B = world.spots.bounds, x = clamp(ctl.x, B.x0, B.x1), z = clamp(ctl.z, B.z0, B.z1); if (x !== ctl.x || z !== ctl.z) { if (!V) { ctl.x = x; ctl.z = z; } else if (driver) { V.x += x - ctl.x; V.z += z - ctl.z; V.v *= 0.8; } if ((edgeT -= dt) <= 0) { edgeT = 4; H.toast('Nothing out there but open sea.', 3); } } else edgeT = Math.max(0, edgeT - dt); }
     // The sea is bitterly cold: a short swim is all anyone can stand, so the islands wait for a boat.
-    if (ctl.swimming && !V && !F.dev && !me.downed && !me.out) {
+    if (ctl.swimming && !V && !F.godly && !me.downed && !me.out) {
       coldT += dt; if (coldT > 7 && !coldSaid) { coldSaid = true; H.toast('The sea is bitterly cold. Get out before it takes you.', 4); }
       if (coldT > 20 && (coldHurt += dt) > 1) { coldHurt = 0; F.hurt(8, me.x + 0.5, me.z, 'cold', null); if (me.downed) H.line(null, 'The cold took you.'); else H.toast('The cold is killing you. Get to the shore.', 2); }
     } else { coldT = Math.max(0, coldT - dt * 2.5); if (coldT <= 0) coldSaid = false; }

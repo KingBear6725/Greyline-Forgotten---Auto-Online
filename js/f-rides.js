@@ -97,14 +97,14 @@
     const sd = V.def.wid / 2 + 0.7; c.x = V.x + cy * sd; c.z = V.z + sy * sd; c.y = Math.max(w.heightAt(c.x, c.z), w.waterAt(c.x, c.z) - 1.35);
   };
   // Thrown off a bike that has gone over, or out of a boat by a wave.
-  const thrown = (V, why, dmg) => { if (!F.me || F.me.veh !== V.id) return; const vx = Math.sin(V.yaw) * V.v, vz = -Math.cos(V.yaw) * V.v, sp = Math.abs(V.v); F.leaveSeat(true); if (!V.def.boat && F.phys) F.phys.throwOff(vx * 0.6, vz * 0.6, 2, sp); toast(why, 4); if (dmg > 0 && !F.dev) F.hurt(dmg, V.x, V.z, 'trap', null); };
+  const thrown = (V, why, dmg) => { if (!F.me || F.me.veh !== V.id) return; const vx = Math.sin(V.yaw) * V.v, vz = -Math.cos(V.yaw) * V.v, sp = Math.abs(V.v); F.leaveSeat(true); if (!V.def.boat && F.phys) F.phys.throwOff(vx * 0.6, vz * 0.6, 2, sp); toast(why, 4); if (dmg > 0 && !F.godly) F.hurt(dmg, V.x, V.z, 'trap', null); };
   R.hook = function (veh) {
     veh.onThrown = (V, v) => thrown(V, V.def.two ? 'The bike goes out from under you.' : V.down ? 'It rolls over and you are thrown out.' : 'The crash throws you clear.', Math.min(38, 4 + v * 1.3));
     // 0.13.2: a crash hurts whoever is aboard, on every machine (on a bike or a quad far more than behind a windshield)
     veh.onCrashHurt = (V, sp) => { crashHurt(V, sp); if (V.occ.some(id => id >= 0 && id !== N.me)) N.send('vcr', [V.id, Math.round(sp)]); };
   };
   const crashHurt = (V, sp) => {
-    if (!F.me || F.me.veh !== V.id || F.dev || !(sp > 8)) return; const dmg = Math.min(45, (sp - 8) * (G.OPEN_VEHICLE[V.def.id] ? 2.6 : 1.3));
+    if (!F.me || F.me.veh !== V.id || F.godly || !(sp > 8)) return; const dmg = Math.min(45, (sp - 8) * (G.OPEN_VEHICLE[V.def.id] ? 2.6 : 1.3));
     if (dmg >= 1) { F.hurt(dmg, V.x, V.z, 'trap', null); if (dmg > 12) toast(G.OPEN_VEHICLE[V.def.id] ? 'The crash knocks you about.' : 'You are thrown against the door in the crash.', 3); }
   };
   N.on('vcr', (m, from) => { if (!m || !F.veh || !F.live()) return; if (N.isHost()) N.sendBut(from, 'vcr', m); const V = F.veh.list[m[0] | 0]; if (V) crashHurt(V, +m[1]); });
@@ -178,7 +178,7 @@
     }
     const loose = LITTLE[d.id] && rough > 0.35 && v > d.vmax * 0.42;
     if (loose && !said) { said = 60; toast('The sea is getting up. Ease off, or a wave will have you over the side.', 5); }
-    else if (loose && said < 57 && !F.dev && Math.random() < dt * 0.075 * LITTLE[d.id] * rough * (v / d.vmax)) thrown(V, 'A wave throws you into the sea! Get back aboard before the cold takes you.', 5);
+    else if (loose && said < 57 && !F.godly && Math.random() < dt * 0.075 * LITTLE[d.id] * rough * (v / d.vmax)) thrown(V, 'A wave throws you into the sea! Get back aboard before the cold takes you.', 5);
   }
 
   // ---------------------------------------------------------------- supplies in the back of a truck

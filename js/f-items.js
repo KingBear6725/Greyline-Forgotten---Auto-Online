@@ -148,7 +148,7 @@
   F.chr = F.chrFix((() => { try { return JSON.parse(localStorage.getItem(CK)); } catch (e) { return null; } })());
   // (a private window keeps nothing; storage that is full or refused is said once, so nobody thinks their guns were kept)
   let chrErr = false;
-  F.saveChr = function () { try { localStorage.setItem(CK, JSON.stringify(F.chr)); chrErr = false; } catch (e) { if (!chrErr && F.hud && F.hud.toast) F.hud.toast('Could not save your character: ' + String((e && e.message) || e).slice(0, 100), 6); chrErr = true; } };
+  F.saveChr = function () { if (F.half) return; try { localStorage.setItem(CK, JSON.stringify(F.chr)); chrErr = false; } catch (e) { if (!chrErr && F.hud && F.hud.toast) F.hud.toast('Could not save your character: ' + String((e && e.message) || e).slice(0, 100), 6); chrErr = true; } };
   // How many of an attachment are not on some other gun.
   F.attFree = function (a, gun) { let used = 0; for (const id in F.chr.fit) if (id !== gun && F.chr.fit[id].indexOf(a) >= 0) used++; return (F.chr.atts[a] | 0) - used; };
   // A gun as the weapons code wants it written: its name, then "+attachment" for each thing fitted.

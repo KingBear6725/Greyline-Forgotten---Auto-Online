@@ -27,7 +27,7 @@
   // ---- a fall: nothing under 3 m; a hurt and a limp to 8 m; past that you go down; from very high it kills
   const GRAV = 22;
   P.onLand = function (fall, ctl) {
-    const me = F.me; if (!me || me.out || me.downed || me.veh >= 0 || F.dev || ctl.swimming || ctl.depth > 0.8) return;
+    const me = F.me; if (!me || me.out || me.downed || me.veh >= 0 || F.godly || ctl.swimming || ctl.depth > 0.8) return;
     const h = fall * fall / (2 * GRAV);
     if (h < 3) return;
     if (h < 8) {
@@ -724,7 +724,7 @@
     if (me && !me.out && me.veh < 0) {
       const wl = w.waterAt(c.x, c.z), under = c.swimming && c.y + c.eye < (c.surfY === undefined ? wl : c.surfY) - 0.12;
       if (P.breath === undefined) P.breath = 1;
-      if (under) { P.breath = Math.max(0, P.breath - dt / 32); if (P.breath <= 0 && (P.drownT = (P.drownT || 0) - dt) <= 0) { P.drownT = 1; if (!F.dev) F.hurt(9, c.x, c.z, 'drown', null); } }
+      if (under) { P.breath = Math.max(0, P.breath - dt / 32); if (P.breath <= 0 && (P.drownT = (P.drownT || 0) - dt) <= 0) { P.drownT = 1; if (!F.godly) F.hurt(9, c.x, c.z, 'drown', null); } }
       else { P.breath = Math.min(1, P.breath + dt / 4); P.drownT = 0; }
       P.under = under;
       if (under && !P.saidDive) { P.saidDive = true; toast('Under water. Let go of ' + F.keyOf('crouch') + ' or hold ' + F.keyOf('jump') + ' to come up before your breath runs out.', 4); }

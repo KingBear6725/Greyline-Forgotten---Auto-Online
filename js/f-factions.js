@@ -413,7 +413,7 @@
   }
   let snare = null, trapSaid = {};
   function trapMe(dt) {
-    const me = F.me, c = F.ctl; if (!me || me.downed || me.out || F.dev) { snare = null; return; }
+    const me = F.me, c = F.ctl; if (!me || me.downed || me.out || F.godly) { snare = null; return; }
     if (snare) {
       const friend = F.squad.some(e => e.here && !e.local && !e.downed && Math.hypot(e.x - me.x, e.z - me.z) < 2.5);
       snare.t -= dt * (friend ? 3 : 1);

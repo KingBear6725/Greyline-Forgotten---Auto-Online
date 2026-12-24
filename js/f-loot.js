@@ -69,7 +69,8 @@
     // (0.15) the new guns, at the new places (places015.js)
     ['wren380', 'far', 'in a hunting cabin in the far west'], ['ferret46', 'far', 'in the empty deep bunker near The Airstrip'], ['bastion39', 'far', 'in the smugglers\' stockpile at the hill camp'],
     ['lance10', 'far', 'in the whale catcher sunk off Whaling Isle'], ['drover44', 'far', 'in the manager\'s house at the whaling station'], ['brennan', 'far', 'in the deep bunker the garrison still holds'],
-    ['kodiak12', 'far', 'in the hold of the beached freighter']
+    ['kodiak12', 'far', 'in the hold of the beached freighter'],
+    ['skua40', 'far', 'in the locked store on the oil rig, south of Hesk']
   ];
   F.TRADERS = [
     { name: 'Marta', likes: 'instr', says: 'Fuel, shells and what the sea gives up.', stock: [['fuel', 1, 2], ['band', 2, 4], ['shell', 12, 30], ['bolt', 4, 10], ['pistol', 30, 70], ['flare', 2, 4]], more: [['part', 1, 2], ['medkit', 1, 1], ['rifle', 30, 60]] },
@@ -174,7 +175,7 @@
 
   // ================================================================ what is in a crate
   // (0.23) Each kind of place has its own: what a crate gives follows from where it stands, and the map says it (f-map.js).
-  const THEME = {}; for (const [k, t] of [['med', 'quarantine town shelter chapel'], ['works', 'factory minehead quarry garage4 fuelstop wreck crashsite depot airfield'], ['ammo', 'base bunker deepbunker gunpit fort checkpoint camp range tower'], ['radio', 'radar mast'], ['papers', 'prison'], ['sea', 'harbour freighter whaling catcher wreckship lighthouse dock']]) for (const s of t.split(' ')) THEME[s] = k;
+  const THEME = {}; for (const [k, t] of [['med', 'quarantine town shelter chapel'], ['works', 'factory minehead quarry garage4 fuelstop wreck crashsite depot airfield'], ['ammo', 'base bunker deepbunker gunpit fort checkpoint camp range tower oilrig'], ['radio', 'radar mast'], ['papers', 'prison'], ['sea', 'harbour freighter whaling catcher wreckship lighthouse dock oldrig']]) for (const s of t.split(' ')) THEME[s] = k;
   const GOOD = { med: 'medicine and bandages', works: 'scrap, car parts and fuel', ammo: 'ammunition and explosives', radio: 'radio parts and documents', papers: 'documents and medicine', sea: 'ship\'s instruments and fuel', home: 'silver, shells and bolts' };
   const themeOf = c => { if (c.th === undefined) { const s = c.site && F.world.sites.find(q => q.name === c.site); c.th = s ? THEME[s.type] || 'home' : c.fl === 'mil' ? 'ammo' : c.fl === 'sea' ? 'sea' : 'home'; } return c.th; };
   // What the crates at a place on the map hold, in words. '' = there are none there.

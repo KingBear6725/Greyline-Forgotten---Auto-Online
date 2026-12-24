@@ -58,7 +58,7 @@
   F.packSeen = function () { const a = []; let v = 0, n = 0; for (let i = 0; i < F.seen.length; i++) { if (F.seen[i] === v) n++; else { a.push(n); v ^= 1; n = 1; } } a.push(n); return a; };
   F.loadSeen = function (a, known) {
     let i = 0, v = 0; for (const n of a || []) { if (v) F.seen.fill(1, i, Math.min(F.seen.length, i + n)); i += n; v ^= 1; }
-    (known || []).forEach((k, j) => { if (k && j < F.known.length) F.known[j] = true; }); dirty = true;
+    (known || []).forEach((k, j) => { if (k && j < F.world.spots.places.length) F.known[j] = true; }); dirty = true;
   };
 
   // The picture shown: the chart, with the real map laid over it wherever the squad has been (soft at the edges).

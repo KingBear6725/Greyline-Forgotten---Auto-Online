@@ -15,6 +15,7 @@
     pistol: { n: 'Pistol rounds', st: 150, w: 0.3, d: 'For pistols and submachine guns.' },
     shell: { n: 'Shotgun shells', st: 40, w: 1, d: 'For shotguns.' },
     bolt: { n: 'Crossbow bolts', st: 20, w: 2, d: 'For crossbows. A bolt that has stuck in something can be picked up again.' },
+    g40: { n: '40 mm grenades', st: 6, w: 45, d: 'For the grenade launcher. They come from the oil rig, or one at a time from a good workbench, and resting does not bring new ones.' },
     band: { n: 'Bandages', st: 5, w: 12, d: 'H uses one: 60 health in five seconds. These are extra, besides the ones on your belt.', use: 1 },
     medkit: { n: 'Medkit', st: 2, w: 50, d: 'Mends you fully. Takes eight seconds.', use: 1 },
     shot: { n: 'Revive shot', st: 2, w: 90, d: 'Carried, it gets a downed friend up in one second, and in better shape.' },
@@ -46,7 +47,7 @@
   F.itemText = (id, n) => (IT[id] ? IT[id].n : id) + (n > 1 || (IT[id] && IT[id].st > 5) ? ' x' + n : '');
   F.itemsText = L => L.map(s => F.itemText(s[0], s[1])).join(', ');
   // Which supply a gun is fed from.
-  F.ammoKind = d => { const g = (d.base || d).group; return g === 'Pistols' || g === 'Submachine guns' ? 'pistol' : g === 'Shotguns' ? 'shell' : g === 'Crossbows' ? 'bolt' : 'rifle'; };
+  F.ammoKind = d => { const g = (d.base || d).group; return g === 'Pistols' || g === 'Submachine guns' ? 'pistol' : g === 'Shotguns' ? 'shell' : g === 'Crossbows' ? 'bolt' : g === 'Grenade launchers' ? 'g40' : 'rifle'; };
   // The papers that tell the island's story. There is one of each; whoever finds one finds it for the squad.
   F.CLUES = [
     { n: 'Evacuation notice, March 1994', t: 'All civilians to the harbor by 0600. One bag each. Livestock to be left. No date is given for coming back.', at: [-1047, -979] },
@@ -166,7 +167,7 @@
   F.armorLeft = () => (F.chr.arc > 0 ? F.chr.arc / F.ARMOR[F.chr.gear.ar] * 100 : F.rec ? F.rec.ar : 0);
   let chrT = 0; F.chrSoon = () => { chrT = chrT || 3; };           // (kept a moment later: armor wears a little with every hit)
   addEventListener('pagehide', () => { if (chrT > 0) F.saveChr(); });
-  F.gunWord = d => ({ 'Pistols': 'a pistol', 'Submachine guns': 'a submachine gun', 'Assault rifles': 'a rifle', 'Shotguns': 'a shotgun', 'Marksman rifles': 'a marksman rifle', 'Sniper rifles': 'a sniper rifle', 'Machine guns': 'a machine gun', 'Crossbows': 'a crossbow' }[d.group] || 'a gun');
+  F.gunWord = d => ({ 'Pistols': 'a pistol', 'Submachine guns': 'a submachine gun', 'Assault rifles': 'a rifle', 'Shotguns': 'a shotgun', 'Marksman rifles': 'a marksman rifle', 'Sniper rifles': 'a sniper rifle', 'Machine guns': 'a machine gun', 'Crossbows': 'a crossbow', 'Grenade launchers': 'a grenade launcher' }[d.group] || 'a gun');
 
   // ================================================================ your pack, on this island
   const freshRec = () => ({ pack: new Array(F.PACK).fill(null), pouch: {}, crates: {}, deals: {}, ar: 0, can: 0 });          // (0.17: can = fuel left in a part-poured can, 0 to 45)
@@ -182,7 +183,7 @@
   // What you land with: one stack for your main gun and a can of fuel.
   F.startKit = function () {
     const r = freshRec(), k = F.ammoKind(G.WEAPON_BY_ID[F.chr.carry[0]] || G.WEAPON_BY_ID.kr74);
-    r.pack[0] = [k, { rifle: 90, pistol: 100, shell: 24, bolt: 10 }[k]]; r.pack[1] = ['fuel', 1]; return r;
+    r.pack[0] = [k, { rifle: 90, pistol: 100, shell: 24, bolt: 10, g40: 2 }[k]]; r.pack[1] = ['fuel', 1]; return r;
   };
   let recDirty = false, recT = 0;
   F.recChanged = function () { recDirty = true; if (F.ui && F.ui.refresh) F.ui.refresh(); };
@@ -218,7 +219,7 @@
   // The belt runs dry: fill it from the pack, a magazine's worth at a time.
   F.beltTick = function () {
     const ars = F.ars, s = ars && ars.slot; if (!s || !F.rec || F.dev || s.mnt) return;
-    const mag = s.def.mag || 1; if (s.reserve >= mag) return;
+    const mag = s.def.mag || 1; if (s.reserve >= mag || (s.def.rare && s.mag > 0)) return;
     const got = F.packTake(F.ammoKind(s.def), mag - s.reserve); if (got) s.reserve += got;
   };
   // Crossbow bolts that have stuck in something: walk over one to take it back.
@@ -247,7 +248,7 @@
   // An island that was saved: the host's own pack is in it under their character.
   F.islFromSave = function (s) {
     const o = freshIsl(), i = s || {};
-    o.stash = slotsFix(i.stash, 60); o.clues = (i.clues || []).filter(c => F.CLUES[c]).map(c => c | 0); o.shut = [0, 1, 2].map(k => +(i.shut || [])[k] || 0); o.bagN = (i.bagN | 0) || 1; if (i.rz) o.rz = { b: i.rz.b | 0, n: i.rz.n | 0 }; if (i.rm) o.rm = { o: i.rm.o & 255, k: i.rm.k & 255 }; if (F.facFix) o.fac = F.facFix(i.fac); if (F.jobFix) o.jb = F.jobFix(i.jb); if (F.rideFix) o.rd = F.rideFix(i.rd); if (F.storyFix) o.st = F.storyFix(i.st);
+    o.stash = slotsFix(i.stash, 60); o.clues = (i.clues || []).filter(c => F.CLUES[c]).map(c => c | 0); o.shut = [0, 1, 2].map(k => +(i.shut || [])[k] || 0); o.bagN = (i.bagN | 0) || 1; if (i.rz) o.rz = { b: i.rz.b | 0, n: i.rz.n | 0 }; if (i.rm) o.rm = { o: i.rm.o & 511, k: i.rm.k & 511 }; if (F.facFix) o.fac = F.facFix(i.fac); if (F.jobFix) o.jb = F.jobFix(i.jb); if (F.rideFix) o.rd = F.rideFix(i.rd); if (F.storyFix) o.st = F.storyFix(i.st);
     for (const b of i.bags || []) if (b && Array.isArray(b.it)) o.bags.push({ id: b.id | 0, x: +b.x, y: +b.y, z: +b.z, it: b.it.filter(q => q && IT[q[0]] && q[1] > 0).map(q => [q[0], q[1] | 0]), own: String(b.own || ''), pk: b.pk ? 1 : 0, stock: b.stock === undefined ? -1 : b.stock | 0 });
     for (const k in i.players || {}) { const r = F.recFix(i.players[k]); if (r) o.players[k] = r; }
     // (0.16.1) a character brought in from another computer has another key: the host's pack is still the one saved as theirs

@@ -276,6 +276,10 @@
     P.box(0, 0.04, 0.05, 0.022, 0.028, 0.09, GRY); P.box(0, 0.07, -0.02, 0.004, 0.003, 0.022, STL); for (const sx of [-1, 1]) P.seg(sx * 0.014, 0.06, -0.03, sx * 0.014, 0.078, -0.045, 0.004, 0.005, STL);
     P.box(0, -0.02, 0.03, 0.005, 0.0025, 0.036, GRY); P.box(0, -0.004, 0.066, 0.005, 0.018, 0.0025, GRY); for (const z of [0.018, 0.04]) P.seg(0, 0.01, z, 0, -0.012, z + 0.006, 0.003, 0.004, STL);
     P.seg(0, 0.03, -0.03, 0, 0.0, -0.16, 0.016, 0.026, f); P.seg(0, 0.008, -0.14, 0, -0.02, -0.42, 0.017, 0.044, f); P.box(0, -0.02, -0.425, 0.018, 0.048, 0.006, GRY);
+    if (m.gl) {          // one short fat barrel, a leaf sight standing on it
+      rnd(B, 0, 0.052, 0.14, muzzle, 0.026, c); rnd(B, 0, 0.052, muzzle - 0.022, muzzle, 0.0285, c); B.box(0, 0.052, muzzle + 0.0005, 0.018, 0.018, 0.0005, DRK); B.box(0, 0.052, 0.139, 0.019, 0.019, 0.0005, BRS); B.box(0, 0.082, 0.21, 0.011, 0.007, 0.003, GRY); B.box(0, 0.083, muzzle - 0.012, 0.0025, 0.005, 0.003, BRS); B.box(0, 0.02, 0.27, 0.024, 0.014, 0.085, f);
+      M.sightY = 0.092; M.port = [0, 0.07, 0.12]; M.portDir = [0.3, 1.2, -1.5]; M.magPos = [0, 0.085, 0.13]; M.magDir = [0, 1, -0.6]; M.boltPos = [0, 0.02, 0.27]; M.support = [0, 0.006, 0.27]; M.gw = 0.026; return;
+    }
     for (const sx of [-1, 1]) { rnd(B, sx * 0.011, 0.05, 0.14, muzzle, 0.0105, c); B.box(sx * 0.011, 0.05, muzzle + 0.0005, 0.007, 0.007, 0.0005, DRK); B.box(sx * 0.011, 0.05, 0.139, 0.0085, 0.0085, 0.0005, BRS); }
     B.box(0, 0.062, bm, 0.004, 0.002, bh, c); B.box(0, 0.03, 0.3, 0.022, 0.014, 0.1, f); B.box(0, 0.067, muzzle - 0.01, 0.003, 0.004, 0.004, BRS);
     M.port = [0, 0.07, 0.12]; M.portDir = [0.3, 1.2, -1.5]; M.magPos = [0, 0.085, 0.13]; M.magDir = [0, 1, -0.6]; M.boltPos = [0, 0.03, 0.3]; M.support = [0, 0.016, 0.3]; M.gw = 0.023;
@@ -358,7 +362,7 @@
     if (m.t === 'pistol') pistol(def, m, M); else if (m.t === 'revolver') revolver(def, m, M); else if (m.t === 'pump') pump(def, m, M); else if (m.t === 'double') double(def, m, M); else if (m.t === 'bullpup') bullpup(def, m, M); else if (m.t === 'xbow') xbow(def, m, M); else long(def, m, M);
     M.handL = handL(M.gw || 0.023);
     M.parts = [M.body, M.optic, M.bolt, M.mag, M.aux, M.cock, M.arrow].filter(Boolean);
-    M.shell = m.t === 'xbow' ? 3 : def.group === 'Shotguns' ? 2 : M.pistol || def.group === 'Submachine guns' ? 1 : 0;
+    M.shell = m.t === 'xbow' ? 3 : def.group === 'Shotguns' || m.gl ? 2 : M.pistol || def.group === 'Submachine guns' ? 1 : 0;
     return M;
   };
 

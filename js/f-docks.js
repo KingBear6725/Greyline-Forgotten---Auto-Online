@@ -21,26 +21,33 @@
       for (const lx of [-1.6, 0, 1.6]) for (const lz of [L + 6.5, L + 9.5, L + 12.5]) p.g = Math.max(p.g, w.heightAt(s.x + lx * c - lz * sn, s.z + lx * sn + lz * c));
       return p;
     });
+    // (0.26) the pontoons beside the ships and the rigs (places026.js): they ride higher, clear of the swell out there
+    for (const s of w.sites || []) for (const f of s.floats || []) {
+      const c = Math.cos(f.rot), sn = Math.sin(f.rot), p = { x: f.x, z: f.z, c, s: sn, L: 0, zc: 9.5, top: f.top, g: -99, up: 0.75, seed: (f.x * 7 + f.z) % 6.28 };
+      for (const lx of [-1.6, 0, 1.6]) for (const lz of [6.5, 9.5, 12.5]) p.g = Math.max(p.g, w.heightAt(f.x + lx * c - lz * sn, f.z + lx * sn + lz * c));
+      w._pons.push(p);
+    }
     return w._pons;
   }
   // how high the pontoon's deck is now: on the tide, or resting on the bottom, never above the jetty
-  const deckY = p => clamp(Math.max((G.tide || 0) + 0.3, p.g + 0.45), -9, p.top);
+  const deckY = p => clamp(Math.max((G.tide || 0) + (p.up || 0.3), p.g + 0.45), -9, p.top);
   const at = (p, lx, lz) => [p.x + lx * p.c - lz * p.s, p.z + lx * p.s + lz * p.c];
 
   // walking on them: the pontoon deck, and the ramp sloping between the head and the pontoon
-  const floor0 = G.World.prototype.floorAt;
-  G.World.prototype.floorAt = function (x, z, y) {
-    let f = floor0.call(this, x, z, y);
+  G.World.prototype.pontoon = function (x, z) {
+    let f = -1e9;
     for (const p of pons(this)) {
       const dx = x - p.x, dz = z - p.z; if (dx * dx + dz * dz > 1600) continue;
       const lx = dx * p.c + dz * p.s, lz = -dx * p.s + dz * p.c, yp = deckY(p);
       let t = -1e9;
       if (Math.abs(lx) <= 1.6 && Math.abs(lz - p.zc) <= 3) t = yp;
       else if (Math.abs(lx) <= 0.5 && lz >= p.L + 2.4 && lz <= p.L + 6.6) t = p.top + (yp - p.top) * clamp((lz - p.L - 2.5) / 4, 0, 1) + 0.07;
-      if (t > f && y >= t - 0.6) f = t;
+      if (t > f) f = t;
     }
     return f;
   };
+  const floor0 = G.World.prototype.floorAt;
+  G.World.prototype.floorAt = function (x, z, y) { const f = floor0.call(this, x, z, y), t = this.pontoon(x, z); return t > f && y >= t - 0.6 ? t : f; };
 
   // (0.19.1) a boat bumps against a pontoon instead of passing through it (the same push out as for walls, vehicles-drive.js)
   const push0 = G.Vehicles.prototype._push;

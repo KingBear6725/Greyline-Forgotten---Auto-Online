@@ -196,6 +196,8 @@
       nz(t + 0.01, 0.08, sfx, { type: 'highpass', f: 2600, peak: 0.08, a: 0.004 });
       return;
     }
+    // a grenade launcher: a deep hollow cough
+    if (def.gl) { tn(t, 0.2, gunBus, { f: 150, f1: 52, peak: 0.8, a: 0.002 }); nz(t, 0.09, gunBus, { type: 'lowpass', f: 900, f1: 260, peak: 0.55, a: 0.001 }); nz(t + 0.03, 0.22, sfx, { type: 'bandpass', f: 420, q: 1.5, peak: 0.12, a: 0.01 }); return; }
     const P = prof(def);
     shot2(sup ? sfx : gunBus, t, P, sup, sfx, 0);
     // the spent case lands a moment later: brass rings on concrete and stone, clinks on wood, is lost in grass and mud
@@ -353,6 +355,7 @@
   // Places: a gull over the harbour, a creak of old iron in the factory (and now and then a drip).
   A.gull = function (x, y, z) { if (!A.ok) return; const o = at(x, y, z, 40, 0.5); if (o.d > 220) return; for (let i = 0; i < 2 + ((Math.random() * 3) | 0); i++) tn(o.t + i * 0.22, 0.18, o.dest, { type: 'triangle', f: 1700 + Math.random() * 400, f1: 1100, peak: 0.12 }); };
   A.creak = function (x, y, z) { if (!A.ok) return; const o = at(x, y, z, 20, 0.5); if (o.d > 160) return; if (Math.random() < 0.35) tn(o.t, 0.06, o.dest, { f: 2400 + Math.random() * 900, f1: 1600, peak: 0.08 }); else tn(o.t, 0.7, o.dest, { type: 'sawtooth', f: 90 + Math.random() * 40, f1: 60, peak: 0.06, a: 0.15 }); };
+  A.groan = function (x, y, z) { if (!A.ok) return; const o = at(x, y, z, 26, 0.6); if (o.d > 160) return; const f = 46 + Math.random() * 22; tn(o.t, 1.9, o.dest, { type: 'sawtooth', f, f1: f * 0.72, peak: 0.07, a: 0.6 }); tn(o.t + 0.2, 1.4, o.dest, { f: f * 2.98, f1: f * 2.2, peak: 0.045, a: 0.5 }); };
   // Your own heart, when you are badly hurt: a soft double beat.
   A.heartbeat = function (k) { if (!A.ok) return; const t = ctx.currentTime, v = 0.35 + 0.4 * (k || 1); tn(t, 0.12, sfx, { f: 62, f1: 42, peak: v }); tn(t + 0.2, 0.1, sfx, { f: 56, f1: 40, peak: v * 0.7 }); };
   // Thunder from a strike d metres away: it arrives late, and from far off it is all rumble and no crack.

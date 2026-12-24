@@ -6,14 +6,14 @@
 (function (G) {
   const F = G.F, W = G.WEAPON_BY_ID, AT = G.ATTACH_BY_ID;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const SHORT = { 'Submachine guns': 'SMGs', 'Assault rifles': 'Rifles', 'Marksman rifles': 'Marksman', 'Sniper rifles': 'Snipers' };
+  const SHORT = { 'Submachine guns': 'SMGs', 'Assault rifles': 'Rifles', 'Marksman rifles': 'Marksman', 'Sniper rifles': 'Snipers', 'Grenade launchers': 'Launchers' };
   const MODE = { auto: 'automatic', semi: 'semi-automatic', burst: 'burst', bolt: 'bolt action', pump: 'pump action', single: 'single shot' };
   const K = F.kit = { tab: 'on', mod: '', sel: -1, base: '', sure: false, note: '', scroll: 0, dirty: false, host: null };
   const listed = d => d.id !== 'hush' && !d.issued;
   const entryOf = id => { const p = F.entry(id).split('+'); return [p[0]].concat(p.slice(1).sort()).join('+'); };
   const now = () => F.chr.carry.map(entryOf), sig = w => JSON.stringify(w.map(s => { const p = s.split('+'); return [p[0]].concat(p.slice(1).sort()).join('+'); }));
   const heavy = kg => 'Too heavy: that would be ' + G.kg(kg) + ' of ' + G.kg(G.CARRY_LIMIT, 0) + '.';
-  const detail = d => d.cal + ' · ' + d.mag + ' rd · ' + (MODE[d.mode] || d.mode) + ' · damage ' + Math.round(d.dmg) + (d.rpm ? ' · ' + d.rpm + ' a minute' : '') + (d.scope ? ' · ' + d.scope + 'x scope' : '');
+  const detail = d => d.cal + ' · ' + d.mag + ' rd · ' + (d.gl ? 'single shot' : MODE[d.mode] || d.mode) + ' · damage ' + Math.round(d.dmg) + (d.rpm && !d.gl ? ' · ' + d.rpm + ' a minute' : '') + (d.scope ? ' · ' + d.scope + 'x scope' : '');
 
   // Every time the picker is opened: the Carrying tab, and whichever saved loadout matches what you carry.
   K.open = function () {

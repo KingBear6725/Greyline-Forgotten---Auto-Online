@@ -46,7 +46,7 @@
   // Take a broken thing away: its triangles are folded to a point, its solids are switched off, and a lamp's light goes out.
   G.breakProp = function (w, p) {
     if (p.gone) return; p.gone = true; const f = p.site.mb.f;
-    if (p.kind === 'lamp' || p.kind === 'target' || p.kind === 'mockgen') { p.saved = f.slice(p.v0 * 4, p.v1 * 4); p.savedS = w.solids.slice(p.s0, p.s1); }      // a lamp (or a training board) can be mended
+    if (p.kind === 'lamp' || p.kind === 'target' || p.kind === 'mockgen' || p.kind === 'boom') { p.saved = f.slice(p.v0 * 4, p.v1 * 4); p.savedS = w.solids.slice(p.s0, p.s1); }      // a lamp (or a training board) can be mended
     for (let i = p.v0 + 1; i < p.v1; i++) { f[i * 4] = f[p.v0 * 4]; f[i * 4 + 1] = f[p.v0 * 4 + 1]; f[i * 4 + 2] = f[p.v0 * 4 + 2]; }
     if (p.v1 > p.v0) dirty(p.site, p.v0, p.v1);
     for (let o = p.s0; o < p.s1; o += 8) { w.solids[o + 6] = -1e9; w.solids[o + 7] = -1e9; }

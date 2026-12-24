@@ -94,8 +94,9 @@
     if (!me || !world) return; F.chr = F.chrFix(F.chr);
     // (the rounds you had stay with you: a new sight or grip is no reason for full magazines)
     const kept = {}; if (ars) for (const s of ars.slots) { const id = (s.def.base || s.def).id; kept[id] = (s.mag || 0) + (s.reserve || 0); }
+    if (ars && !F.dev) for (const s of ars.slots) { const id = (s.def.base || s.def).id; if (s.def.rare && kept[id] && !F.chr.carry.includes(id)) F.packAdd(F.ammoKind(s.def), kept[id]); }          // a rare gun put away: its rounds go back in the pack
     mkArsenal();
-    for (const s of ars.slots) { const id = (s.def.base || s.def).id; if (kept[id] === undefined || !s.def.mag) continue; const t = kept[id]; s.mag = Math.min(s.def.mag, t); s.reserve = Math.max(0, t - s.mag); }
+    for (const s of ars.slots) { const id = (s.def.base || s.def).id; if (s.def.rare && kept[id] === undefined) s.mag = 0; if (kept[id] === undefined || !s.def.mag) continue; const t = kept[id]; s.mag = Math.min(s.def.mag, t); s.reserve = Math.max(0, t - s.mag); }
     ars.militia = F.foes; F.foes.ars = ars; ars.vehicles = F.veh; ars.life = F.lifeAll; ars.driving = F.myCar();
     H.toast('Guns swapped.', 2);
   };
@@ -422,7 +423,7 @@
     } else { coldT = Math.max(0, coldT - dt * 2.5); if (coldT <= 0) coldSaid = false; }
     copyMe();
     guard('guns', () => ars.update(dt, inp, ctl));
-    for (const e of ars.ev) if (e.t === 'xbolt') F.boltStuck(e);
+    for (const e of ars.ev) if (e.t === 'xbolt') F.boltStuck(e); else if (e.t === 'gl') F.phys.blast(e.x, e.y, e.z, e.R, e.dmg, true);
     if (ars.fired) {
       ars.fired = false; const loud = ars.noiseR * (1 - 0.4 * weather.mask); F.hudLoud = Math.max(F.hudLoud || 0, Math.min(1, loud / 280));
       if (F.auth()) { F.foes.noise(me.x, me.z, loud); if (F.cover) F.cover.shot(me); F.shotNear(me.x, me.z, ars.noiseR); if (ars.noiseR > 100) { F.folkScare(me.x, me.z); F.wildScare(me.x, me.z, 170); } }
@@ -524,6 +525,8 @@
     const hr = hour === undefined ? F.absH : hour; G.computeEnv(hr % 24, haze, env);
     env.cover = coverAt(hr);
     fogK = weather.apply(env, fk / (q.view * 0.6)) * G.settings.haze; env.dim = 1;
+    // (0.26: a short draw distance thickens the haze; the oil rigs keep at least the clear air of Medium, but real fog and rain still hide them)
+    { const b = fk / (q.view * 0.6), wx = weather.visDraw < 9e4 ? 2.08 / weather.visDraw : 0; chunks.farHaze = Math.max(b * Math.min(1, q.view / G.QUALITY.med.view), wx) / Math.max(b, wx); }
     if (F.envMore && hour === undefined) fogK *= F.envMore(env, pose);
     if (F.phys.under && hour === undefined) fogK = F.phys.murk(env, ctl.surfY - pose.y);
   }
@@ -568,7 +571,7 @@
     const zm = Math.tan(FOV * Math.PI / 360) / Math.tan(pose.fov * Math.PI / 360), b0 = F.lines0 || 270, ln = zm > 2.05 ? Math.min(1080, Math.round(b0 * Math.min(2, zm / 2) / 30) * 30) : b0;
     if (R.lines !== ln) { R.lines = ln; R.resize(); }
     R.cam.near = ctl.depth > 0.5 && me.veh < 0 ? 0.08 : 0.25;          // your eyes are a hand's width off the water: any further and it is cut away in front of you
-    R.setCamera(pose.x, pose.y, pose.z, pose.yaw, pose.pitch, q.view * 1.15, pose.roll, pose.fov);
+    R.setCamera(pose.x, pose.y, pose.z, pose.yaw, pose.pitch, G.farSee(world, pose, q.view * 1.15), pose.roll, pose.fov);
     drawRest(q, foes, veh, night);
     mirror(q, veh);
   }
@@ -595,7 +598,7 @@
         view(sx < 0 ? m : cw - sw - m, sy, sw, sh, px, py, pz, V.yaw + Math.PI - sx * 0.2, Math.min(q.view, 200), 26); }
     }
     R.vp = null; R.aspect = asp; gl.disable(gl.SCISSOR_TEST);
-    R.setCamera(pose.x, pose.y, pose.z, pose.yaw, pose.pitch, q.view * 1.15, pose.roll, pose.fov);
+    R.setCamera(pose.x, pose.y, pose.z, pose.yaw, pose.pitch, G.farSee(world, pose, q.view * 1.15), pose.roll, pose.fov);
   }
   // what the weather is doing, for the picture
   function wxNow() {
@@ -641,7 +644,7 @@
     if (!draw) return;
     const q = G.QUALITY[quality];
     envNow(titleH); R.push[3] = 0; wxNow();
-    R.setCamera(pose.x, pose.y, pose.z, pose.yaw, pose.pitch, q.view * 1.15, 0, pose.fov);
+    R.setCamera(pose.x, pose.y, pose.z, pose.yaw, pose.pitch, G.farSee(world, pose, q.view * 1.15), 0, pose.fov);
     G.updateLights(world, R.cam, env, F.clock, LB); beamMb.n = 0; LB.beams = beamMb; extraLights = 0; LB.glow.n = 0; LB.smoke.n = 0;
     R.det = 45; R.nv = false; R.therm = false; R.thK = 0; R.lights = LB;
     R.begin(env, F.clock, fogK); chunks.draw(R.cam.planes);
@@ -746,7 +749,7 @@
     const inCar = me.veh >= 0, myV = inCar ? veh.list[me.veh] : null, shut = myV && me.seat < (CAB[myV.def.id] || 0) ? (myV.glassOff ? 0.35 : 1) : 0; A.setCab(shut); if (!inCar) A.setSurface(surface()); F.phys.radioCheck();
     const def = ars.slot.def; let hits = 0;
     for (const e of ars.ev) {
-      if (e.t === 'shot') A.gun(def, e.sup); else if (e.t === 'hit') { if (hits++ < 5) { A.impact(e.kind, e.x, e.y, e.z, e.m); if (e.kind === 2 && Math.random() < 0.28) A.ricochet(e.x, e.y, e.z); } } else if (e.t === 'whiz') A.passBy(e.v, e.dmg, e.side); else if (e.t !== 'knife' && e.t !== 'xbolt') A.weapon(e);
+      if (e.t === 'shot') A.gun(def, e.sup); else if (e.t === 'hit') { if (hits++ < 5) { A.impact(e.kind, e.x, e.y, e.z, e.m); if (e.kind === 2 && Math.random() < 0.28) A.ricochet(e.x, e.y, e.z); } } else if (e.t === 'whiz') A.passBy(e.v, e.dmg, e.side); else if (e.t !== 'knife' && e.t !== 'xbolt' && e.t !== 'gl') A.weapon(e);
     }
     ars.ev.length = 0;
     for (const e of foes.ev) {

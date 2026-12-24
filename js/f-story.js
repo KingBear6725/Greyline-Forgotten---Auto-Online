@@ -105,6 +105,7 @@
       for (const q of L.out) add([q[0], q[1] + 0.05, q[2], Math.PI / 2], 'gar', 1);
       L.posts.forEach((P, k) => P.forEach((q, i) => add(q, k === 0 ? 'gar' : k === 4 ? 'staff' : 'corv', i === 0 && np >= 3 && k > 0 && k < 4 ? 2 : 1)));
     }
+    { const k = PX('oilrig'); for (const e of (k >= 0 && X.men[k]) || []) cleaner(e); }          // (0.26: they hold the oil rig)
     // Halloran and his bodyguard, in Port Varnock, until he is dead
     const vk = PX('varnock');
     if (!(sty & 1) && vk >= 0) {

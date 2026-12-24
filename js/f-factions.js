@@ -10,7 +10,7 @@
   const line = t => { if (F.hud) F.hud.line(null, t); }, toast = (t, s) => { if (F.hud) F.hud.toast(t, s || 4); };
   const CLEAR_H = 72;                                               // a place the squad clears stands empty this many hours
   const VIL = ['Hesk', 'Sandvoe', 'Keld'], START = [15, 5, 0];
-  const NEED = [id => id === 'fuel', id => id === 'rifle' || id === 'pistol' || id === 'shell' || id === 'bolt', id => id === 'meds' || id === 'medkit' || id === 'band' || id === 'shot'];
+  const NEED = [id => id === 'fuel', id => id === 'rifle' || id === 'pistol' || id === 'shell' || id === 'bolt' || id === 'g40', id => id === 'meds' || id === 'medkit' || id === 'band' || id === 'shot'];
   const NEEDS = ['fuel', 'ammunition', 'medicine'];
   const COL = ['#e0a050', '#7fb0d8'], SIDE = ['The smugglers', 'The garrison'], SIDEL = ['the smugglers', 'the garrison'];
   const H = () => F.world.spots.foes;
@@ -295,7 +295,7 @@
     if (f.alarm) { N.send('fal', k); siren(k); }
     if (!f.isle) X.reliefAt = { t: F.clock + 20, k };
   }
-  function siren(k) { const f = H()[k]; X.sirenOn = { k, until: F.clock + 45 }; if (f && F.me && Math.hypot(F.me.x - f.x, F.me.z - f.z) < 700) line('An alarm is sounding at ' + placeName(f) + '. The garrison will send a truck.'); }
+  function siren(k) { const f = H()[k]; X.sirenOn = { k, until: F.clock + 45 }; if (f && F.me && Math.hypot(F.me.x - f.x, F.me.z - f.z) < 700) line('An alarm is sounding at ' + placeName(f) + '.' + (f.isle ? '' : ' The garrison will send a truck.')); }
   N.on('fal', k => { if (N.mode === 'guest' && F.live() && H()[k | 0]) siren(k | 0); });
   const placeName = f => (f.name === 'Checkpoint' ? 'the checkpoint' : f.name === 'Smuggler camp' ? 'the smuggler camp' : f.name === 'Bunker' ? 'the bunker' : f.name === 'Gun Pit' ? 'the gun pit' : f.name === 'Watchtower' ? 'the watchtower' : f.name);
   X.placeName = placeName; X.dress = dress;
@@ -360,7 +360,7 @@
         if (fight && X.side(k) === 1 && !(X.alarmT[k] > F.absH)) alarm(k);
         if (alive) return;
         // nobody left. The squad's doing: it stands empty for some days. The other side's: a border place changes hands.
-        if (((X.pk[k] | 0) + tn) * 2 >= M.length || !f.border) { s.cl[k] = F.absH; F.perks.cleared(f, M); tellAll((f.name === 'Checkpoint' ? 'The checkpoint' : f.name === 'Smuggler camp' ? 'The smuggler camp' : f.name === 'Bunker' ? 'The bunker' : f.name === 'Gun Pit' ? 'The gun pit' : f.name === 'Watchtower' ? 'The watchtower' : f.name) + ' is clear. ' + SIDE[X.side(k)] + ' will not be back there for about three days.', true); }
+        if (((X.pk[k] | 0) + tn) * 2 >= M.length || !f.border) { s.cl[k] = F.absH; F.perks.cleared(f, M); tellAll((f.name === 'Checkpoint' ? 'The checkpoint' : f.name === 'Smuggler camp' ? 'The smuggler camp' : f.name === 'Bunker' ? 'The bunker' : f.name === 'Gun Pit' ? 'The gun pit' : f.name === 'Watchtower' ? 'The watchtower' : f.name) + ' is clear. ' + (f.who || SIDE[X.side(k)]) + ' will not be back there for about three days.', true); }
         else { s.cl[k] = F.absH - CLEAR_H + 8; s.own ^= 1 << k; tellAll(SIDE[1 - X.side(k)] + ' have taken ' + placeName(f) + '.'); }
         changed();
       });

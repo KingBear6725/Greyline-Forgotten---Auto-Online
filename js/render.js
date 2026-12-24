@@ -795,6 +795,7 @@ void main(){
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     }
     waterEnd() { const gl = this.gl; gl.disable(gl.BLEND); gl.depthMask(true); gl.bindVertexArray(null); }
+    haze(k) { this.gl.uniform1f(this.cur.u.uFogK, this.fogK * k); }          // the haze over what is drawn next, against the usual
     fade(a, b, c, d, upN) {
       const gl = this.gl, u = this.cur.u;
       gl.uniform4f(u.uFade, a, b, c, d);

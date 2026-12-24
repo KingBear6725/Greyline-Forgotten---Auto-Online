@@ -38,6 +38,8 @@
   const post = (s, lx, lz, y, dx, dz) => { const p = W(s, lx, lz); (s.posts15 || (s.posts15 = [])).push({ x: p[0], z: p[1], y, yaw: yawOf(s, dx, dz) }); };
   const cache = (s, lx, lz, yh, o) => { const p = W(s, lx, lz); (s.caches15 || (s.caches15 = [])).push(Object.assign({ x: p[0], z: p[1], yh, yaw: s.rot }, o)); };
 
+  G.P15 = { atY, slab, lamp, W, yawOf, post, cache };                                // (the ships and rigs of 0.26 use them too: places026.js)
+
   // ---------------------------------------------------------------- where they go
   G.places15 = function (w, api) {
     const M = G.HALDREY.mid || { x: 4296, z: 4096 }, CX = M.x, CZ = M.z, V = G.V, CELL = G.CELL;
@@ -163,87 +165,6 @@
     void C; void MIL;
   };
 
-  // ---------------------------------------------------------------- the beached freighter
-  // Sixty-four metres long, her bow up on the rocks. Three ways in: a gash in her side over the water, a ladder up
-  // her side from the beach, and a hatch on deck down into the hold. The hold and the engine room below; the main deck;
-  // the deckhouse aft with the mess on the main deck, the cabins above, and the bridge on top.
-  BUILD.freighter = function (B, s) {
-    const C = CC(), Y0 = 1.5, MD = 5.6, L2 = MD + 3, L3 = MD + 6, sd = s.shore || 1;
-    // hull: the bottom, the sides (with the gash on the shore side and a gap in the rail for the ladder), the bow and stern
-    B.box(0, -4, -4, 6, 4 + Y0, 26, HULL); B.box(0, Y0, -4, 5.85, 0.02, 25.9, IN2, NS);
-    for (const x of [-6, 6]) {
-      const ops = x === sd * 6 ? [{ at: 40, w: 4, y0: 0, y1: 2.7 }, { at: 48, w: 1.4, y0: MD - Y0, y1: MD + 1 - Y0 }] : null;
-      B.wall(x, -30, x, 22, Y0, MD + 0.95 - Y0, 0.3, x === sd * 6 ? HULL : HULLB, ops);
-      for (let z = -28; z <= 20; z += 4) B.box(x * 0.96, Y0, z, 0.1, MD - Y0 - 0.1, 0.08, IN, NS);
-    }
-    B.box(0, -4, -31, 6, MD + 4.95, 1.0, HULLB);
-    for (const q of [[24, 5.2, 2], [27.5, 3.8, 1.5], [30.5, 2.2, 1.5]]) { B.box(0, -4, q[0], q[1], MD + 4.0, q[2], HULLB); B.box(0, MD, q[0], q[1], 1.0, q[2], HULLB); B.box(0, MD - 0.02, q[0], q[1] - 0.3, 0.06, q[2], DECK, NS); }
-    B.box(0, MD + 1.0, 30.8, 0.5, 0.4, 1.2, HULLB, NS);
-    // the gash: torn plate, and rocks and wreckage piled up under it like steps out of the water
-    atY(B, 0, () => { for (let i = 0; i < 5; i++) B.box(sd * (6.6 + i * 0.7), -2.5, 10 + (i % 2) * 0.4, 0.5, 2.5 + Y0 - 0.35 - i * 0.42, 1.6, i % 2 ? [92, 88, 80] : RUST, { yaw: i * 0.2 }); });
-    for (let i = 0; i < 4; i++) B.box(sd * 6.2, Y0 + 2.7 + (i % 2) * 0.2, 8.4 + i * 1.1, 0.25, 0.3, 0.5, RUST, { yaw: 0.4 * i, solid: false });
-    // the main deck, with the open hatch over the hold and the hole down into the engine room
-    const H1 = [-3, 3, 2, 12], H2 = [3.4, 5.4, -14.4, -12.6];
-    slab(B, -5.9, 5.9, -30, 22, MD, 0.3, DECK, [H1, H2]);
-    B.wall(-3.15, 2, -3.15, 12, MD, 0.7, 0.3, RUST); B.wall(3.15, 2, 3.15, 12, MD, 0.7, 0.3, RUST); B.wall(-3.15, 12.15, 3.15, 12.15, MD, 0.7, 0.3, RUST);
-    B.box(0, MD + 0.7, 7.5, 3.2, 0.12, 2.3, RUST, { yaw: 0.08 }); B.box(-1.2, MD, 16, 3.3, 0.5, 2.3, RUST, { yaw: 0.5 });          // the hatch boards, one half off
-    B.ladder(-2.2, 2.25, Y0, MD, 0, -1); B.ladder(4.4, -12.8, Y0, MD, 0, 1);
-    // the bulkhead between the hold and the engine room
-    B.wall(-5.9, -11, 5.9, -11, Y0, MD - Y0 - 0.3, 0.25, IN, [{ at: 8, w: 1.4, y0: 0, y1: 2.2 }]);
-    // the hold: containers, some thrown about, crates, a fallen derrick
-    B.box(-3.2, Y0, 17, 1.25, 2.6, 3.05, [60, 96, 120], { yaw: 0.1 }); B.box(3.4, Y0, 14, 1.25, 2.6, 3.05, [150, 70, 50], { yaw: -0.2 }); B.box(-3.5, Y0, -4, 1.25, 2.6, 3.05, [80, 110, 70], { yaw: 0.6 });
-    B.box(3.0, Y0, -3.5, 1.25, 2.6, 3.05, [140, 126, 70], { yaw: 1.3 });
-    atY(B, Y0, () => { B.crates(0, 18.5, 3); B.crates(4, 4, 2); B.crates(-4.4, 6.5, 2); });
-    lamp(B, 0, Y0, 6, 5.9, 16, MD - Y0 - 0.3);
-    // the engine room
-    B.box(0, Y0, -22, 1.4, 2.2, 4.5, [70, 76, 72]); B.box(0, Y0 + 2.2, -22, 0.9, 0.6, 3.8, DK); B.cyl(0, Y0 + 2.8, -25, 0.4, MD - Y0 - 3.1, 8, RUST, NS);
-    B.box(-4.6, Y0, -16, 1.0, 1.0, 1.6, [86, 90, 84]); B.box(4.8, Y0, -26, 0.8, 1.6, 2.6, [86, 90, 84]); B.box(-4.9, Y0, -26, 0.7, 0.9, 1.5, C.wood);
-    for (let z = -28; z <= -13; z += 1.5) B.box(-5.5, Y0 + 3.2, z, 0.12, 0.12, 0.75, STEEL, NS);
-    lamp(B, 0, Y0, -20, 5.9, 9, MD - Y0 - 0.3);
-    // cargo on deck: containers, drums, the forward mast with its derricks, the rail along the sides
-    B.box(-3.4, MD, -6, 1.25, 2.6, 3.05, [70, 96, 128]); B.box(3.4, MD, -6, 1.25, 2.6, 3.05, [138, 64, 46]); B.box(3.4, MD + 2.6, -6, 1.25, 2.6, 3.05, [90, 110, 76]);
-    for (const q of [[-4.5, 16.5], [-3.8, 17.4], [4.9, 19.6]]) B.cyl(q[0], MD, q[1], 0.32, 0.9, 8, [96, 74, 58]);
-    B.box(0, MD, 14, 0.25, 11, 0.25, RUST); B.box(0, MD + 8.5, 14, 4.5, 0.15, 0.15, RUST, NS); B.box(2, MD + 0.6, 10.5, 0.12, 0.12, 4.5, RUST, { yaw: 0.35, solid: false });
-    B.ladder(sd * 6.35, 18, -0.2 - (s.y || 0) + Math.max(-1.6, B.w.heightAt(B.wx(sd * 7, 18), B.wz(sd * 7, 18))), MD + 0.1, -sd, 0);
-    // the deckhouse aft: the mess on the main deck, the cabins above, the bridge on top
-    const hx = 4.2, z0 = -30, z1 = -18, wh = 2.8;
-    B.wall(-hx, z1, hx, z1, MD, wh, 0.25, WHT, [{ at: hx, w: 1.0, y0: 0, y1: 2.1 }, { at: hx + 2.6, w: 1.2, y0: 1.0, y1: 1.8, pane: 1 }]);
-    B.wall(-hx, z0 + 1, -hx, z1, MD, wh, 0.25, WHT, [{ at: 4, w: 1.0, y0: 1.0, y1: 1.8, pane: 1 }]); B.wall(hx, z0 + 1, hx, z1, MD, wh, 0.25, WHT, [{ at: 4, w: 1.0, y0: 1.0, y1: 1.8, pane: 1 }]);
-    B.wall(-hx, z0 + 1, hx, z0 + 1, MD, wh, 0.25, WHT, null);
-    B.door(0, MD, z1, 1.0, 2.1, [150, 146, 134], true, 1, true);
-    B.table(0, MD, -25, 0, 1.4, 0.5); for (const x of [-1, 0, 1]) { B.chair(x, MD, -25.8, 0); B.chair(x, MD, -24.2, Math.PI); }
-    B.stove(-3.4, MD, -28, true); B.shelf(3.6, MD, -27, -Math.PI / 2, 1.6);
-    lamp(B, 0, MD, -24, hx, 6, wh);
-    // the cabin deck: a walkway round it, two cabins
-    slab(B, -5.9, 5.9, z0, z1 + 0.6, L2, 0.25, DECK, []);
-    B.ladder(5.1, z1 + 0.85, MD, L2, 0, -1);
-    B.wall(-hx, z1, hx, z1, L2, wh, 0.25, WHT, [{ at: 2.5, w: 1.0, y0: 1.0, y1: 1.8, pane: 1 }, { at: hx + 2.6, w: 1.0, y0: 1.0, y1: 1.8, pane: 1 }]);
-    B.wall(-hx, z0 + 1, -hx, z1, L2, wh, 0.25, WHT, [{ at: 4, w: 1.0, y0: 0, y1: 2.1 }]); B.wall(hx, z0 + 1, hx, z1, L2, wh, 0.25, WHT, [{ at: 8, w: 1.0, y0: 0, y1: 2.1 }]);
-    B.wall(-hx, z0 + 1, hx, z0 + 1, L2, wh, 0.25, WHT, null); B.wall(0, z0 + 1, 0, z1, L2, wh, 0.2, [150, 146, 134], [{ at: 6, w: 0.9, y0: 0, y1: 2.0 }]);
-    B.door(-hx, L2, -25, 1.0, 2.1, [150, 146, 134], false, -1, true); B.door(hx, L2, -21, 1.0, 2.1, [150, 146, 134], false, 1, true);
-    B.bed(-2.2, L2, -27.4, Math.PI / 2); B.desk(-2.8, L2, -21.2, Math.PI, false); B.bed(2.2, L2, -27.4, -Math.PI / 2); B.locker(3.6, L2, -20, -Math.PI / 2);
-    lamp(B, -2.1, L2, -24, 2, 5.5, wh); lamp(B, 2.1, L2, -24, 2, 5.5, wh);
-    // the bridge: wings out over both sides, windows all round the front
-    slab(B, -7.2, 7.2, -28, -19.4, L3, 0.25, DECK, []);
-    B.ladder(-5.1, -19.15, L2, L3, 0, -1);
-    B.wall(-hx, -20, hx, -20, L3, wh, 0.25, WHT, [{ at: 1.5, w: 2.2, y0: 1.0, y1: 2.1, pane: 1 }, { at: hx, w: 2.4, y0: 1.0, y1: 2.1, pane: 1 }, { at: hx * 2 - 1.5, w: 2.2, y0: 1.0, y1: 2.1, pane: 1 }]);
-    B.wall(-hx, -28, -hx, -20, L3, wh, 0.25, WHT, [{ at: 2, w: 1.0, y0: 0, y1: 2.1 }]); B.wall(hx, -28, hx, -20, L3, wh, 0.25, WHT, [{ at: 2, w: 1.0, y0: 0, y1: 2.1 }]);
-    B.wall(-hx, -28, hx, -28, L3, wh, 0.25, WHT, null); B.box(0, L3 + wh, -24, hx + 0.3, 0.2, 4.3, WHT, { bottom: 1 });
-    for (const x of [-7.1, 7.1]) B.box(x, L3, -23.7, 0.05, 1.0, 4.3, STEEL, NS);
-    B.box(0, L3, -21, 1.6, 1.0, 0.4, [70, 74, 72]); B.cyl(0, L3 + 1.0, -21.6, 0.3, 0.1, 10, [112, 82, 56], NS); B.box(-2.6, L3, -26, 0.8, 0.9, 0.6, C.wood);
-    lamp(B, 0, L3, -24, hx, 4, wh);
-    B.cyl(0, L3 + wh + 0.2, -26, 1.3, 4.2, 10, [46, 46, 48]); B.cyl(0, L3 + wh + 4.4, -26, 1.35, 0.6, 10, [150, 60, 46], NS);
-    B.box(0.4, L3 + wh, -22, 0.1, 4, 0.1, DK, NS);
-    // rocks round her bow, and torn plate in the water by her stern
-    for (let i = 0; i < 8; i++) B.box(-sd * (7 + B.r() * 4) * (i % 2 ? 1 : -1), -2, 20 + i * 2.2, 0.8 + B.r(), 1.6 + B.r() * 2, 0.8 + B.r(), [92, 88, 80], { yaw: B.r() * 3 });
-    // the men and the loot
-    post(s, 0, 18, MD, 0, 1); post(s, -3.5, -12, MD, -1, 0); post(s, 5.2, -24, L2, 1, 0); post(s, -6.4, -23.5, L3, -1, 0); post(s, 0, 9, Y0, 0, 1); post(s, 2, -16, Y0, 0, 1);
-    cache(s, 1.6, 20.2, Y0 + 0.6, { kind: 'case', fl: 'mil', gun: 'kodiak12' });
-    cache(s, -4.4, -13, Y0 + 0.6, { kind: 'locker', fl: 'sea' });
-    cache(s, -2.8, -22.4, L2 + 0.6, { kind: 'cache', fl: 'sea', tale: 'Ran her up on the rocks in the storm with the steering gone. The crew went ashore in the boats. The cargo is still aboard: nobody from the island has come to claim it.' });
-    cache(s, 2.4, -26.5, L3 + 0.6, { kind: 'crate', fl: 'sea' });
-  };
-
   // ---------------------------------------------------------------- the whaling station
   // +z of its frame faces the sea. The flensing deck and the slipway down into the water, the winch house, the boiler
   // house and its chimney, three oil tanks, two sheds, rails, the manager's house, a pier with a ladder down to the
@@ -290,23 +211,6 @@
     cache(s, -5.2, -26.2, s.y + 0.9, { kind: 'case', fl: 'civ', gun: 'drover44' });
     cache(s, 18.5, -6, s.y + 0.9, { kind: 'crate', fl: 'sea' });
     cache(s, -16, 4, s.y + 0.9, { kind: 'cache', fl: 'sea', tale: 'Last whale came up the slip in nineteen sixty-one. The company sent a boat for the men and left the rest to rust. Good walls, deep water, nobody looking: Marta says we can use it.' });
-  };
-
-  // ---------------------------------------------------------------- the whale catcher, sunk off the slipway
-  BUILD.catcher = function (B, s) {
-    const C = CC(), PAINT = [52, 58, 62];
-    B.box(0, -3.5, 0, 3.2, 5.0, 11, PAINT, { yaw: 0.05 }); B.box(0, -3.5, 12, 2.0, 5.2, 1.4, PAINT, { yaw: 0.05 }); B.box(0, -3.5, -11.8, 2.6, 4.9, 1.0, PAINT, { yaw: 0.05 });
-    B.box(0, 1.5, 0, 3.0, 0.1, 10.8, DECK, { yaw: 0.05 });
-    // the gun platform on the bow, with the harpoon gun still on it
-    B.box(0, 1.6, 10.6, 2.0, 1.3, 1.8, PAINT); B.box(0, 2.9, 10.8, 0.3, 0.6, 0.3, DK); B.box(0, 3.5, 11.2, 0.12, 0.12, 0.9, DK, NS);
-    // the gangway from the bridge to the gun, the bridge house, the funnel, the mast with the barrel at its top
-    B.box(0, 3.0, 5.6, 0.5, 0.08, 3.6, STEEL, NS);
-    B.wall(-2.2, -0.5, 2.2, -0.5, 1.6, 2.6, 0.2, WHT, [{ at: 2.2, w: 1.0, y0: 0, y1: 2.0 }]); B.wall(-2.2, -5.5, 2.2, -5.5, 1.6, 2.6, 0.2, WHT, null);
-    B.wall(-2.2, -5.5, -2.2, -0.5, 1.6, 2.6, 0.2, WHT, [{ at: 2.5, w: 1.0, y0: 1.0, y1: 1.7, pane: 1 }]); B.wall(2.2, -5.5, 2.2, -0.5, 1.6, 2.6, 0.2, WHT, [{ at: 2.5, w: 1.0, y0: 1.0, y1: 1.7, pane: 1 }]);
-    B.box(0, 4.2, -3, 2.4, 0.15, 2.8, WHT, { bottom: 1 });
-    B.cyl(0, 4.35, -7.5, 0.8, 2.6, 8, [40, 40, 40]); B.box(0, 1.6, 2.2, 0.12, 9, 0.12, DK, NS); B.cyl(0, 9.2, 2.2, 0.45, 0.9, 8, C.wood, NS);
-    B.ladder(3.35, -3, -1.4, 1.6, -1, 0);
-    cache(s, 1.2, -4.4, 2.2, { kind: 'case', fl: 'sea', gun: 'lance10' });
   };
 
   // ---------------------------------------------------------------- the quarry

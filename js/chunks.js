@@ -4,6 +4,9 @@
   const { sm, lerp } = G;
   const V = G.V, CH = G.CH, CHM = G.CHM, CELL = G.CELL, NC = G.NCH;
   const ONE = [1, 1, 1], PER = 9;
+  // (0.26) the oil rigs (s.far) are drawn out to this far on every setting; the camera sees that far only while one is in reach
+  const FAR = 1500;
+  G.farSee = (w, p, v) => { let m = v; for (const s of w.sites) if (s.far) { const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < FAR) m = Math.max(m, d + 90); } return m; };
 
   G.QUALITY = {
     low: { name: 'Low', view: 550, lod0: 180, lod1: 360, nearR: 130, grassR: 45, grassMul: 0.5 },
@@ -419,13 +422,14 @@
         if (!s.mb || !s.mb.n) continue;
         const cy = (s.y + s.top) / 2, rad = s.br + (s.top - s.y) / 2, c = R.cam;
         // (0.16.2) a place left far behind gives its buildings back to the graphics card; they are sent again on the way back
-        { const d = Math.hypot(s.x - c.x, s.z - c.z); if (d > q.view + s.br) { if (s.mesh && d > q.view + s.br + 300) { R.free(s.mesh); s.mesh = null; s.dirty = null; } continue; } }
+        { const d = Math.hypot(s.x - c.x, s.z - c.z); const see = s.far ? Math.max(q.view, FAR) : q.view; if (d > see + s.br) { if (s.mesh && d > see + s.br + 300) { R.free(s.mesh); s.mesh = null; s.dirty = null; } continue; } }
         let inside = true;
         for (let p = 0; p < 6 && inside; p++) { const pl = planes[p], n = Math.hypot(pl[0], pl[1], pl[2]); if (pl[0] * s.x + pl[1] * cy + pl[2] * s.z + pl[3] < -rad * n) inside = false; }
         if (!inside) continue;
         if (!s.mesh) { s.mesh = R.mesh(s.mb, null); s.dirty = null; }
         else if (s.dirty) { R.patch(s.mesh, s.mb, s.dirty[0], s.dirty[1]); s.dirty = null; }
-        R.draw(s.mesh); sd++;
+        if (s.far) { R.fade(-1, 0, FAR * 0.9, FAR, 0); R.haze(this.farHaze || 1); }                      // (0.26: the oil rigs stand out at sea, past where the land fades out)
+        R.draw(s.mesh); sd++; if (s.far) { R.fade(-1, 0, q.view * 0.86, q.view * 0.97, 0); R.haze(1); }
       }
       this.stats.sites = sd;
       R.emis(false);

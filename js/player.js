@@ -73,6 +73,7 @@
           if (Math.abs(dx * c + dz * s) <= S[o + 2] && Math.abs(-dx * s + dz * c) <= S[o + 3]) f = top;
         }
       }
+      if (this.world.pontoon) { const t = this.world.pontoon(x, z); if (t > f && y >= t - 0.62) f = t; }          // (0.26: before, you sank through a floating pontoon)
       return f;
     }
     _boxes(x, z) { const g = this.world.solidGrid; return g ? g.get(((z / 16) | 0) * G.GW + ((x / 16) | 0)) || null : null; }
@@ -131,6 +132,7 @@
             else if (y1 > ft) { ft = y1; rock = true; }
           }
         }
+        if (w.pontoon) { const t = w.pontoon(tx, tz); if (t > ft) { ft = t; rock = true; } }          // (out of the water onto a pontoon)
         if (blocked) continue;
         const rise = ft - this.y;
         // A terrain ledge must be steep in front and flat enough on top to stand on.

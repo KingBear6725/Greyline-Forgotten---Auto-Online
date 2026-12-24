@@ -61,7 +61,7 @@
     [2, [['meds', 1]], [['band', 3]]], [2, [['meds', 2]], [['medkit', 1]]], [2, [['meds', 3], ['scrap', 1]], [['shot', 1]]],
     [1, [['fishr', 1]], [['fish', 1]]], [1, [['scrap', 1]], [['line', 1]]],
     [3, [['scrap', 4], ['part', 1]], [['breach', 1]]], [2, [['scrap', 3]], [['frag', 1]]], [3, [['scrap', 2]], [['wire', 1]]], [3, [['scrap', 3]], [['snare', 1]]], [3, [['radio', 1], ['scrap', 1]], [['noise', 1]]],
-    [1, [['scrap', 2]], [['lockpick', 2]]], [1, [['scrap', 2]], [['flare', 2]]], [2, [['scrap', 4], ['part', 1]], [['grapple', 1]]], [3, [['radio', 2], ['scrap', 2]], [['scanner', 1]]],
+    [1, [['scrap', 2]], [['lockpick', 2]]], [1, [['scrap', 2]], [['flare', 2]]], [2, [['scrap', 4], ['part', 1]], [['grapple', 1]]], [3, [['radio', 2], ['scrap', 2]], [['scanner', 1]]], [3, [['frag', 1], ['part', 1], ['scrap', 4]], [['g40', 1]]],
     [1, [['radio', 1]], [['scrap', 4]], 1], [1, [['part', 1]], [['scrap', 3]], 1], [1, [['instr', 1]], [['scrap', 8]], 1], [1, [['silver', 1]], [['scrap', 3]], 1]
   ];
   // (0.23) What the bench does for one player: their guns and their gear, kept with the character and so good in every game.
@@ -328,7 +328,7 @@
   let sub = 'guns';
   const price = p => cost(p[0]) + (p[1] ? ', <span style="color:var(--' + (F.chr.rp >= p[1] ? 'green' : 'red') + ')">rare parts x' + p[1] + ' (' + F.chr.rp + ')</span>' : '');
   const can = (p, l) => S().up.wb >= l && have(p[0]) && F.chr.rp >= p[1];
-  const rare = () => '<div class="note">Rare parts: <span style="color:var(--ink)">' + F.chr.rp + '</span>. They are yours, not the stash\'s. Each of the eight locked supply rooms holds two for every player, once in each world.</div>';
+  const rare = () => '<div class="note">Rare parts: <span style="color:var(--ink)">' + F.chr.rp + '</span>. They are yours, not the stash\'s. Each of the nine locked supply rooms holds two for every player, once in each world.</div>';
   function gunsHtml() {
     const C = F.chr;
     return '<div class="note">Three levels to a gun, one of two at each. What you pick stays on that gun for good, in every game, along with whatever is fitted at the ARMORY. These are the guns you carry; swap them at the ARMORY to work on another.</div><div class="upg">' + C.carry.map(id => {

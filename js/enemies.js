@@ -333,9 +333,10 @@
       const w3 = this._w3 || (this._w3 = [0, 0, 0]); w.weightsAt(p.x, p.z, w3);
       let grass = 0, trees = 0;
       for (let k = 0; k < w.nb; k++) { const b = w.biomes[k]; grass += w3[k] * b.grass.d * b.grass.h; trees += w3[k] * (b.id === 'forest' || b.id === 'jungle' ? 1 : b.id === 'swamp' ? 0.6 : b.id === 'snow' ? 0.4 : 0.1); }
+      const up = p.y > w.heightAt(p.x, p.z) + 1; if (up) grass = trees = 0;          // (0.26: on a deck, a roof or an upper floor the plants down on the ground hide nobody)
       const st = p.stance | 0, gc = clamp(grass * 6, 0, 0.75), sp = Math.hypot(p.vx || 0, p.vz || 0);
       // Inside a thick bush (or right up against one)?
-      let inBush = false; { const B = this.chunks && this.chunks.bushes && this.chunks.bushes(p.x, p.z); if (B) for (let i = 0; i < B.length; i += 4) if (Math.hypot(B[i] - p.x, B[i + 1] - p.z) < B[i + 2] + 0.3) { inBush = true; break; } }
+      let inBush = false; if (!up) { const B = this.chunks && this.chunks.bushes && this.chunks.bushes(p.x, p.z); if (B) for (let i = 0; i < B.length; i += 4) if (Math.hypot(B[i] - p.x, B[i + 1] - p.z) < B[i + 2] + 0.3) { inBush = true; break; } }
       C.light = light; C.grassCover = gc; C.inBush = inBush; C.pv = sp;
       C.cover = Math.min(0.9, gc * (st === 2 ? 1 : st === 1 ? 0.5 : 0.1) + trees * 0.3 * (st ? 1 : 0.6));
       // How visible they are right now, for the meter on the HUD: light on them, how low they are, how fast, what hides them.

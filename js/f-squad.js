@@ -7,7 +7,7 @@
 (function (G) {
   const N = G.Net, { clamp, lerp } = G, Fg = G.Figure;
   const F = G.F = {
-    VERSION: '0.25.3', squad: [], me: null, ctl: null, ars: null, state: 'title', cfg: { ff: 0, diff: 1 }, fill: { p: 1, n: 0, diff: 1, gen: 1 }, absH: 9, clock: 0, dev: false, half: false, get godly() { return this.dev && !this.half; },
+    VERSION: '0.26.0', squad: [], me: null, ctl: null, ars: null, state: 'title', cfg: { ff: 0, diff: 1 }, fill: { p: 1, n: 0, diff: 1, gen: 1 }, absH: 9, clock: 0, dev: false, half: false, get godly() { return this.dev && !this.half; },
     pings: [], bubbles: [], myShots: [], foeShots: [], REMOTE: { remote: true }, bandages: 3
   };
   const WIDS = F.WIDS = G.WEAPONS.map(d => d.id);
@@ -124,7 +124,7 @@
     const r = m[3][0]; if (!r || !d) return;
     const x = r[0] / 100, y = r[1] / 100, z = r[2] / 100;
     if (!m[1]) {
-      if (A.ok) A.enemyShot(x, y, z, !!d.model.pistol, /Shotgun/.test(d.group) ? 'shotgun' : /Sub/.test(d.group) ? 'smg' : /Machine/.test(d.group) ? 'mg' : /Marksman|Sniper/.test(d.group) ? 'dmr' : d.model.pistol ? 'pistol' : 'carbine');
+      if (A.ok) A.enemyShot(x, y, z, !!d.model.pistol, /Shotgun|Grenade/.test(d.group) ? 'shotgun' : /Sub/.test(d.group) ? 'smg' : /Machine/.test(d.group) ? 'mg' : /Marksman|Sniper/.test(d.group) ? 'dmr' : d.model.pistol ? 'pistol' : 'carbine');
       if (F.fx) F.fx.flash = { x: x + r[3] / 10000 * 0.5, y: y + r[4] / 10000 * 0.5, z: z + r[5] / 10000 * 0.5, t: 0.05 };
     } else if (A.ok && F.me && Math.hypot(x - F.me.x, z - F.me.z) < 45) A.thud(x, y, z, 0.25);
     if (e) { e.ads = Math.max(e.ads, 0.6); if (!m[1]) { e.flash = true; setTimeout(() => { e.flash = false; }, 90); } }
@@ -168,7 +168,7 @@
     if (F.leaveSeat) F.leaveSeat(true);
     const S = F.placeAt(at === undefined ? F.nearSafe(me.x, me.z) : at);
     me.hp = 100; me.downed = false; me.out = false; me.dead = false; me.bleed = 0; F.bandages = Math.max(F.bandages, 2); F.outT = 0;
-    if (F.ars) for (const s of F.ars.slots) { s.mag = s.def.mag; s.reserve = Math.max(s.reserve, s.def.mag * 2); }
+    if (F.ars) for (const s of F.ars.slots) if (!s.def.rare) { s.mag = s.def.mag; s.reserve = Math.max(s.reserve, s.def.mag * 2); }
     if (why && F.hud) F.hud.toast(why.replace('%', 'the ' + S.name), 5);
   };
   // Run every frame for your own player.

@@ -713,8 +713,10 @@
     const p15 = s => (s.posts15 || []).map(p => { const up = p.y - (w.surfAt ? w.surfAt(p.x, p.z) : w.heightAt(p.x, p.z)); return { x: p.x, z: p.z, yaw: p.yaw, up: Math.abs(up) < 0.4 ? 0 : up }; });
     gar('deepbunker1', 'Deep Bunker', 5, p15, { noStock: 1, v15: 1 });
     gar('freighter', 'Beached Freighter', 5, p15, { noStock: 1, v15: 1, side: 0 });
-    gar('whaling', 'Whaling Station', 8, p15, { noStock: 1, stock15: 1, v15: 1, side: 0, isle: 1 });
+    gar('whaling', 'Whaling Station', 10, s => { const c = named('catcher'); return p15(s).concat(c ? p15(c) : []); }, { noStock: 1, stock15: 1, v15: 1, side: 0, isle: 1 });
     gar('hillcamp1', 'Hill Camp', 6, campPosts, { noStock: 1, stock15: 1, v15: 1, side: 0 });
+    // (0.26) Corvane's cleaners on the oil rig. shortcut: this is place 31, the last bit of the 32-bit masks (f-factions.js); one more place needs wider ones
+    gar('oilrig', 'The Oil Rig', 11, p15, { noStock: 1, v15: 1, isle: 1, tough: 1, alarm: 1, who: 'Corvane\'s cleaners' });
     for (const f of sp.foes) { f.side = f.side | 0; if (f.key === 'cpNorth' || f.key === 'tolvick') f.border = 1; }
     sp.camp = sp.foes[0];
 

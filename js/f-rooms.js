@@ -1,5 +1,5 @@
 'use strict';
-// Greyline, Forgotten - (0.23) eight locked supply rooms: small concrete stores near the places that matter, each with a
+// Greyline, Forgotten - (0.23) nine locked supply rooms (the ninth, on the oil rig, since 0.26): small concrete stores near the places that matter, each with a
 // steel door. The key is in a tin hidden close by, or on one of the guards of the place; a breach charge does it loudly.
 // They are put down after every older place (this wraps G.places15 last of all), their crates after every older crate,
 // so an old save still fits. Which keys are found and which doors are open is F.isl.rm (one bit a room): the host decides,
@@ -9,7 +9,8 @@
   const toast = (t, s) => { if (F.hud) F.hud.toast(t, s || 4); };
   // [the place it stands by, what it is called, what is in it, the men who carry its key ('' = the key is hidden)]
   const AT = [['garrison', 'Garrison Base', 'ammo', 'garrison'], ['airstrip', 'The Airstrip', 'works', 'airstrip'], ['restricted', 'the Restricted Area', 'papers', 'restricted'], ['varnock', 'Port Varnock', 'med', 'varnock'],
-    ['radar', 'the Radar Station', 'radio', ''], ['mine', 'The Mine', 'works', ''], ['lighthouse', 'the lighthouse', 'sea', ''], ['chapel1', 'the chapel', 'med', '']];
+    ['radar', 'the Radar Station', 'radio', ''], ['mine', 'The Mine', 'works', ''], ['lighthouse', 'the lighthouse', 'sea', ''], ['chapel1', 'the chapel', 'med', ''],
+    ['oilrig', 'the oil rig', 'ammo', 'oilrig']];          // (0.26: the ninth stands on the rig itself: rigs.js)
   const R = F.rooms = { AT, doors: [], keys: [] };
 
   // ---------------------------------------------------------------- where they stand: the nearest dry, level, open ground, door toward the place
@@ -60,7 +61,7 @@
   // ---------------------------------------------------------------- locked or not, as the island says
   const rm = () => F.isl.rm || (F.isl.rm = { o: 0, k: 0 }), bit = k => 1 << (k - 1);
   R.open = k => !!(rm().o & bit(k)); R.key = k => !!(rm().k & bit(k));
-  const name = k => 'the supply room by ' + AT[k - 1][1];
+  const name = k => 'the supply room ' + (k === 9 ? 'on ' : 'by ') + AT[k - 1][1];
   R.tick = function () { for (const d of R.doors) { const shut = !R.open(d.room); if (d.sealed !== shut || d.locked !== shut) { d.sealed = d.locked = shut; if (shut && d.open) G.setDoor(F.world, d, false, { now: true, quiet: true }); } } };
   const op0 = F.opMore;
   F.opMore = function (m, from, who) {

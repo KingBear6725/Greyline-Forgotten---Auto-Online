@@ -89,7 +89,10 @@
     // A heavy .45 submachine gun with fifty rounds in the drum.
     D('cutlass45', 'Cutlass 45', 'Submachine guns', '.45 ACP', { mag: 50, mags: 3, kg: 3.9, mode: 'auto', auto: true, rpm: 720, v: 285, dmg: 38, rec: 0.8, hip: 16, ads: 1.6, reload: 2.9, drag: 0.5, zero: 50, raid: 1, m: { t: 'long', L: 0.18, hg: 0.14, c: STL, f: WOOD, mag: 'box', stock: 0.24 } }),
     // A machine gun in a sniper's round: slow, heavy, and it goes through nearly anything.
-    D('boulder338', 'Boulder 338', 'Machine guns', '.338', { mag: 75, mags: 2, kg: 10.8, mode: 'auto', auto: true, rpm: 500, v: 880, dmg: 82, rec: 2.1, hip: 36, ads: 0.8, reload: 5.6, drag: 0.33, bipod: true, raid: 2, m: { t: 'long', L: 0.6, hg: 0.26, c: GRY, f: BLK, mag: 'box', stock: 0.3, bipod: 1 } })
+    D('boulder338', 'Boulder 338', 'Machine guns', '.338', { mag: 75, mags: 2, kg: 10.8, mode: 'auto', auto: true, rpm: 500, v: 880, dmg: 82, rec: 2.1, hip: 36, ads: 0.8, reload: 5.6, drag: 0.33, bipod: true, raid: 2, m: { t: 'long', L: 0.6, hg: 0.26, c: GRY, f: BLK, mag: 'box', stock: 0.3, bipod: 1 } }),
+    // (Forgotten 0.26, in the locked store on the oil rig) A single-shot grenade launcher that breaks open like a shotgun. gl = how far its
+    // blast reaches; rare = resting, waking up at a safehouse and coming home from a raid bring no rounds for it.
+    D('skua40', 'Skua 40', 'Grenade launchers', '40 mm grenade', { mag: 1, mags: 0, kg: 2.9, mode: 'semi', rpm: 60, v: 76, dmg: 190, rec: 3.4, hip: 16, ads: 3.0, reload: 2.6, drag: 0.02, zero: 35, gl: 8, rare: 1, noiseK: 0.55, m: { t: 'double', L: 0.2, c: STL, f: WOOD, gl: 1 } })
   ];
   G.WEAPON_BY_ID = {}; for (const d of G.WEAPONS) G.WEAPON_BY_ID[d.id] = d;
   G.WEAPON_GROUPS = []; for (const d of G.WEAPONS) if (G.WEAPON_GROUPS.indexOf(d.group) < 0) G.WEAPON_GROUPS.push(d.group);
@@ -98,12 +101,12 @@
   // The models themselves are built in gunmodels.js.
   for (const d of G.WEAPONS) d.model = G.buildGunModel(d);
   // Suppressors: an optional extra on most weapons. A suppressed shot carries about 60 m instead of 300 m.
-  const NOSUP = { 'Shotguns': 1, 'Machine guns': 1 };
+  const NOSUP = { 'Shotguns': 1, 'Machine guns': 1, 'Grenade launchers': 1 };
   G.canSuppress = d => !NOSUP[d.group] && !d.av && d.m.t !== 'revolver' && !!d.model.sup;
   G.supKg = d => (d.model.pistol || d.group === 'Submachine guns' ? 0.3 : 0.5);
   // ---- attachments: one per slot (sight, muzzle, under the barrel, magazine). Each adds weight, helps in one way
   // and costs in another. on = the classes of weapon it can go on.
-  const GK = G.GROUP_KEY = { 'Pistols': 'pistol', 'Submachine guns': 'smg', 'Assault rifles': 'ar', 'Shotguns': 'shotgun', 'Marksman rifles': 'dmr', 'Sniper rifles': 'sniper', 'Machine guns': 'mg', 'Crossbows': 'xbow' };
+  const GK = G.GROUP_KEY = { 'Pistols': 'pistol', 'Submachine guns': 'smg', 'Assault rifles': 'ar', 'Shotguns': 'shotgun', 'Marksman rifles': 'dmr', 'Sniper rifles': 'sniper', 'Machine guns': 'mg', 'Crossbows': 'xbow', 'Grenade launchers': 'gl' };
   const power = n => (d, b) => { d.scope = n; d.adsK *= b.scope ? 1 + (n - b.scope) * 0.035 : 1 + n * 0.075; if (!b.scope) d.hip *= 1.15; };
   G.ATTACH = [
     { id: 'reddot', slot: 'sight', name: 'Red dot sight', kg: 0.2, price: 250, on: ['pistol', 'smg', 'ar', 'shotgun', 'mg', 'xbow'], note: 'a bright dot to aim by · 15% quicker to aim · no magnification', fit: d => { d.scope = 0; d.therm = false; d.zoom = 1.1; d.adsK *= 0.85; d.ads *= 0.9; } },
@@ -152,7 +155,7 @@
   const fixedMag = d => d.m.t === 'revolver' || d.m.t === 'double' || !!d.xbow || d.mag < 3;
   G.GUNUP = [
     [['Recoil spring', () => '20% less recoil', d => { d.rec *= 0.8; }], ['Balanced stock', () => '18% quicker to aim', d => { d.adsK *= 0.82; }]],
-    [['Polished feed', () => '20% faster reload', d => { d.reload *= 0.8; }], ['More rounds', b => (fixedMag(b) ? 'two more reloads carried' : 'a third more in the magazine'), (d, b) => { if (fixedMag(b)) d.mags = (b.mags || 1) + 2; else d.mag = Math.ceil(d.mag * 1.33); }]],
+    [['Polished feed', () => '20% faster reload', d => { d.reload *= 0.8; }], ['More rounds', b => (b.gl ? 'the blast reaches a quarter further' : fixedMag(b) ? 'two more reloads carried' : 'a third more in the magazine'), (d, b) => { if (b.gl) d.gl = b.gl * 1.25; else if (fixedMag(b)) d.mags = (b.mags || 1) + 2; else d.mag = Math.ceil(d.mag * 1.33); }]],
     [['Match barrel', () => '15% more damage', d => { d.dmg = Math.round(d.dmg * 1.15); }], ['Sealed action', () => 'shots carry 35% less far', (d, b) => { d.noiseK *= 0.65; d.quiet = (b.quiet || (b.xbow ? 8 : 60)) * 0.65; }]]
   ];
   const upOf = id => { const m = /^u([123])([ab])$/.exec(id); return m ? G.GUNUP[m[1] - 1][m[2] === 'a' ? 0 : 1] : null; };
@@ -327,7 +330,7 @@
         else if (this.reload <= 0 || d.shells) { this.reload = 0; this.fire(s, p); if (this.burstN > 0 && --this.burstN === 0) this.cool = 0.17; }
       }
       // a crossbow is cocked and loaded again as soon as the bolt is away (let go of the trigger first)
-      if (d.xbow && s.mag <= 0 && s.reserve > 0 && this.reload <= 0 && this.cool <= 0 && ready && !inp.fire && !p.sprinting) this.startReload();
+      if ((d.xbow || d.gl) && s.mag <= 0 && s.reserve > 0 && this.reload <= 0 && this.cool <= 0 && ready && !inp.fire && !p.sprinting) this.startReload();
       this.updateBullets(dt);
     }
 
@@ -351,6 +354,7 @@
         const rd = this.spawn(ex + dx * 0.6, ey + dy * 0.6, ez + dz * 0.6, dx, dy, dz, mv, d.drag, d.dmg, 0);
         if (d.av) rd.av = 0;                                                          // counts the walls and men it has gone through
         if (d.xbow) { rd.xb = d.base ? d.base.id : d.id; rd.age = -2; }             // a bolt: it flies for longer than a bullet
+        if (d.gl) { rd.gl = d.gl; rd.pen = 1; }                                       // a grenade: it goes off where it strikes, never through
       }
       const st = (p.stance === 2 ? 0.45 : p.stance === 1 ? 0.75 : 1) * bp, kickUp = d.rec * (this.recK || 1) * (0.75 + Math.random() * 0.5) * st * (0.6 + 0.4 * (1 - this.ads)) * Math.PI / 180;
       const pp = p.pitch; p.pitch = Math.min(1.5, p.pitch + kickUp); p.yaw += (Math.random() - 0.5) * kickUp * 0.4;
@@ -508,6 +512,7 @@
           if (b.knife && b.end) this.ev.push({ t: 'knife', x: b.end[0], y: b.end[1], z: b.end[2], who: b.end[3] || null });
           // a bolt stays where it struck, pointing the way it flew, until you take it back
           if (b.xb && b.end && b.endKind !== 1 && b.endKind !== 9) { const v = Math.hypot(b.vx, b.vy, b.vz) || 1; this.ev.push({ t: 'xbolt', id: b.xb, x: b.end[0], y: b.end[1], z: b.end[2], who: b.end[3] || null, dir: [b.vx / v, b.vy / v, b.vz / v] }); }
+          if (b.gl && b.end) this.ev.push({ t: 'gl', x: b.end[0], y: b.end[1], z: b.end[2], R: b.gl, dmg: b.dmg });
           B.splice(i, 1);
         }
       }

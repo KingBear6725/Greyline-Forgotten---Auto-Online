@@ -534,7 +534,7 @@
   // You wake: mended and restocked.
   F.rested = function (which) {
     const me = F.me; F.vote = null; me.hp = 100; F.bandages = F.beltMax(); F.nades = F.nadeMax();
-    if (F.ars) for (const s of F.ars.slots) { s.mag = s.def.mag; s.reserve = s.def.mag * s.def.mags; }
+    if (F.ars) for (const s of F.ars.slots) if (!s.def.rare) { s.mag = s.def.mag; s.reserve = s.def.mag * s.def.mags; }
     if (F.initWild) F.initWild();                                 // the sheep and the deer are back where they graze
     if (auth() && F.saveIsland) F.saveIsland();
     if (F.hud) { F.hud.fade('You rest until ' + restWord(which) + '.'); F.hud.line(null, 'The squad rested until ' + restWord(which) + '. You are mended, and your guns and belt are restocked; men have come and gone at the places you did not clear.'); }

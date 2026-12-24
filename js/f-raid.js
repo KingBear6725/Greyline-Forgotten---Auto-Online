@@ -278,7 +278,7 @@
   });
   const play = () => { for (const e of F.squad) if (!e.local && e.buf) e.buf.length = 0; F.state = 'play'; H.screen(null); H.roster(); F.relock(); };
   // mended and restocked, as after a rest
-  function fit() { const me = F.me; me.hp = 100; me.downed = me.out = me.dead = false; me.bleed = 0; F.bandages = F.beltMax(); F.nades = F.nadeMax(); for (const s of F.ars.slots) { s.mag = s.def.mag; s.reserve = s.def.mag * s.def.mags; } }
+  function fit() { const me = F.me; me.hp = 100; me.downed = me.out = me.dead = false; me.bleed = 0; F.bandages = F.beltMax(); F.nades = F.nadeMax(); for (const s of F.ars.slots) if (!s.def.rare) { s.mag = s.def.mag; s.reserve = s.def.mag * s.def.mags; } }
 
   // What is in the strongbox, worked out on every machine for its own player: upgrade kits for your vehicles, a paint you
   // do not have, and now and then the gun this kind of base is known for (at the latest the third time you win one).

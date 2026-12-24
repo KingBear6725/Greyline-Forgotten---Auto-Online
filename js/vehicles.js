@@ -632,11 +632,12 @@
             // near you it is driven properly, and if it does get stuck it backs off and tries again rather than turning back.
             if (V.convoyJob && this.road && Math.hypot(V.x - p.x, V.z - p.z) > 160) this.road.rail(V, t[0], t[1], Math.max(2, want), dt);
             else if (A.rev > 0) { A.rev -= dt; this.drive(V, -1, A.side, false, dt); }
-            else this.drive(V, V.v < want ? 0.8 : 0, clamp(err * 1.8, -1, 1), V.v > want + (A.block > 0 ? 0.4 : 2.5), dt);
+            else this.drive(V, V.v < want ? 0.8 : 0, clamp(err * 1.8 + this.shy(V), -1, 1), V.v > want + (A.block > 0 ? 0.4 : 2.5), dt);
             // stuck = barely moving, whatever the wheels are doing (pressed against a wall or another car, they still spin)
             const sp = A.px === undefined ? 9 : Math.hypot(V.x - A.px, V.z - A.pz) / Math.max(dt, 1e-3); A.px = V.x; A.pz = V.z;
             A.stuck = Math.min(Math.abs(V.v), sp) < 0.6 && !(A.block > 0 && A.byCar) ? A.stuck + dt : 0;          // (waiting behind a car is not being stuck)
-            if ((V.convoyJob || ((A.mode === 'goto' || V.vil) && (A.tries | 0) < 4)) && A.stuck > 2) { A.tries = (A.tries | 0) + 1; A.stuck = 0; A.rev = 1.2; A.side = -(A.side || 1); }
+            if (A.mode === 'patrol' && A.ri !== A.ri1) { A.ri1 = A.ri; A.tries = 0; }
+            if ((V.convoyJob || ((A.mode === 'goto' || A.mode === 'patrol' || V.vil) && (A.tries | 0) < 4)) && A.stuck > 2) { A.tries = (A.tries | 0) + 1; A.stuck = 0; A.rev = 1.2; A.side = -(A.side || 1); }
             else if (A.stuck > 3.5 && !(A.lead && Math.hypot(A.lead.x - V.x, A.lead.z - V.z) < 24)) { if (A.mode === 'goto') { this.dismount(V, A.lk); continue; } if (A.mode === 'block') { this.setBlock(V); continue; } A.turn = true; A.rd = -A.rd; A.ri = Math.max(0, Math.min(A.route.length - 1, A.ri + A.rd)); A.stuck = 0; }
           }
           // The crew rides along; if any of them has noticed something, everyone gets out.
@@ -655,7 +656,7 @@
             if (alarm) this.dismount(V, alarm.lk);
           }
           // Anyone on foot in front of a moving car gets hit.
-          if (Math.abs(V.v) > 5 && !p.dead && !driven && Math.hypot(p.x - V.x, p.z - V.z) < d.wid * 0.5 + 0.6 && this.onRunOver) this.onRunOver(30);
+          if (Math.abs(V.v) > 5 && !p.dead && !driven && this.over(V, p.x, p.z) && this.onRunOver) this.onRunOver(30);
         } else if (V !== driven) {
           if (Math.abs(V.v) > 0.05 || d.boat || V.towBy >= 0) this.drive(V, 0, 0, !d.boat && !(V.towBy >= 0), dt);       // parked: roll to a stop, boats keep bobbing
         }
@@ -686,10 +687,12 @@
       }
       this.sync();
     }
+    // Is someone standing at (x, z) touched by the vehicle's own outline?
+    over(V, x, z) { const dx = x - V.x, dz = z - V.z, s = Math.sin(V.yaw), c = Math.cos(V.yaw); return Math.abs(dx * s - dz * c) < V.def.len / 2 + 0.35 && Math.abs(dx * c + dz * s) < V.def.wid / 2 + 0.25; }
     // The player is driving V: run down any militia in the way.
     runOver(V, p) {
       if (Math.abs(V.v) < 5) return;
-      for (const e of this.mil.list) if (e.alive && !e.riding && Math.hypot(e.x - V.x, e.z - V.z) < V.def.wid * 0.5 + 0.5 && Math.abs(e.y - V.y) < 1.5) this.mil.hit(e, 60 + Math.abs(V.v) * 8, false, p);
+      for (const e of this.mil.list) if (e.alive && !e.riding && this.over(V, e.x, e.z) && Math.abs(e.y - V.y) < 1.5) this.mil.hit(e, 60 + Math.abs(V.v) * 8, false, p);
     }
 
     // Someone sitting in V at seat st = [sideways, forward]. The driver has their hands on the wheel or the bars.

@@ -67,6 +67,7 @@
   F.load = async function (id) {
     await F.ready;
     F.state = 'loading'; H.screen('loading'); $('loadroom').textContent = N.mode === 'guest' ? (N.code ? 'Joining room ' + F.codeText(N.code) : 'Joining by invite') : ''; H.loading(0.2, 'Getting ready...'); await pause();
+    G.harden(world, false);                                        // (as it was built: everything loose is put down first)
     const S = F.opts, sh = world.spots.safehouse, sp = sh.spawns[id % Math.max(1, sh.spawns.length)] || sh;
     world.spawn = { x: sp.x, z: sp.z, yaw: sp.yaw !== undefined ? sp.yaw : sh.face };
     F.fill = F.mkFill(F.fill.p, F.fill.diff, F.fill.gen, N.mode === 'guest' ? F.fill : null); F.safeMask = 1;
@@ -75,7 +76,8 @@
     F.chr = F.chrFix(F.chr); const prim = F.chr.carry[0];
     F.setLook(me, { uniform: S.uniform, hat: S.hat }, F.WIDS.indexOf(prim));
     F.squad = F.squad.filter(e => !e.local && e.id !== id); F.squad.push(me); F.squad.sort((a, b) => a.id - b.id); F.bandages = F.beltMax(); F.nades = F.nadeMax();
-    mkArsenal(); F.initDoors(); F.initFoes(); F.initVehicles(); F.initFolk(); F.initWild(); ars.life = F.lifeAll; F.initLoot();
+    mkArsenal(); F.initDoors(); F.initFoes(); F.initVehicles(); F.initFolk(); F.initWild(); ars.life = F.lifeAll; F.initLoot(); if (F.baseSpots) F.baseSpots();
+    G.harden(world, true, [].concat(F.loot.list, F.loot.stash, F.loot.traders, F.loot.pumps, F.folk, F.foes.list, ...world.spots.safehouses.map(s => s.spawns || [])).filter(q => q && q.x !== undefined)); F.foes.nav.tiles.clear(); if (F.nav) F.nav.tiles.clear();
     copyMe();
     await ground(ctl.x, ctl.z, 0.3, 'Laying out the ground...');
     H.loading(1, 'Ready');
@@ -101,8 +103,8 @@
   async function begin() {
     const s = F.dev ? null : F.slotRead(F.slot); F.continued = !!s; F.playSecs = s ? +s.pt || 0 : 0;
     F.mine = !F.dev;                                               // this game is the island in the chosen slot: only then is it ever saved there
-    if (!s) { F.islNew(); F.fac.begun(); return; }
-    const at = F.islandApply(s); F.fac.loaded(); F.placeAt(at); copyMe(); await ground(ctl.x, ctl.z, 0.9, 'Back to where you left off...');
+    if (!s) { F.islNew(); F.fac.begun(); F.veh.clearOut(); return; }
+    const at = F.islandApply(s); F.veh.clearOut(); F.fac.loaded(); F.placeAt(at); copyMe(); await ground(ctl.x, ctl.z, 0.9, 'Back to where you left off...');
   }
   function enter() {
     F.state = 'play'; H.screen(null); H.roster(); A.resume(); F.applyOpts();

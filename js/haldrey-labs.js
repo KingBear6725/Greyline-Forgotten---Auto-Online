@@ -155,7 +155,7 @@
       };
       test(-56, 23, 30, 1, 7); test(-24, 23, 30, 1, 7); test(-24, 45, 34, -1, 11);
       // the observation room between the first two, with the stair down at its back
-      B.desk(-44, y + 0.05, 27, Math.PI, false); B.desk(-36, y + 0.05, 27, Math.PI, true); B.chair(-44, y + 0.05, 26.2, 0); B.box(-47.8, y + 1.0, 23, 0.06, 1.0, 3, GLASS, { solid: false }); B.box(-32.2, y + 1.0, 23, 0.06, 1.0, 3, GLASS, { solid: false });
+      B.desk(-44, y + 0.05, 27, Math.PI, false); B.desk(-36, y + 0.05, 27, Math.PI, true); B.chair(-44, y + 0.05, 26.2, 0); B.box(-47.8, y + 1.0, 23, 0.06, 1.0, 3, GLASS, { solid: false, thru: 1 }); B.box(-32.2, y + 1.0, 23, 0.06, 1.0, 3, GLASS, { solid: false, thru: 1 });
       // holding cells: small pens behind bars
       for (let i = 0; i < 4; i++) { const cx = -62 + i * 4; B.box(cx + 2, y, 46, 0.08, RH, 10, WALL); B.box(cx, y, 40.2, 1.9, 2.3, 0.04, [64, 66, 68]); B.bed(cx, y + 0.05, 52, 0, BED); }
       // the film room: a projector, a screen, cans of film on a shelf

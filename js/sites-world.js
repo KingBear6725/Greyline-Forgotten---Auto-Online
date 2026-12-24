@@ -517,7 +517,7 @@
     // ground since), then the places added since the plan (checkpoints, fuel stops, wrecks and so on).
     const padOf = s => s.pad || { R: padR(s), blend: s.type === 'compound' ? 14 : s.type === 'shelter' || s.type === 'hide' ? 4 : 8, keepVeg: s.type === 'ruins' };
     for (const pass of [1, 0]) for (const s of w.sites) { if (s.fixedY || !!s.pad !== !!pass) continue; const q = padOf(s); s.y = w.pad(s.x, s.z, q.R, q.blend, pass ? s.y : undefined, q.keepVeg, false, lock); }
-    const B = new Builder(w); w.props = []; w.doors = []; w._under = []; w._floor = []; w.events = []; w._B = B; w.cloth = [];
+    const B = new Builder(w); w.props = []; w.doors = []; w._under = []; w._floor = []; w._soft = []; w._round = []; w.events = []; w._B = B; w.cloth = [];
     for (const s of w.sites) {
       B.begin(s); BUILD[s.type](B, s); if (G.SITE_DECOR && G.SITE_DECOR[s.type]) G.SITE_DECOR[s.type](B, s); B.runLater();
       // Bounding sphere for culling.
@@ -535,7 +535,9 @@
     const S = w.solids = new Float32Array(B.solids), grid = w.solidGrid = new Map();
     { const M = w.smat = new Uint8Array(S.length >> 3); if (B.smat) for (let i = 0; i < M.length; i++) M[i] = B.smat[i] | 0; }   // (0.15) what each box is made of
     // No tree or bush grows through anything built: clear the plants from under every solid box and a step round it.
+    const late = new Set(w._soft);                                                 // (those wait for G.harden)
     for (let o = 0; o < S.length; o += 8) {
+      if (late.has(o)) continue;
       if (S[o + 7] < S[o + 6] + 0.25 && S[o + 2] > 6) continue;                    // (big flat slabs are the ground: already cleared)
       const c = Math.abs(S[o + 4]), sn = Math.abs(S[o + 5]), ex = S[o + 2] * c + S[o + 3] * sn + 1.5, ez = S[o + 2] * sn + S[o + 3] * c + 1.5;
       for (let vz = Math.max(0, Math.floor((S[o + 1] - ez) / CELL)); vz <= Math.min(V - 1, Math.ceil((S[o + 1] + ez) / CELL)); vz++)
@@ -543,6 +545,7 @@
     }
     w.ladders = new Float32Array(B.ladders);
     for (let o = 0; o < S.length; o += 8) {
+      if (late.has(o)) continue;
       const c = Math.abs(S[o + 4]), sn = Math.abs(S[o + 5]), ex = S[o + 2] * c + S[o + 3] * sn + 2.2, ez = S[o + 2] * sn + S[o + 3] * c + 2.2;
       const x0 = Math.max(0, ((S[o] - ex) / CM) | 0), x1 = Math.min(CN - 1, ((S[o] + ex) / CM) | 0), z0 = Math.max(0, ((S[o + 1] - ez) / CM) | 0), z1 = Math.min(CN - 1, ((S[o + 1] + ez) / CM) | 0);
       for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) { const k = cz * CN + cx; let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(o); }

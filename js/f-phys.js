@@ -437,7 +437,7 @@
       if (!d.down && d.vx === 0 && d.vz === 0 && d.vy === 0) continue;
       if (d.down > 0 && d.down < 1) d.down = Math.min(1, d.down + dt * 4);
       d.vy -= 18 * dt; let nx = d.x + d.vx * dt, nz = d.z + d.vz * dt;
-      if (F.blocked && F.blocked(nx, nz, d.y + 0.15, d.y + 0.8, 0.3)) { d.vx *= -0.35; d.vz *= -0.35; nx = d.x; nz = d.z; if (G.Audio.ok && Math.random() < 0.3) G.Audio.impact(2, d.x, d.y + 0.4, d.z); }
+      if ((F.blocked && F.blocked(nx, nz, d.y + 0.15, d.y + 0.8, 0.3)) || w.veg.rockPush(nx, nz, 0.3, d.y + 0.2, d.y + 0.8).hit) { d.vx *= -0.35; d.vz *= -0.35; nx = d.x; nz = d.z; if (G.Audio.ok && Math.random() < 0.3) G.Audio.impact(2, d.x, d.y + 0.4, d.z); }
       d.x = nx; d.z = nz; d.y += d.vy * dt; const g = w.floorAt(d.x, d.z, d.y + 0.6);
       if (d.y <= g) { d.y = g; if (d.vy < -3) { d.vy *= -0.3; if (G.Audio.ok) G.Audio.impact(2, d.x, d.y, d.z); } else d.vy = 0;
         const fr = d.down ? 1.1 : 6; const sp = Math.hypot(d.vx, d.vz); if (sp > 0) { const k = Math.max(0, sp - fr * dt) / sp; d.vx *= k; d.vz *= k; }
@@ -506,7 +506,9 @@
           const bx = F.blocked(nx, g.z, ny - 0.05, ny + 0.05, 0.06), bz = F.blocked(g.x, nz, ny - 0.05, ny + 0.05, 0.06);
           if (bx || !bz) g.vx *= -0.4; if (bz || !bx) g.vz *= -0.4; nx = g.x; nz = g.z; if (G.Audio.ok && Math.abs(g.vx) + Math.abs(g.vz) > 2) G.Audio.clink(g.x, g.y, g.z);
         }
-        const fl = w.floorAt(nx, nz, g.y + 0.2);
+        // off a rock, the way it is facing
+        const rk = w.veg.rockPush(nx, nz, 0.06, ny - 0.05, ny + 0.05); if (rk.hit) { const ax = rk.x - nx, az = rk.z - nz, L = Math.hypot(ax, az) || 1, d = (g.vx * ax + g.vz * az) / L; if (d < 0) { g.vx -= ax / L * d * 1.4; g.vz -= az / L * d * 1.4; } nx = rk.x; nz = rk.z; }
+        const fl = Math.max(w.floorAt(nx, nz, g.y + 0.2), w.veg.rockFloor(nx, nz, g.y + 0.15));
         if (ny <= fl + 0.05) {
           ny = fl + 0.05;
           if (g.vy < -2.5) { g.vy *= -0.32; g.vx *= 0.7; g.vz *= 0.7; if (G.Audio.ok) G.Audio.clink(nx, ny, nz); }
@@ -729,7 +731,7 @@
       // sliding down a steep slope: dust and grit kicked up
       if ((c.sliding || c.slideT > 0 && c.onGround && !c.depth) && F.fx && (P.slT = (P.slT || 0) - dt) <= 0) { P.slT = 0.09; F.fx.puff(c.x + (Math.random() - 0.5) * 0.6, c.y + 0.1, c.z + (Math.random() - 0.5) * 0.6, 0, 0.7); if (G.Audio.ok && Math.random() < 0.4) G.Audio.rustle(0.8); }
       // swimming next to something you could climb out onto: say so
-      if (c.swimming && (P.outT = (P.outT || 0) - dt) <= 0) { P.outT = 0.3; P.canOut = !!(c._tryMantle && c._tryMantle(F.chunks && F.chunks.colliders(c.x, c.z), true)); }
+      if (c.swimming && (P.outT = (P.outT || 0) - dt) <= 0) { P.outT = 0.3; P.canOut = !!(c._tryMantle && c._tryMantle(F.chunks && F.chunks.trunksAt(c.x, c.z), true)); }
       if (!c.swimming) P.canOut = false;
     } else { P.under = false; P.canOut = false; }
     const uw = document.getElementById('uwater'); if (uw) { const on = !!P.under; if (uw._on !== on) { uw._on = on; uw.style.opacity = on ? 1 : 0; } }

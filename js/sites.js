@@ -58,7 +58,7 @@
       this.runLater(); this.site = site; this.mb = site.mb = new G.MeshBuf(1024);
       this.ox = site.x; this.oz = site.z; this.oy = site.y; this.rot = site.rot; this.c = Math.cos(site.rot); this.s = Math.sin(site.rot);
       this.r = G.rng(G.hashI(site.x | 0, site.z | 0, this.w.seed + 31));
-      this.foot = []; this.later = [];
+      this.foot = []; this.later = []; this._s0 = this.solids.length;
     }
     // 0.13: everything drawn in a place is noted (x, z, half sizes, turn, bottom, top), so loose things put down later can
     // find a clear spot. item(fn) draws a group of loose things and takes the whole group back out if any of it would
@@ -66,6 +66,7 @@
     item(fn) {
       const F = this.foot, w = this.w, n0 = this.mb.n, f0 = F.length, s0 = this.solids.length, l0 = w.lights ? w.lights.length : 0, p0 = w.props ? w.props.length : 0; fn();
       if (this.clearSince(f0)) return true;
+      for (const L of [w._soft, w._round]) while (L.length && L[L.length - 1] >= s0) L.pop();
       this.mb.n = n0; F.length = f0; this.solids.length = s0; if (w.lights) w.lights.length = l0; if (w.props) w.props.length = p0; return false;
     }
     // a loose thing (a bench, a stall, a drum fire, a steel hedgehog) goes down at the first clear spot near where it was
@@ -128,8 +129,22 @@
         this._q(X[0], y1, Z[0], X[1], y1, Z[1], X[2], y1, Z[2], X[3], y1, Z[3], col, 1.08 * jit, e);
         if (o.bottom) this._q(X[0], y0, Z[0], X[1], y0, Z[1], X[2], y0, Z[2], X[3], y0, Z[3], col, 0.55 * jit, e);
       }
-      if ((!o.ghost || o.foot || o.solid !== false) && this.foot) this.foot.push(this.wx(lx, lz), this.wz(lx, lz), hx, hz, this.rot + yaw, y0, y1);
-      if (o.solid !== false) { const a = this.rot + yaw; if (this.smat) this.smat[this.solids.length >> 3] = o.mat || MAT.get(col) || (col[0] > col[2] + 24 && col[0] >= col[1] ? 2 : 4); if (this.under) this.w._under.push(this.solids.length); if (o.floor) this.w._floor.push(this.solids.length); this.solids.push(this.wx(lx, lz), this.wz(lx, lz), hx, hz, Math.cos(a), Math.sin(a), y0, y1); }
+      if ((!o.ghost || o.foot || o.solid !== false) && !o.late && this.foot) this.foot.push(this.wx(lx, lz), this.wz(lx, lz), hx, hz, this.rot + yaw, y0, y1);
+      if (o.solid !== false || this._stout(lx, ly, lz, hx, hy, hz, yaw, o)) { const a = this.rot + yaw; if (o.solid === false || o.late) this.w._soft.push(this.solids.length); if (this.smat) this.smat[this.solids.length >> 3] = o.mat || MAT.get(col) || (col[0] > col[2] + 24 && col[0] >= col[1] ? 2 : 4); if (this.under) this.w._under.push(this.solids.length); if (o.floor) this.w._floor.push(this.solids.length); this.solids.push(this.wx(lx, lz), this.wz(lx, lz), hx, hz, Math.cos(a), Math.sin(a), y0, y1); }
+    }
+    // (0.25.2) Something drawn as mere dressing that is stout enough to stop you all the same: a cupboard, a gravestone, a notice board, an open barn door,
+    // a post, a railing. It becomes solid too, but only once everything loose has been put down (see G.harden in hit.js), so
+    // nothing on the island is put anywhere else because of it. Lights, trim, wire mesh (thinner than 18 mm) and what is inside something solid do not count.
+    _stout(lx, ly, lz, hx, hy, hz, yaw, o) {
+      const a = Math.min(hx, hz), b = Math.max(hx, hz); if (o.ghost || o.thru || o.e >= 128 || this._slight) return false;
+      if (!((a >= 0.1 && hy >= 0.3) || (a >= 0.018 && b >= 0.28 && hy >= 0.4) || (a >= 0.05 && hy >= 1.2))) return false;
+      const S = this.solids, x = this.wx(lx, lz), z = this.wz(lx, lz), y = this.oy + ly, near = [], c = Math.cos(this.rot + yaw), s = Math.sin(this.rot + yaw);
+      for (let i = this._s0; i < S.length; i += 8) if (S[i + 6] <= y + hy * 0.25 && S[i + 7] >= y + hy * 0.25 && Math.hypot(S[i] - x, S[i + 1] - z) < a + b + S[i + 2] + S[i + 3]) near.push(i);
+      for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) for (const h of [0.25, 0.8]) {
+        const ax = u * (hx - 0.02), az = v * (hz - 0.02), px = x + ax * c - az * s, pz = z + ax * s + az * c, py = y + hy * h;
+        if (!near.some(i => { const dx = px - S[i], dz = pz - S[i + 1]; return py <= S[i + 7] && py >= S[i + 6] && Math.abs(dx * S[i + 4] + dz * S[i + 5]) <= S[i + 2] + 0.06 && Math.abs(-dx * S[i + 5] + dz * S[i + 4]) <= S[i + 3] + 0.06; })) return true;
+      }
+      return false;
     }
     // Pitched roof (or ridge tent): eaves at ly, ridge raised by rise, running along the longer side.
     roof(lx, ly, lz, hx, hz, rise, col, gcol) {
@@ -148,6 +163,13 @@
         this._q(a[0], y0, a[1], b[0], y0, b[1], r0[0], y1, r0[1], r0[0], y1, r0[1], gcol, 0.9, matE(gcol));
         this._q(c[0], y0, c[1], d[0], y0, d[1], r1[0], y1, r1[1], r1[0], y1, r1[1], gcol, 0.8, matE(gcol));
       }
+      // solid in shallow steps, hollow as it is drawn: both slopes and the two gable ends, with the loft left open
+      const n = Math.max(2, Math.min(9, Math.round(rise / 0.22))), L = alongX ? hx : hz, W = alongX ? hz : hx, o = { ghost: 1, late: 1 };
+      const at = (u, y, v, hu, h, hv) => alongX ? this.box(lx + u, y, lz + v, hu, h, hv, col, o) : this.box(lx + v, y, lz + u, hv, h, hu, col, o);
+      for (let j = 0; j < n; j++) {
+        const k = 1 - (j + 0.5) / n, k2 = Math.max(0, k - 1 / n), b = Math.max(0, rise * j / n - 0.1), h = rise * (j + 1) / n - b;
+        for (const s of [-1, 1]) { at(0, ly + b, s * W * (k + k2) / 2, L, h, W * (k - k2) / 2); if (k2 > 0) at(s * (L - 0.04), ly + b, 0, 0.04, h, W * k2); }
+      }
     }
     cyl(lx, ly, lz, rad, h, n, col, o) {
       o = o || NOOPT;
@@ -160,7 +182,13 @@
         this._q(x0, y1, z0, x1, y1, z1, cx, top, cz, cx, top, cz, o.capCol || col, 1.05, o.e || 0);
       }
       if (this.foot) this.foot.push(cx, cz, rad * 0.75, rad * 0.75, this.rot, y0, y1);
+      const big = rad >= 0.5; if (big && o.solid !== false) this.w._round.push(this.solids.length);
       if (o.solid !== false) this.box(lx, ly, lz, rad * 0.8, h, rad * 0.8, col, { ghost: 1 });
+      else if (o.e >= 128 || o.thru || rad < 0.15 || h < 0.3) return;
+      // The big ones are solid to their very sides: a box across from each side to the one facing it (or to the middle).
+      if (!big) { if (o.solid === false) this.box(lx, ly, lz, rad * 0.8, h, rad * 0.8, col, { ghost: 1, late: 1 }); return; }
+      const ap = rad * Math.cos(Math.PI / n), sd = rad * Math.sin(Math.PI / n), odd = n & 1;
+      for (let i = 0; i < (odd ? n : n / 2); i++) { const a = (i + 0.5) * 6.2832 / n, q = odd ? ap / 2 : 0; this.box(lx + Math.cos(a) * q, ly, lz + Math.sin(a) * q, odd ? ap / 2 : ap, h, sd, col, { ghost: 1, late: 1, yaw: a }); }
     }
     // Straight wall in the frame's X or Z direction with door and window openings cut out.
     // ops (sorted): { at: centre along the wall, w: width, y0: sill, y1: top, pane: shuttered and lit at night }
@@ -296,7 +324,8 @@
       p.x = this.wx(cx, cz); p.z = this.wz(cx, cz); p.y = this.oy + ly; this.w.doors.push(p); return p;
     }
     // The leaf at any point of its swing: ang 0 shut, 1 wide open (a quarter turn about the hinge, toward q.out).
-    _door(q) {
+    _door(q) { this._slight = true; this._leaf(q); this._slight = false; }
+    _leaf(q) {
       const hw = q.wd / 2, th = 0.035, NS = { solid: false }, hy = q.ly + q.h * 0.48, a = (q.ang === undefined ? (q.open ? 1 : 0) : q.ang) * Math.PI / 2;
       if (q.roll) {
         // the curtain is what is left below the drum; its ribs go up with it
@@ -852,13 +881,13 @@
     _hedgehog(lx, lz, yaw) { for (const a of [0, 1.05, 2.1]) this.box(lx, 0.45, lz, 0.75, 0.07, 0.07, [78, 70, 62], { yaw: yaw + a, solid: false }); this.box(lx, 0.1, lz, 0.07, 0.8, 0.07, [78, 70, 62], { solid: false }); this.box(lx, 0, lz, 0.45, 0.9, 0.45, C.metal, { ghost: 1 }); }
     // A sign on a post: plain boards, a red one for a warning.
     // A red triangle on a post with MINES under it.
-    mineSign(lx, lz, yaw) { const NS = { solid: false, yaw }; this.box(lx, 0, lz, 0.04, 1.3, 0.04, C.wood, { solid: false }); this.box(lx, 1.05, lz, 0.32, 0.4, 0.015, [196, 40, 30], NS); this.box(lx, 1.12, lz, 0.18, 0.2, 0.02, [236, 226, 200], NS); this.box(lx, 1.17, lz, 0.05, 0.07, 0.025, [30, 28, 26], NS); }
+    mineSign(lx, lz, yaw) { const NS = { solid: false, yaw }; this.box(lx, 0, lz, 0.04, 1.3, 0.04, C.wood, { solid: false }); this.box(lx, 1.05, lz, 0.32, 0.4, 0.018, [196, 40, 30], NS); this.box(lx, 1.12, lz, 0.18, 0.2, 0.02, [236, 226, 200], NS); this.box(lx, 1.17, lz, 0.05, 0.07, 0.025, [30, 28, 26], NS); }
     sign(lx, lz, yaw, warn) { const NS = { solid: false, yaw }; this.box(lx, 0, lz, 0.04, 1.9, 0.04, C.wood, { solid: false }); this.box(lx, 1.35, lz, 0.45, 0.28, 0.02, warn ? [176, 60, 44] : C.plank, NS); const p = this._o(lx, lz, yaw, 0, 0.022); this.box(p[0], 1.43, p[1], 0.3, 0.035, 0.003, warn ? [230, 226, 210] : C.dark, NS); this.box(p[0], 1.54, p[1], 0.22, 0.03, 0.003, warn ? [230, 226, 210] : C.dark, NS); }
     // Things on pallets under a tarpaulin.
     tarp(lx, lz, yaw) { this.box(lx, 0, lz, 0.7, 0.1, 0.55, C.plank, { yaw, solid: false }); this.box(lx, 0.1, lz, 0.68, 0.95, 0.53, [70, 80, 62], { yaw }); this.box(lx, 1.05, lz, 0.72, 0.04, 0.57, [58, 66, 52], { yaw, solid: false });
       this.at(lx, lz, yaw, 0, () => this.cloth('flap', -0.72, 1.06, 0.58, 1.44, 0.55, 1, 0, [58, 66, 52])); }          // the loose edge of the cover
     // A fishing net drying on a rack, a few floats and a coil of rope.
-    nets(lx, lz, yaw) { this.at(lx, lz, yaw, 0, () => { const NS = { solid: false }; this.box(-1.2, 0, 0, 0.04, 1.6, 0.04, C.wood, NS); this.box(1.2, 0, 0, 0.04, 1.6, 0.04, C.wood, NS); this.box(0, 1.55, 0, 1.2, 0.03, 0.03, C.wood, NS); this.box(0, 0.5, 0, 1.15, 1.05, 0.012, [96, 104, 80], NS); for (let i = 0; i < 4; i++) this.box(-0.9 + i * 0.6, 0.45, 0.03, 0.07, 0.07, 0.07, [200, 110, 50], NS); this.cyl(1.8, 0, 0.6, 0.3, 0.16, 6, [176, 160, 120], { solid: false }); for (let i = 0; i < 3; i++) this.box(-2 + this.r() * 0.6, 0, 0.6 + i * 0.5, 0.3, 0.22, 0.2, [96, 118, 124], { solid: i === 0 }); }); }
+    nets(lx, lz, yaw) { this.at(lx, lz, yaw, 0, () => { const NS = { solid: false }; this.box(-1.2, 0, 0, 0.04, 1.6, 0.04, C.wood, NS); this.box(1.2, 0, 0, 0.04, 1.6, 0.04, C.wood, NS); this.box(0, 1.55, 0, 1.2, 0.03, 0.03, C.wood, NS); this.box(0, 0.5, 0, 1.15, 1.05, 0.02, [96, 104, 80], NS); for (let i = 0; i < 4; i++) this.box(-0.9 + i * 0.6, 0.45, 0.03, 0.07, 0.07, 0.07, [200, 110, 50], NS); this.cyl(1.8, 0, 0.6, 0.3, 0.16, 6, [176, 160, 120], { solid: false }); for (let i = 0; i < 3; i++) this.box(-2 + this.r() * 0.6, 0, 0.6 + i * 0.5, 0.3, 0.22, 0.2, [96, 118, 124], { solid: i === 0 }); }); }
     // A market stall or a cart.
     // ---------------------------------------------------------------- the airfield's things
     // A quad in the local frame (four corners [x, y, z]), drawn only (no solid).

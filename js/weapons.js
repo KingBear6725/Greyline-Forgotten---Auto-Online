@@ -402,14 +402,15 @@
             const tb = segBox(DY, o, b.x, b.y, b.z, nx, ny, nz);
             if (tb < t) { t = tb; kind = 2; veh = w.dynRef[o >> 3]; tVeh = tb; mat = 9; }
           }
-          // tree trunks and boulders
-          const col = this.chunks && this.chunks.colliders(nx, nz);
+          // rocks, just as they are drawn, and tree trunks
+          if (this.chunks) { const tr = this.chunks.rockRay(b.x, b.y, b.z, nx, ny, nz); if (tr < t) { t = tr; kind = 2; mat = 6; } }
+          const col = this.chunks && this.chunks.trunksAt(nx, nz);
           if (col) for (let q = 0; q < col.length; q += 4) {
             const r = col[q + 2], ox = b.x - col[q], oz = b.z - col[q + 1], dx = nx - b.x, dz = nz - b.z, A = dx * dx + dz * dz, Bq = 2 * (ox * dx + oz * dz), Cq = ox * ox + oz * oz - r * r, disc = Bq * Bq - 4 * A * Cq;
             if (disc < 0 || A < 1e-9) continue;
             const tc = (-Bq - Math.sqrt(disc)) / (2 * A); if (tc < 0 || tc > 1 || tc >= t) continue;
-            const yy = b.y + (ny - b.y) * tc, base = w.heightAt(col[q], col[q + 1]), top = col[q + 3] < 1e8 ? col[q + 3] : base + r * 17;
-            if (yy < top) { t = tc; kind = 2; mat = col[q + 3] < 1e8 ? 6 : 2; }
+            const yy = b.y + (ny - b.y) * tc, top = w.heightAt(col[q], col[q + 1]) + r * 23;
+            if (yy < top) { t = tc; kind = 2; mat = 2; }
           }
           // people: the militia for your bullets, you for theirs
           let who = null, head = false;

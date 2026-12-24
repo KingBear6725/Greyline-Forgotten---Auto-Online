@@ -48,7 +48,7 @@
           if (Math.abs(ax * c + az * s) <= S[o + 2] + R && Math.abs(-ax * s + az * c) <= S[o + 3] + R) return true;
         }
       }
-      return false;
+      return !this.under && !!w.veg && w.veg.rockPush(x, z, 0.22, h + 0.5, h + 1.7).hit;
     }
     // 1 = open ground, 2 = blocked. Worked out the first time a cell is asked about.
     cell(cx, cz) {

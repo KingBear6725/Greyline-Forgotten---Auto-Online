@@ -92,12 +92,12 @@
             const px = A[i] - ax, pz = A[i + 1] - az, along = px * ux + pz * uz; if (along < 1.5 || along > L - (kind ? 7 : 1)) continue;
             const side = Math.abs(px * uz - pz * ux), hy = ay + (by - ay) * (along / L);
             if (kind) { if (side < A[i + 2] * 0.85 && hy < A[i + 3]) k *= 0.35; }
-            else if (side < A[i + 2] + 0.2) { if (A[i + 3] > 1e8) k *= 0.6; else if (hy < A[i + 3]) return 0; }
+            else if (A[i + 3] > 1e8 && side < A[i + 2] + 0.25) k *= 0.6;
           }
         }
         if (k < 0.05) return k;
       }
-      return k;
+      return C.rockRay(ax, ay, az, bx, by, bz) <= 1 ? 0 : k;
     }
     // A thick bush between the watcher and the last few metres before the target hides them.
     bushBlocks(ax, ay, az, bx, by, bz) {

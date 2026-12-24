@@ -268,8 +268,8 @@
 
   // [name, near model, far model, trunk collision radius (0 = walk through), ground shadow radius, climbable top height]
   const DEF = [
-    ['pine', s => B.pine(s, false), s => B.pineFar(s, false), 0.3, 1.9, 0],
-    ['pineSnow', s => B.pine(s, true), s => B.pineFar(s, true), 0.3, 1.9, 0],
+    ['pine', s => B.pine(s, false), s => B.pineFar(s, false), 0.22, 1.9, 0],
+    ['pineSnow', s => B.pine(s, true), s => B.pineFar(s, true), 0.22, 1.9, 0],
     ['oak', B.oak, B.oakFar, 0.4, 3.0, 0],
     ['acacia', B.acacia, B.acaciaFar, 0.35, 3.6, 0],
     ['baobab', B.baobab, B.baobabFar, 1.6, 2.8, 0],
@@ -282,11 +282,11 @@
     ['fern', B.fern, null, 0, 0, 0],
     ['rock', B.rock, null, 0, 0.8, 0],
     ['boulder', B.boulder, B.boulder, 1.9, 2.7, 2.2],
-    ['spire', B.spire, B.spireFar, 1.6, 1.9, 0],
+    ['spire', B.spire, B.spireFar, 1.6, 1.9, 10],
     ['reed', B.reed, null, 0, 0, 0],
-    ['birch', B.birch, B.birchFar, 0.22, 1.6, 0],
+    ['birch', B.birch, B.birchFar, 0.19, 1.6, 0],
     ['log', B.log, null, 0, 0.9, 0],
-    ['mound', B.mound, null, 0.6, 0.9, 0]
+    ['mound', B.mound, null, 0.6, 0.9, 1.6]
   ];
   G.MODELS = []; G.MODEL_ID = {};
   DEF.forEach((d, i) => {

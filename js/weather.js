@@ -143,7 +143,7 @@
         for (const o of bl) { if (seen.has(o)) continue; seen.add(o); const hx = S[o + 2] + 0.15, hz = S[o + 3] + 0.15, c = S[o + 4], s = S[o + 5]; put(S[o], S[o + 1], Math.hypot(hx, hz), S[o + 7], (px, pz) => Math.abs(px * c + pz * s) <= hx && Math.abs(-px * s + pz * c) <= hz); }
       }
       // tree crowns keep the ground under them dry
-      if (chunks) { const done = new Set(); for (const q of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const col = chunks.colliders(C.ox + q[0] * half * 2, C.oz + q[1] * half * 2); if (!col || done.has(col)) continue; done.add(col); for (let i = 0; i < col.length; i += 4) if (col[i + 3] > 1e8 && col[i + 2] > 0.12) { const r = col[i + 2] * 6 + 0.5; put(col[i], col[i + 1], r, w.heightAt(col[i], col[i + 1]) + col[i + 2] * 15, (px, pz) => px * px + pz * pz <= r * r); } } }
+      if (chunks) { const done = new Set(); for (const q of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const col = chunks.colliders(C.ox + q[0] * half * 2, C.oz + q[1] * half * 2); if (!col || done.has(col)) continue; done.add(col); for (let i = 0; i < col.length; i += 4) if (col[i + 3] > 1e8 && col[i + 2] > 0.12) { const r = col[i + 2] * 8 + 0.4; put(col[i], col[i + 1], r, w.heightAt(col[i], col[i + 1]) + col[i + 2] * 20, (px, pz) => px * px + pz * pz <= r * r); } } }
       return C;
     }
     // Is this spot under something? Returns how far above the ground the cover is (0 = open sky).

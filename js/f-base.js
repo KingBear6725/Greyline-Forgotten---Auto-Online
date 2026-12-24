@@ -284,6 +284,7 @@
     }
     B.tap = 0; return false;
   };
+  F.baseSpots = PL;
   F.basePush = function (push) { const s = S(), L = PL(); if (s.up.jt) for (const d of B.docks()) push(d, 0.9); const i = L && F.me ? B.at(F.me.x, F.me.z, 20) : -1; if (i < 0) return; const p = L[i]; if (s.up.wb) push(p.wb, 0.95); if (s.up.rd) push(p.rd, 0.6); if (s.up.gr) push(p.gr, 0.95); };
 
   // ---------------------------------------------------------------- drawing

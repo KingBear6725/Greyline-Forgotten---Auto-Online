@@ -47,7 +47,7 @@
 
   G.Chunks = class {
     constructor(world, R, quality) {
-      this.world = world; this.R = R; this.map = new Map(); this.frame = 0; this.jobs = [];
+      this.world = world; this.R = R; this.map = new Map(); this.frame = 0; this.jobs = []; world.veg = this;
       this.stats = { chunks: 0, drawn: 0, tris: 0 };
       this.setQuality(quality);
     }
@@ -213,7 +213,8 @@
     }
 
     // Deterministic list of plants and rocks in a chunk: [model, x, y, z, scale, rot, tintR, tintG, tintB] each.
-    // Also fills ch.col, the solid things: [x, z, radius, climbable top height or 1e9] each.
+    // Also fills ch.col, the solid things: [x, z, radius, top height or 1e9 for a tree] each. (A rock is only roughly there,
+    // as something to take cover behind: its real shape is in hit.js.)
     genProps(ch) {
       if (ch.props) return ch.props;
       const w = this.world, r = G.rng(G.hashI(ch.cx, ch.cz, w.seed + 7)), B = w.biomes, wt = [0, 0, 0], out = [], col = [], bush = [];
@@ -265,7 +266,7 @@
           let near = false; for (const s of w.sites) if (Math.abs(s.x - x) < s.r + 24 && Math.abs(s.z - z) < s.r + 24) { near = true; break; } if (near) continue;
           const big = b < 0.18, s = big ? 0.45 + c * 0.5 : 1.1 + c * c * 2.6, k2 = 0.82 + q() * 0.22, wetk = sea(i) ? 0.8 : 1, y = h - (big ? 0.5 : 0.28) * s;
           out.push(big ? BD : RK, x, y, z, s, q() * 6.283, k2 * wetk, k2 * wetk, (k2 - 0.03) * wetk);
-          if (big) col.push(x, z, G.MODELS[BD].cr * s, y + G.MODELS[BD].top * s);
+          if (big) col.push(x, z, G.MODELS[BD].cr * s, y + G.MODELS[BD].top * s); else if (s > 1.75) col.push(x, z, 0.65 * s, y + 0.75 * s);
         }
       }
       ch.props = new Float32Array(out); ch.col = new Float32Array(col); ch.bush = new Float32Array(bush);

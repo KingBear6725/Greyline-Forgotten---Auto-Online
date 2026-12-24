@@ -15,7 +15,27 @@
   };
   const DEF_FEEL = { g: 1, s: 1, r: 1, k: 1, tip: 0.8 };
   G.addMethods(G.Vehicles, class {
-    // Push a circle out of walls, trees and rocks. Returns the new position and whether it touched anything.
+    // (0.25.2) The shape of a vehicle, read off its own model once: up to four boxes from tail to nose, each as tall as
+    // that part is (bonnet, cab, load bed), as [middle, half length, height]. Thin things (a windscreen, an aerial) do not count.
+    shapeOf(d) {
+      if (d.shape) return d.shape;
+      if (d.two) return d.shape = [[0, 0.92, 0.82]];
+      const N = Math.max(4, Math.round(d.len / 0.1)), W = Math.max(4, Math.ceil(d.wid / 0.1)), top = new Float32Array(N * W), H = [];
+      for (const m of [d.model.body, d.model.glass]) if (m && m.p) for (let i = 0; i < m.p.length; i += 9) {
+        const p = m.p, e = k => Math.hypot(p[i + 3 + k * 3] - p[i], p[i + 4 + k * 3] - p[i + 1], p[i + 5 + k * 3] - p[i + 2]), n = Math.min(60, Math.ceil(Math.max(e(0), e(1)) / 0.05) + 1);
+        for (let a = 0; a <= n; a++) for (let b = 0; a + b <= n; b++) {
+          const u = a / n, v = b / n, at = k => p[i + k] + (p[i + 3 + k] - p[i + k]) * u + (p[i + 6 + k] - p[i + k]) * v, q = Math.floor((at(2) / d.len + 0.5) * N), j = Math.floor((at(0) / d.wid + 0.5) * W);
+          if (q >= 0 && q < N && j >= 0 && j < W) top[q * W + j] = Math.max(top[q * W + j], at(1));
+        }
+      }
+      for (let q = 0; q < N; q++) H.push(Array.from(top.subarray(q * W, q * W + W)).sort((a, b) => b - a)[Math.floor(W * 0.3)] || 0.3);
+      // neighbours of about the same height go together; whatever is shorter than 0.4 m joins the side it is nearest to in height
+      let R = H.map((h, q) => [q, q + 1, h]);
+      const mean = (a, b) => [a[0], b[1], (a[2] * (a[1] - a[0]) + b[2] * (b[1] - b[0])) / (b[1] - a[0])];
+      while (R.length > 1) { let k = -1, bd = 1e9; for (let i = 0; i + 1 < R.length; i++) { const g = Math.abs(R[i][2] - R[i + 1][2]), thin = Math.min(R[i][1] - R[i][0], R[i + 1][1] - R[i + 1][0]) < 4; const s = thin ? g * 0.2 : g; if (s < bd) { bd = s; k = i; } } if (R.length <= 4 && bd > 0.12) break; R.splice(k, 2, mean(R[k], R[k + 1])); }
+      return d.shape = R.map(q => [((q[0] + q[1]) / 2 / N - 0.5) * d.len, (q[1] - q[0]) / 2 / N * d.len, q[2]]);
+    }
+    // Push a circle out of walls, trees, rocks and (while driving) other vehicles. Returns the new position and whether it touched anything.
     _push(x, z, r, y, h) {
       const w = this.w, out = this._out || (this._out = { x: 0, z: 0, hit: false }); out.hit = false;
       const bl = w.solidGrid.get(((z / 16) | 0) * G.GW + ((x / 16) | 0));
@@ -23,7 +43,7 @@
         const S = w.solids;
         for (let q = 0; q < bl.length; q++) {
           const o = bl[q], y0 = S[o + 6], y1 = S[o + 7];
-          if (y >= y1 - 0.45 || y + h <= y0) continue;
+          if (y >= y1 - 0.45 || y + h <= y0 || (S[o + 2] < 0.075 && S[o + 3] < 0.075 && w.sflag[o >> 3] & 64)) continue;      // (a slim fence post gives way to a vehicle)
           if (this._ram && w.sflag && (w.sflag[o >> 3] & 2)) { const pr = w.propOf.get(o); if (pr && !pr.gone) { G.breakProp(w, pr); out.hit = true; } continue; }      // driven through: it gives way
           const c = S[o + 4], s = S[o + 5], ax = x - S[o], az = z - S[o + 1], lx = ax * c + az * s, lz = -ax * s + az * c, hx = S[o + 2], hz = S[o + 3];
           const qx = lx < -hx ? -hx : lx > hx ? hx : lx, qz = lz < -hz ? -hz : lz > hz ? hz : lz, ex = lx - qx, ez = lz - qz, d2 = ex * ex + ez * ez;
@@ -34,7 +54,16 @@
           x += px * c - pz * s; z += px * s + pz * c; out.hit = true;
         }
       }
-      const col = !this._air && this.chunks && this.chunks.colliders(x, z);          // (a helicopter flies over the trees)
+      const D = w.dyn, me = this._self;
+      if (me) for (let o = 0; o < D.length; o += 8) {
+        if (Math.abs(D[o] - x) > 6 || Math.abs(D[o + 1] - z) > 6) continue; const O = w.dynRef[o >> 3]; if (O === me || y >= D[o + 7] - 0.2 || y + h <= D[o + 6] || O === this.list[me.towBy] || this.list[O.towBy] === me) continue;
+        const c = D[o + 4], s = D[o + 5], ax = x - D[o], az = z - D[o + 1], lx = ax * c + az * s, lz = -ax * s + az * c, hx = D[o + 2], hz = D[o + 3], qx = clamp(lx, -hx, hx), qz = clamp(lz, -hz, hz), ex = lx - qx, ez = lz - qz, d2 = ex * ex + ez * ez;
+        if (d2 >= r * r) continue; let px = 0, pz = 0;
+        if (d2 > 1e-9) { const k = r / Math.sqrt(d2) - 1; px = ex * k; pz = ez * k; } else if (hx - Math.abs(lx) < hz - Math.abs(lz)) px = (lx < 0 ? -1 : 1) * (hx - Math.abs(lx) + r); else pz = (lz < 0 ? -1 : 1) * (hz - Math.abs(lz) + r);
+        x += px * c - pz * s; z += px * s + pz * c; out.hit = true;
+      }
+      if (!this._air && this.chunks) { const p = this.chunks.rockPush(x, z, r, y + (this._hop || 0.2), y + h); if (p.hit) { x = p.x; z = p.z; out.hit = true; } }
+      const col = !this._air && this.chunks && this.chunks.trunksAt(x, z);          // (a helicopter flies over the trees)
       if (col) for (let i = 0; i < col.length; i += 4) {
         const cx = x - col[i], cz = z - col[i + 1], rr = col[i + 2] + r, d2 = cx * cx + cz * cz;
         if (d2 < rr * rr && d2 > 1e-6) { const d = Math.sqrt(d2); x = col[i] + cx / d * rr; z = col[i + 1] + cz / d * rr; out.hit = true; }
@@ -42,6 +71,25 @@
       out.x = x; out.z = z; return out;
     }
 
+    // How many circles stand for a vehicle, nose to tail, so that no gap between them lets a post in.
+    probesOf(d) { if (!d.probes) { const n = Math.max(3, Math.ceil(0.66 * d.len / (0.9 * d.wid)) + 1); d.probes = Array.from({ length: n }, (_, i) => 0.33 - 0.66 * i / (n - 1)); } return d.probes; }
+    // How squarely it ran into what pushed it back by (ux, uz): 1 = head on, 0 = only brushing past.
+    squarely(ux, uz, mx, mz) { const a = Math.hypot(ux, uz) * Math.hypot(mx, mz); return a > 1e-9 ? clamp(-(ux * mx + uz * mz) / a, 0, 1) : 0; }
+    // (0.25.2) Whatever stands parked partly inside something solid (an older save, a tight yard) is moved just clear of it.
+    clearOut() {
+      for (const V of this.list) {
+        const d = V.def; if (V.driver || d.boat || V.towBy >= 0) continue; const sy = Math.sin(V.yaw), cy = Math.cos(V.yaw); let x = V.x, z = V.z, hit = true;
+        for (let n = 0; n < 12 && hit; n++) { hit = false; for (const k of this.probesOf(d)) { const px = x + sy * d.len * k, pz = z - cy * d.len * k, p = this._push(px, pz, d.wid * 0.5, V.y, d.hgt); if (Math.hypot(p.x - px, p.z - pz) > 0.001) { hit = true; x += p.x - px; z += p.z - pz; } } }
+        if (!hit && (x !== V.x || z !== V.z) && Math.hypot(x - V.x, z - V.z) < 2.5) { V.x = x; V.z = z; }
+      }
+      this.sync();
+    }
+    // A driver sees what the nose is about to clip and steers to the free side of it: -1..1, 0 with the way clear.
+    shy(V) {
+      const d = V.def; if (d.boat || V.cpPass) return 0; const sy = Math.sin(V.yaw), cy = Math.cos(V.yaw); let s = 0; this._self = V; this._hop = 0.2;
+      for (const L of [1.2, 3.5]) { const x = V.x + sy * (d.len * 0.33 + L), z = V.z - cy * (d.len * 0.33 + L), p = this._push(x, z, d.wid * 0.5 + 0.25, V.y + 0.25, d.hgt); if (p.hit) s += (p.x - x) * cy + (p.z - z) * sy; }
+      this._self = null; this._hop = 0; return clamp(s * 1.6, -1.2, 1.2);
+    }
     // One step of driving. thr and st are -1..1.
     drive(V, thr, st, brake, dt) {
       // A shot-up engine gives less and less, and coughs; flat tyres drag and pull to their side.
@@ -69,7 +117,11 @@
         const nx = V.x + (sy * V.v + cy * V.slip) * dt, nz = V.z + (-cy * V.v + sy * V.slip) * dt, wn = w.waterAt(nx, nz), nd = wn - w.heightAt(nx, nz);
         // Over a small waterfall it drops with a bump; it will not go over a big one, nor up one.
         const fall = wl - wn, blocked = fall > 6.5 || fall < -0.5;
-        if (!blocked && (nd > d.draft * 0.7 || nd >= depth || thr < 0)) { const p = this._push(nx, nz, d.wid * 0.5, Math.min(wl, wn) - 0.2, 1); V.x = p.x; V.z = p.z; if (p.hit) V.v *= 0.3; if (fall > 1) { this.ev.push({ t: 'land', x: V.x, y: wn, z: V.z }); V.v *= 0.8; } } else { V.v *= 0.5; V.slip *= 0.5; }
+        if (!blocked && (nd > d.draft * 0.7 || nd >= depth || thr < 0)) {
+          let bx = nx, bz = nz; this._self = V; this._hop = -0.1;
+          for (const k of this.probesOf(d)) { const px = bx + sy * d.len * k, pz = bz - cy * d.len * k, p = this._push(px, pz, d.wid * 0.5, Math.min(wl, wn) - 0.2, 1); if (p.hit) { bx += p.x - px; bz += p.z - pz; } }
+          this._self = null; this._hop = 0; if (bx !== nx || bz !== nz) { const k = this.squarely(bx - nx, bz - nz, nx - V.x, nz - V.z); V.v *= 1 - 0.7 * k * k; V.slip *= 1 - 0.7 * k; }
+          V.x = bx; V.z = bz; if (fall > 1) { this.ev.push({ t: 'land', x: V.x, y: wn, z: V.z }); V.v *= 0.8; } } else { V.v *= 0.5; V.slip *= 0.5; }
         const wl2 = w.waterAt(V.x, V.z); V.y += ((wl2 > -1000 ? wl2 : w.heightAt(V.x, V.z)) - (d.sit || 0.15) + Math.sin(this.time * 1.7 + V.x) * 0.04 - V.y) * Math.min(1, dt * (wl2 < V.y - 1 ? 2.5 : 5));
         // the bow: up as it climbs onto the plane, then settling a little lower once it is skimming
         const bow = (0.055 * clamp((pk - 0.12) / 0.38, 0, 1) + 0.085 * heavy * Math.exp(-Math.pow((pk - 0.3) / 0.14, 2)) + 0.03 * Math.exp(-Math.pow((pk - 0.3) / 0.14, 2))) * (V.v > 0 ? 1 : 0.3);
@@ -77,8 +129,9 @@
         return;
       }
       const hl = d.wb / 2, tr = d.wid * 0.42;
-      const hF = w.floorAt(V.x + sy * hl, V.z - cy * hl, V.y + 0.6), hR = w.floorAt(V.x - sy * hl, V.z + cy * hl, V.y + 0.6);
-      const hLt = w.floorAt(V.x - cy * tr, V.z - sy * tr, V.y + 0.6), hRt = w.floorAt(V.x + cy * tr, V.z + sy * tr, V.y + 0.6);
+      // (the wheels ride over a stone no higher than a wheel's middle; anything higher stops them)
+      const step = clamp(d.model.wheels[0][1], 0.3, 0.6), fl = (x, z) => Math.max(w.floorAt(x, z, V.y + 0.6), w.veg.rockFloor(x, z, V.y + step));
+      const hF = fl(V.x + sy * hl, V.z - cy * hl), hR = fl(V.x - sy * hl, V.z + cy * hl), hLt = fl(V.x - cy * tr, V.z - sy * tr), hRt = fl(V.x + cy * tr, V.z + sy * tr);
       const ground = (hF + hR + hLt + hRt) / 4, grade = (hF - hR) / d.wb, depth = w.waterAt(V.x, V.z) - (hF + hR) / 2;
       const road = w.roadMask[Math.min(G.V - 1, (V.z / 4 + 0.5) | 0) * G.V + Math.min(G.V - 1, (V.x / 4 + 0.5) | 0)] > 100;
       // Grip: how hard the tyres can push sideways before they let go (m/s2). Roads hold best, grass less, sand and
@@ -131,19 +184,20 @@
       let nx = V.x, nz = V.z, hit = false;
       this._ram = Math.abs(V.v) > 5;                               // fast enough to smash through a wooden fence or a stack of crates
       // (0.17: a villager's car at a checkpoint is let through the barrier: see f-roads.js)
-      const probes = V.cpPass && V.driver === 'ai' ? [] : [0.33, 0, -0.33];
+      const probes = V.cpPass && V.driver === 'ai' ? [] : this.probesOf(d); this._self = V; this._hop = step - 0.25; let ux = 0, uz = 0;
       for (let st = 0; st < ns; st++) {
         nx += mx / ns; nz += mz / ns;
         for (const k of probes) {
           const px = nx + sy * d.len * k, pz = nz - cy * d.len * k, p = this._push(px, pz, d.wid * 0.5, V.y + 0.25, d.hgt + 0.3);
-          if (p.hit) { nx += p.x - px; nz += p.z - pz; hit = true; }
+          if (p.hit) { nx += p.x - px; nz += p.z - pz; ux += p.x - px; uz += p.z - pz; hit = true; }
         }
       }
-      this._ram = false;
-      for (const o of this.list) { if (o === V) continue; const dx = nx - o.x, dz = nz - o.z, rr = (d.len + o.def.len) * 0.3, d2 = dx * dx + dz * dz; if (d2 < rr * rr && d2 > 1e-6) { const dd = Math.sqrt(d2); nx = o.x + dx / dd * rr; nz = o.z + dz / dd * rr; hit = true; } }
+      this._ram = false; this._self = null; this._hop = 0;
       if (hit) {
-        if (Math.abs(V.v) > 8 && V.hitT <= 0 && !(V.vil && V.driver === 'ai')) { V.hp -= Math.abs(V.v) * 2.5; V.hitT = 0.6; V.crashed = true; this.ev.push({ t: 'crash', x: V.x, y: V.y + 0.6, z: V.z }); this.bash(V, Math.abs(V.v)); if (d.two && Math.abs(V.v) > 12 && !V.down) this.spill(V, 1); }
-        V.v *= Math.abs(V.v) > 3 ? 0.35 : 0.8; V.slip *= 0.3;
+        // a scrape along a wall costs a little speed; only what is hit squarely does harm
+        const sq = ux || uz ? this.squarely(ux, uz, mx, mz) : 1, sp = Math.abs(V.v) * sq;
+        if (sp > 8 && V.hitT <= 0 && !(V.vil && V.driver === 'ai')) { V.hp -= sp * 2.5; V.hitT = 0.6; V.crashed = true; this.ev.push({ t: 'crash', x: V.x, y: V.y + 0.6, z: V.z }); this.bash(V, sp); if (d.two && sp > 12 && !V.down) this.spill(V, 1); }
+        V.v *= 1 - (Math.abs(V.v) > 3 ? 0.65 : 0.2) * sq * sq; V.slip *= 1 - 0.7 * sq;
       }
       V.hitT -= dt;
       V.x = clamp(nx, 12, G.WORLD - 12); V.z = clamp(nz, 12, G.WORLD - 12);
@@ -211,10 +265,14 @@
     nearest(x, z, y) { let best = null, bd = 1e9; for (const V of this.list) { if (V.driver && !(V.civTraffic && V.driver === 'ai' && Math.abs(V.v) < 4)) continue; const d = Math.hypot(V.x - x, V.z - z) - V.def.len * 0.35; if (d < 2.4 && d < bd && Math.abs(V.y - y) < 3) { bd = d; best = V; } } return best; }
     // Vehicles as solid boxes for people and bullets.
     sync() {
-      const w = this.w, n = this.list.length; if (w.dyn.length !== n * 8) w.dyn = new Float32Array(n * 8);
-      const D = w.dyn;
+      const w = this.w, B = [], ref = [];
       // A bike is as thin as a bike (only the bars are wide), and lies flat once it is down.
-      this.list.forEach((V, i) => { const o = i * 8, d = V.def, bk = d.two; D[o] = V.x; D[o + 1] = V.z; D[o + 2] = bk ? (V.down ? 0.42 : 0.16) : d.wid / 2; D[o + 3] = bk ? 0.92 : d.len / 2; D[o + 4] = -Math.cos(V.yaw); D[o + 5] = -Math.sin(V.yaw); D[o + 6] = V.y; D[o + 7] = V.y + (bk ? (V.down ? 0.42 : 0.82) : d.hgt); });
+      for (const V of this.list) {
+        const d = V.def, bk = d.two, sy = Math.sin(V.yaw), cy = Math.cos(V.yaw), tilt = bk ? 0 : Math.sin(V.pitch);
+        for (const q of this.shapeOf(d)) { const y = V.y + q[0] * tilt; B.push(V.x + sy * q[0], V.z - cy * q[0], bk ? (V.down ? 0.42 : 0.16) : d.wid / 2, q[1], -cy, -sy, y, y + (bk && V.down ? 0.42 : q[2])); ref.push(V); }
+      }
+      if (w.dyn.length === B.length) w.dyn.set(B); else w.dyn = new Float32Array(B);
+      w.dynRef = ref;
     }
     // A bullet has hit this vehicle, at (hx, hy, hz) when known. p = who fired it (you, or one of theirs).
     damage(V, dmg, p, age, hx, hy, hz, av) {

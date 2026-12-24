@@ -32,8 +32,16 @@
         }
       }
       // round tree trunks and boulders rather than through them
-      const col = this.chunks && this.chunks.colliders(nx, nz);
+      const col = this.chunks && this.chunks.trunksAt(nx, nz);
       if (col) for (let q = 0; q < col.length; q += 4) { const r = col[q + 2] + 0.3, ax = nx - col[q], az = nz - col[q + 1], d2 = ax * ax + az * az; if (d2 < r * r && d2 > 1e-6) { const dd = Math.sqrt(d2), k = (r - dd) / dd; nx += ax * k; nz += az * k; const sd = (dx * -az + dz * ax) >= 0 ? 1 : -1; nx += -az / dd * sd * st * 0.7; nz += ax / dd * sd * st * 0.7; } }
+      // round rocks, and round vehicles unless he is on his way into one: the side he first turns to is the side he keeps to
+      const past = (ax, az) => { const L = Math.hypot(ax, az); if (L < 1e-6) return; if (this.time - (e.sideT || -9) > 1.2) e.side = dx * -az + dz * ax >= 0 ? 1 : -1; e.sideT = this.time; nx += ax - az / L * e.side * st * 0.8; nz += az + ax / L * e.side * st * 0.8; };
+      if (this.chunks) { let p = this.chunks.rockPush(nx, nz, 0.3, e.y + 0.5, e.y + 1.7); if (p.hit) { past(p.x - nx, p.z - nz); p = this.chunks.rockPush(nx, nz, 0.3, e.y + 0.5, e.y + 1.7); nx = p.x; nz = p.z; } }
+      if (e.nd < 150 && !e.boardV && G.F.veh) for (const V of G.F.veh.list) {
+        const ax = nx - V.x, az = nz - V.z; if (Math.abs(ax) > 5 || Math.abs(az) > 5 || Math.abs(e.y - V.y) > 1.5) continue;
+        const d = V.def, c = Math.cos(V.yaw), s = Math.sin(V.yaw), lx = ax * c + az * s, lz = ax * s - az * c, gx = (d.two ? 0.16 : d.wid / 2) + 0.3 - Math.abs(lx), gz = d.len / 2 + 0.3 - Math.abs(lz); if (gx <= 0 || gz <= 0) continue;
+        if (gx < gz) past((lx < 0 ? -gx : gx) * c, (lx < 0 ? -gx : gx) * s); else past((lz < 0 ? -gz : gz) * s, (lz < 0 ? gz : -gz) * c);
+      }
       const moved = Math.hypot(nx - e.x, nz - e.z);
       if (moved < st * 0.35) {
         e.stuck += dt; if (e.det > 0) e.det = 0;
@@ -138,7 +146,7 @@
       if (col) for (const q of [[0, 0], [R, 0], [-R, 0], [0, R], [0, -R]]) {
         const A = col(e.x + q[0], e.z + q[1]); if (!A) continue;
         for (let i = 0; i < A.length; i += 4) {
-          const cr = A[i + 2]; if (cr < 0.28) continue;
+          const cr = A[i + 2]; if (cr < 0.21) continue;
           const ox = A[i], oz = A[i + 1], de = Math.hypot(ox - e.x, oz - e.z); if (de > R) continue;
           const dpo = Math.hypot(p.x - ox, p.z - oz); if (dpo < 9) continue;
           const ux = (ox - p.x) / dpo, uz = (oz - p.z) / dpo, x = ox + ux * (cr + 0.5), z = oz + uz * (cr + 0.5), dp = dpo + cr + 0.5;

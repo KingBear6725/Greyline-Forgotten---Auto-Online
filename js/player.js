@@ -6,6 +6,7 @@
   const EYE = [1.7, 1.05, 0.38];        // standing, crouched, prone
   const SPEED = [4.5, 2.25, 1.0];      // walking, crouched, prone: about 15% quicker than before
   const SPRINT = 9.4, CLIMB_MAX = 2.5;
+  const ROCK_STEP = 0.5;                // how high a part of a rock you walk up onto; anything higher stops you
 
   // Player preferences, saved between sessions by main.js.
   G.settings = { sens: 1, invert: false, crouchToggle: true, sprintToggle: false, difficulty: 'normal' };
@@ -58,14 +59,9 @@
     }
 
     // Height of whatever is underfoot: the terrain, or the top of a climbable rock if we are above it.
-    _floor(x, z, y, col) {
+    _floor(x, z, y) {
       let f = this.world.heightAt(x, z);
-      if (col) for (let i = 0; i < col.length; i += 4) {
-        const top = col[i + 3];
-        if (top > 1e8 || y < top - 0.6 || top <= f) continue;
-        const dx = x - col[i], dz = z - col[i + 1], r = col[i + 2] * 0.62;
-        if (dx * dx + dz * dz < r * r) f = top;
-      }
+      if (this.world.veg) f = Math.max(f, this.world.veg.rockFloor(x, z, y + ROCK_STEP));
       // Floors, roofs, decks, steps and crates: stand on any box whose top is no more than a step above the feet.
       const bl = this._boxes(x, z);
       if (bl) {
@@ -120,12 +116,9 @@
       for (let d = 0.5; d < 2.0; d += 0.2) {
         const tx = this.x + sy * d, tz = this.z - cy * d;
         let ft = w.heightAt(tx, tz), rock = false, blocked = false;
-        if (col) for (let i = 0; i < col.length; i += 4) {
-          const ddx = tx - col[i], ddz = tz - col[i + 1], top = col[i + 3], d2 = ddx * ddx + ddz * ddz;
-          if (top > 1e8) { const r = col[i + 2] + 0.25; if (d2 < r * r) blocked = true; continue; }
-          const r = col[i + 2] * 0.62;
-          if (d2 < r * r && top > ft) { ft = top; rock = true; }
-        }
+        if (col) for (let i = 0; i < col.length; i += 4) { const ddx = tx - col[i], ddz = tz - col[i + 1], r = col[i + 2] + 0.25; if (ddx * ddx + ddz * ddz < r * r) blocked = true; }
+        // (a rock: only up onto a part of it with room to stand)
+        if (w.veg) { const top = w.veg.rockFloor(tx, tz, 1e9); if (top > ft) { const p = w.veg.rockPush(tx, tz, 0.3, top + ROCK_STEP, top + 1.7); if (top - this.y > reach || Math.hypot(p.x - tx, p.z - tz) > 0.12) blocked = true; else { ft = top; rock = true; } } }
         // Crates, sandbags, low walls and ledges of buildings can be climbed; anything taller blocks.
         const bl = this._boxes(tx, tz);
         if (bl) {
@@ -147,9 +140,10 @@
           if (room < EYE[1] + 0.12) continue;
           // A fence or a thin wall no higher than your chest, with open ground just past it: over it in one go.
           if (rock && rise <= 1.35 && !this.swimming) {
-            const bx = tx + sy * 0.85, bz = tz - cy * 0.85, fb = this._floor(bx, bz, this.y + 0.5, col);
+            const bx = tx + sy * 0.85, bz = tz - cy * 0.85, fb = this._floor(bx, bz, this.y + 0.5);
             let wall = false; const bb = this._boxes(bx, bz);
             if (bb) { const S = w.solids; for (const o of bb) { const ddx = bx - S[o], ddz = bz - S[o + 1], c = S[o + 4], s = S[o + 5]; if (Math.abs(ddx * c + ddz * s) > S[o + 2] + 0.3 || Math.abs(-ddx * s + ddz * c) > S[o + 3] + 0.3) continue; if (S[o + 7] > fb + 0.6 && S[o + 6] < fb + 1.8) wall = true; } }
+            if (w.veg && w.veg.rockPush(bx, bz, 0.3, fb + ROCK_STEP, fb + 1.7).hit) wall = true;
             if (!wall && ft - fb > 0.4 && this._roofAbove(bx, bz, fb) - fb > EYE[0] + 0.12 && Math.abs(fb - this.y) < 1.2 && w.waterAt(bx, bz) - fb < 0.5) {
               if (dry) return { x: bx, y: fb, z: bz, vault: true };
               this.mantle = { t: 0, dur: 0.5 + rise * 0.12, x0: this.x, y0: this.y, z0: this.z, x1: bx, y1: fb, z1: bz, vault: true, yp: ft + 0.2, ex: tx, ey: ft, ez: tz };
@@ -194,7 +188,7 @@
       // (held still while being shown boarding the helicopter at the end)
       if (this.fly) { this.vx = this.vy = this.vz = 0; return; }
 
-      const col = chunks && chunks.colliders(this.x, this.z);
+      const col = chunks && chunks.trunksAt(this.x, this.z);
 
       // Mid-climb: the body is carried up and over, no other control.
       if (this.mantle) {
@@ -300,12 +294,12 @@
       if (this.onGround) this.jy = undefined;
 
       let nx = this.x + this.vx * dt, nz = this.z + this.vz * dt;
-      // Tree trunks are solid. Rocks are solid from the side but can be stood on.
+      // Tree trunks are solid. Rocks are solid just as they are drawn: a low part is stepped onto, a high one stops you.
       if (col) for (let i = 0; i < col.length; i += 4) {
-        if (this.y >= col[i + 3] - 0.05) continue;
         const cx = nx - col[i], cz = nz - col[i + 1], r = col[i + 2] + 0.3, d2 = cx * cx + cz * cz;
         if (d2 < r * r && d2 > 1e-6) { const d = Math.sqrt(d2); nx = col[i] + cx / d * r; nz = col[i + 1] + cz / d * r; }
       }
+      if (chunks) { const p = chunks.rockPush(nx, nz, 0.3, this.y + ROCK_STEP, this.y + this.eye + 0.15); nx = p.x; nz = p.z; }
       // Walls and other solid boxes: pushed out sideways unless the box is low enough to step onto,
       // or overhead (a lintel, a roof, a barrier you are crawling under), which only stops a jump.
       const bl = this._boxes(nx, nz);
@@ -313,7 +307,7 @@
         const S = w.solids, bodyH = this.eye + 0.15, over = Math.min(1.2, bodyH - 0.1), PR = 0.3;
         // On stairs the tread you are stepping onto counts as your footing, so the tread after it is still only a step up
         // (otherwise the second tread ahead reads as a wall and you stick halfway up a steep flight).
-        const foot = this.onGround ? Math.max(this.y, Math.min(this.y + 0.62, this._floor(nx, nz, this.y, col))) : this.y;
+        const foot = this.onGround ? Math.max(this.y, Math.min(this.y + 0.62, this._floor(nx, nz, this.y))) : this.y;
         for (let pass = 0; pass < 2; pass++) for (let q = 0; q < bl.length; q++) {
           const o = bl[q], y0 = S[o + 6], y1 = S[o + 7];
           if (foot >= y1 - 0.62 || this.y + bodyH <= y0) continue;
@@ -341,7 +335,7 @@
       }
       this.x = clamp(nx, 10, lim); this.z = clamp(nz, 10, lim);
 
-      const g2 = this._floor(this.x, this.z, this.y, col), wl2 = w.waterAt(this.x, this.z);
+      const g2 = this._floor(this.x, this.z, this.y), wl2 = w.waterAt(this.x, this.z);
       if (!this.devFly && wl2 - g2 > 1.35) {
         // swimming: hold crouch to dive under, jump to come up; let go and you float back up
         const room = Math.max(0, wl2 - g2 - 1.75);

@@ -136,7 +136,7 @@
   let mark = null;
   function build(w, S, seed) {
     const B = w._B, n0 = w.solids.length; if (B.solids.length !== n0) throw new Error('the building lists do not match');
-    mark = { sol: n0, lad: w.ladders.length, props: w.props.length, doors: w.doors.length, cloth: w.cloth.length, loose: (w.loose || []).length, under: w._under.length, floor: w._floor.length, sites: w.sites.length, lights: new Set(w.lights), keys: [] };
+    mark = { sol: n0, lad: w.ladders.length, props: w.props.length, doors: w.doors.length, cloth: w.cloth.length, loose: (w.loose || []).length, under: w._under.length, floor: w._floor.length, soft: w._soft.length, round: w._round.length, sites: w.sites.length, lights: new Set(w.lights), keys: [] };
     S.forEach((s, i) => {
       w.sites.push(s); B.begin(s); B.r = G.rng(G.hashI(seed | 0, i, 77)); G.SITE_BUILD[s.type](B, s); if (G.SITE_DECOR[s.type]) G.SITE_DECOR[s.type](B, s); B.runLater();
       let rr = 0, top = s.y; const f = s.mb.f; for (let k = 0; k < s.mb.n; k++) { const d = Math.hypot(f[k * 4] - s.x, f[k * 4 + 2] - s.z); if (d > rr) rr = d; if (f[k * 4 + 1] > top) top = f[k * 4 + 1]; } s.br = rr + 2; s.top = top;
@@ -147,6 +147,7 @@
     for (let p = mark.props; p < w.props.length; p++) { const P = w.props[p], bit = P.kind === 'glass' ? 1 : P.kind === 'door' ? 4 : P.kind === 'fence' ? 2 | 32 : P.kind === 'wire' ? 32 : P.kind === 'crate' ? 2 : 0; for (let o = P.s0; o < P.s1; o += 8) { w.propOf.set(o, P); flag[o >> 3] |= bit; } }
     for (let k = mark.under; k < w._under.length; k++) flag[w._under[k] >> 3] |= 8; for (let k = mark.floor; k < w._floor.length; k++) flag[w._floor[k] >> 3] |= 16;
     for (let k = mark.doors; k < w.doors.length; k++) w.doors[k].locked = false;
+    for (let k = mark.round; k < w._round.length; k++) SO[w._round[k] + 2] = SO[w._round[k] + 3] *= 0.6;
     for (let o = n0; o < SO.length; o += 8) {
       const c = Math.abs(SO[o + 4]), sn = Math.abs(SO[o + 5]), ex = SO[o + 2] * c + SO[o + 3] * sn, ez = SO[o + 2] * sn + SO[o + 3] * c, span = (a, e, s, m) => [Math.max(0, Math.floor((a - e) / s)), Math.min(m, Math.ceil((a + e) / s))];
       if (!(SO[o + 7] < SO[o + 6] + 0.25 && SO[o + 2] > 6)) { const x = span(SO[o], ex + 1.5, CELL, V - 1), z = span(SO[o + 1], ez + 1.5, CELL, V - 1); for (let vz = z[0]; vz <= z[1]; vz++) for (let vx = x[0]; vx <= x[1]; vx++) w.clear[vz * V + vx] = 255; }
@@ -156,7 +157,7 @@
   }
   function unbuild(w) {
     const B = w._B, m = mark; F.chunks.disposeAll();                                  // (first, while the places are still listed: it hands their meshes back)
-    w.sites.length = m.sites; w.props.length = m.props; w.doors.length = m.doors; w.cloth.length = m.cloth; if (w.loose) w.loose.length = m.loose; w._under.length = m.under; w._floor.length = m.floor;
+    w.sites.length = m.sites; w.props.length = m.props; w.doors.length = m.doors; w.cloth.length = m.cloth; if (w.loose) w.loose.length = m.loose; w._under.length = m.under; w._floor.length = m.floor; w._soft.length = m.soft; w._round.length = m.round;
     for (let o = m.sol; o < w.solids.length; o += 8) w.propOf.delete(o); for (const k of m.keys) w.solidGrid.delete(k);
     w.solids = w.solids.slice(0, m.sol); w.smat = w.smat.slice(0, m.sol >> 3); w.sflag = w.sflag.slice(0, m.sol >> 3); w.ladders = w.ladders.slice(0, m.lad);
     B.solids.length = m.sol; B.smat.length = m.sol >> 3; B.ladders.length = m.lad;

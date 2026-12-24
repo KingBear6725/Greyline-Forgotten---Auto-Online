@@ -224,7 +224,7 @@
       B.archHangar(80, -22, Math.PI / 2, 22, 18, 9, () => { B.jet(0, 1.5, 0, true); kit(1); });
       B.archHangar(80, 22, Math.PI / 2, 22, 18, 9, () => { B.lightPlane(-1, 1, 0.3, [50, 90, 140]); B.box(3.6, 0, -1.5, 0.5, 0.5, 0.6, [196, 160, 50]); B.box(3.6, 0.5, -1.5, 0.35, 0.4, 0.45, [70, 72, 70], { solid: false }); kit(-1); });
       B.house(66, 62, Math.PI, 7, 6, MIL, { lit: true, floors: 2, kind: 'office' });
-      B.box(66, 5.55, 62, 2.6, 0.12, 2.4, C.concrete, { bottom: 1 }); B.box(66, 5.67, 62, 2.5, 2.2, 2.3, [80, 110, 130], { solid: false }); B.box(66, 7.87, 62, 2.7, 0.15, 2.5, C.concrete, { bottom: 1 }); B.ladder(69.6, 62, 0, 5.67, -1, 0);
+      B.box(66, 5.55, 62, 2.6, 0.12, 2.4, C.concrete, { bottom: 1 }); B.box(66, 5.67, 62, 2.5, 2.2, 2.3, [80, 110, 130], { solid: false, thru: 1 }); B.box(66, 7.87, 62, 2.7, 0.15, 2.5, C.concrete, { bottom: 1 }); B.ladder(69.6, 62, 0, 5.67, -1, 0);
       B.box(66, 8.0, 62, 0.06, 4, 0.06, C.metal, NS); B.light(66, 12.1, 62, 'beacon', {});
       // fuel tanks: shoot one and it may set off the others
       for (const q of [[88, 58], [95, 50], [88, 42]]) B.prop('fuel', { hp: 90 }, () => { B.cyl(q[0], 0, q[1], 3.2, 5.5, 10, [176, 176, 168]); B.cyl(q[0], 5.5, q[1], 2.6, 0.5, 10, [150, 150, 144]); });
@@ -410,7 +410,7 @@
         for (const sx of [-1, 1]) for (const z of [22, 32]) B.box(cx + sx * 4.5, 0.3, z, 0.4, 22, 0.4, [196, 150, 40]);
         for (const sx of [-1, 1]) B.box(cx + sx * 4.5, 22.3, 27, 0.45, 0.8, 6, [196, 150, 40], { bottom: 1 });
         B.box(cx, 23.1, 36, 4.9, 0.8, 16, [196, 150, 40], { bottom: 1 }); B.box(cx, 20.4, 30, 1.6, 1.8, 1.6, [60, 66, 70]); B.box(cx, 13, 46, 0.03, 10, 0.03, C.dark, NS); B.box(cx, 12.5, 46, 1.5, 0.3, 1.2, [60, 60, 56], NS);
-        B.ladder(cx + 4.9, 22, 0.3, 23.1, -1, 0); s.cranes = (s.cranes || []).concat([[cx, 27]]);
+        B.ladder(cx + 4.9, 22, 0.3, 23.1, -1, 0); B.ladders[B.ladders.length - 3] += 0.8;   /* off onto the top of the boom; a longer ladder would shift the loot */ s.cranes = (s.cranes || []).concat([[cx, 27]]);
       }
       // the container yard: rows with lanes between, one to three high, some standing open
       for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) {

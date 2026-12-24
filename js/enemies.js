@@ -63,7 +63,7 @@
       const w = this.w; let f = w.heightAt(x, z);
       const bl = w.solidGrid.get(((z / 16) | 0) * G.GW + ((x / 16) | 0));
       if (bl) { const S = w.solids; for (let q = 0; q < bl.length; q++) { const o = bl[q], top = S[o + 7]; if (top <= f || y < top - 0.5) continue; const dx = x - S[o], dz = z - S[o + 1], c = S[o + 4], s = S[o + 5]; if (Math.abs(dx * c + dz * s) <= S[o + 2] && Math.abs(-dx * s + dz * c) <= S[o + 3]) f = top; } }
-      return f;
+      return this.chunks ? Math.max(f, this.chunks.rockFloor(x, z, y + 0.5)) : f;
     }
     // Is anything solid (a wall, a crate, a tank) in the way of a body of radius R from y + lo to y + hi at this point?
     // Doors and what lies under the ground do not count.
